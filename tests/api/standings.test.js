@@ -216,7 +216,7 @@ describe('GET /api/standings contract', () => {
       vice: null,
       yetToPlay: 0,
       picksKnown: true,
-      season: null,
+      season: 90,
       seasons: null,
       careerBestPct: null,
       careerBestSeason: null,
@@ -233,11 +233,11 @@ describe('GET /api/standings contract', () => {
     const { onRequestGet } = await loadModule();
     const body = await (await onRequestGet(createContext())).json();
     expect(body.meta.freshness).toBe('degraded');
-    expect(body.meta.managerMetrics['101']).toMatchObject({ month: null, gameweek: null, season: null, seasons: null });
+    expect(body.meta.managerMetrics['101']).toMatchObject({ month: null, gameweek: null, season: 100, seasons: null });
     expect(body.meta.managerMetrics['202']).toMatchObject({
       month: 0,
       gameweek: 0,
-      season: null,
+      season: 90,
       seasons: null,
       careerBestPct: null,
       careerBestSeason: null,
@@ -644,7 +644,7 @@ describe('FPL request bounds, cache, and stale fallback', () => {
     expect(response.status).toBe(200);
     expect(body.meta.freshness).toBe('degraded');
     expect(body.meta.managerMetrics['101'].season).toBe(100);
-    expect(body.meta.managerMetrics['202'].season).toBeNull();
+    expect(body.meta.managerMetrics['202'].season).toBe(90);
   });
 
   it('serves last-known-good standings with explicit stale metadata when upstream fails', async () => {
@@ -822,7 +822,7 @@ describe('FPL request bounds, cache, and stale fallback', () => {
       picks: {
         101: {
           active_chip: 'wildcard',
-          entry_history: { event: 2, event_transfers_cost: 4, points: 46 },
+          entry_history: { event: 2, event_transfers_cost: 4, points: 50 },
           picks: managerPicks[101].picks
         },
         202: { picks: [], active_chip: '3xc' }
@@ -841,14 +841,61 @@ describe('FPL request bounds, cache, and stale fallback', () => {
 
     expect(metric.chip).toBe('wildcard');
     expect(metric.hitCost).toBe(4);
-    expect(metric.gameweek).toBe(50);
-    expect(metric.gameweekGross).toBe(54);
+    expect(metric.gameweek).toBe(46);
+    expect(metric.gameweekGross).toBe(50);
     expect(metric.captain).toEqual({ id: 33, name: 'Saka' });
     expect(metric.vice).toEqual({ id: 22, name: 'Saliba' });
     expect(metric.yetToPlay).toBe(3);
     expect(metric.squad.filter(player => player.toPlay).map(player => player.id)).toEqual([11, 22, 33]);
     expect(body.meta.managerMetrics['202'].chip).toBe('3xc');
     expect(body.meta.managerMetrics['202'].yetToPlay).toBe(0);
+  });
+
+  it('counts all active squad picks under Bench Boost', async () => {
+    const positions = [1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 1, 4, 2, 3];
+    const elements = positions.map((position, index) => ({
+      id: index + 1,
+      web_name: `Player ${index + 1}`,
+      element_type: position,
+      team: 1
+    }));
+    const picks = elements.map((player, index) => ({
+      element: player.id,
+      position: index + 1,
+      multiplier: index < 11 ? 1 : 0,
+      is_captain: false,
+      is_vice_captain: false
+    }));
+    installUpstream({
+      bootstrap: { ...bootstrapFixture, elements, teams: [{ id: 1, short_name: 'TST' }] },
+      picks: {
+        101: { active_chip: 'bboost', picks, entry_history: { event: 2, event_transfers_cost: 0 } },
+        202: { picks: [] }
+      },
+      live: {
+        elements: elements.map(player => ({
+          id: player.id,
+          stats: { total_points: 2, minutes: 0 }
+        }))
+      },
+      fixtures: [{ team_h: 1, team_a: 2, finished: false }]
+    });
+
+    const { onRequestGet } = await loadModule();
+    const body = await (await onRequestGet(createContext())).json();
+
+    expect(body.meta.managerMetrics['101'].yetToPlay).toBe(15);
+  });
+
+  it('uses refreshed standings totals before stale history totals', async () => {
+    const standings = structuredClone(standingsFixture);
+    standings.standings.results[0].total = 125;
+    installUpstream({ standings });
+
+    const { onRequestGet } = await loadModule();
+    const body = await (await onRequestGet(createContext())).json();
+
+    expect(body.meta.managerMetrics['101'].season).toBe(125);
   });
 
   it('rejects a substitute that would exceed the midfield maximum', async () => {

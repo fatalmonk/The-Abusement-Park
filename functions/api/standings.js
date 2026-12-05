@@ -402,6 +402,7 @@ function normalizeStandingsPayload(data) {
   let optionalInvalid = false;
   const results = [];
   const eventTotals = {};
+  const seasonTotals = {};
   for (const row of data.standings.results) {
     const normalized = normalizeStandingRow(row);
     if (!normalized) {
@@ -411,6 +412,7 @@ function normalizeStandingsPayload(data) {
     optionalInvalid = optionalInvalid || normalized.optionalInvalid;
     results.push(normalized.row);
     eventTotals[String(normalized.row.entry)] = normalized.eventTotal;
+    seasonTotals[String(normalized.row.entry)] = normalized.row.total;
   }
   if (data.standings.results.length > 0 && results.length === 0) {
     throw new StandingsError('FPL returned an unexpected response.', 'unexpected');
@@ -432,6 +434,7 @@ function normalizeStandingsPayload(data) {
     standings: { results },
     new_entries: { results: newResults },
     eventTotals,
+    seasonTotals,
     dropped,
     optionalInvalid,
   };
@@ -551,7 +554,9 @@ function squadFromPicks(picks, playersById, teamsById, liveStats, finishedTeamId
     };
   }), finishedTeamIds).map(player => {
     const pub = publicSquadPlayer(player);
-    const active = player.projectedIn || (player.slot <= 11 && !player.projectedOut);
+    const benchBoost = picks.active_chip === 'bboost';
+    const active = player.projectedIn
+      || ((player.slot <= 11 || benchBoost) && !player.projectedOut);
     if (active && !player.appeared && pendingTeamIds.has(player.teamId)) pub.toPlay = true;
     return pub;
   });
@@ -579,16 +584,26 @@ function officialPoints(entryHistory, eventId) {
 }
 
 function livePicksSummary({ squad, projectedGameweek, picks, latest, currentEvent, fixturesKnown }) {
-  const gameweek = projectedGameweek
-    ?? latest?.points
-    ?? officialPoints(picks?.entry_history, currentEvent)
-    ?? null;
   const eventForHit = projectedGameweek != null ? currentEvent : (latest?.event ?? currentEvent);
   const hitCost = picks ? hitCostFrom(picks.entry_history, eventForHit) : null;
+  let gameweek = null;
+  let gameweekGross = null;
+  if (projectedGameweek != null) {
+    gameweek = projectedGameweek;
+    gameweekGross = hitCost != null ? projectedGameweek + hitCost : null;
+  } else {
+    const gross = officialPoints(picks?.entry_history, currentEvent)
+      ?? latest?.points
+      ?? null;
+    if (gross != null) {
+      gameweek = hitCost != null ? gross - hitCost : gross;
+      gameweekGross = hitCost != null ? gross : null;
+    }
+  }
   return {
     gameweek,
     hitCost,
-    gameweekGross: hitCost != null && Number.isFinite(gameweek) ? gameweek + hitCost : null,
+    gameweekGross,
     chip: typeof picks?.active_chip === 'string' && picks.active_chip.trim() ? picks.active_chip.trim() : null,
     captain: namedPlayer(squad.find(player => player.captain)),
     vice: namedPlayer(squad.find(player => player.viceCaptain)),
@@ -684,8 +699,8 @@ function applyEventTotal(summary, eventTotal) {
   const hitCost = summary.hitCost;
   return {
     ...summary,
-    gameweek: eventTotal,
-    gameweekGross: hitCost != null && Number.isFinite(eventTotal) ? eventTotal + hitCost : null,
+    gameweek: hitCost != null ? eventTotal - hitCost : eventTotal,
+    gameweekGross: hitCost != null ? eventTotal : null,
   };
 }
 
@@ -795,7 +810,7 @@ async function buildManagerMetrics(env, data, bootstrap, cache, stats) {
       vice: summary.vice,
       yetToPlay: summary.yetToPlay,
       picksKnown: summary.picksKnown,
-      season: latest?.total_points ?? null,
+      season: data.seasonTotals?.[key] ?? latest?.total_points ?? null,
       event: latest?.event ?? null,
       squad,
       ...careerProfile(history?.past),
