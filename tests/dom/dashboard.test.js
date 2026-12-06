@@ -5,8 +5,8 @@ import { loadHistoricalApp } from '../helpers/load-historical-app.js';
 
 const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 
-function setupDom(fetchImpl = vi.fn()) {
-  const dom = new JSDOM(html, { url: 'https://example.test/' });
+function setupDom(fetchImpl = vi.fn(), url = 'https://example.test/') {
+  const dom = new JSDOM(html, { url });
   globalThis.document = dom.window.document;
   globalThis.window = dom.window;
   return { dom, app: loadHistoricalApp({ document: dom.window.document, fetch: fetchImpl }) };
@@ -17,20 +17,40 @@ beforeEach(() => {
 });
 
 describe('Chronicle mode navigation', () => {
-  it('keeps Matchday as the default and switches Archive as a separate view', () => {
-    const { app } = setupDom();
+  it('routes ?view=archive#live-compare without dropping either URL component', () => {
+    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive#live-compare');
     app.setupModeNavigation();
 
-    expect(document.querySelector('#matchday-view').hidden).toBe(false);
-    expect(document.querySelector('#archive-view').hidden).toBe(true);
-    expect(document.querySelector('[data-view="matchday"]').getAttribute('aria-pressed')).toBe('true');
-
-    document.querySelector('[data-view="archive"]').click();
     expect(document.querySelector('#matchday-view').hidden).toBe(true);
     expect(document.querySelector('#archive-view').hidden).toBe(false);
-    expect(document.body.classList.contains('is-archive')).toBe(true);
+    expect(new URL(window.location.href).search).toBe('?view=archive');
+    expect(new URL(window.location.href).hash).toBe('#live-compare');
     expect(document.querySelector('[data-view="archive"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps query and hash synchronized across tab clicks, popstate and hashchange', () => {
+    const { app } = setupDom();
+    app.setupModeNavigation();
+    const archive = document.querySelector('[data-view="archive"]');
+    archive.click();
+
     expect(new URL(window.location.href).searchParams.get('view')).toBe('archive');
+    expect(document.activeElement).toBe(archive);
+    window.history.pushState({ view: 'matchday' }, '', '/#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#matchday-view').hidden).toBe(false);
+    expect(document.querySelector('#archive-view').hidden).toBe(true);
+    expect(new URL(window.location.href).hash).toBe('#live-compare');
+    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
+
+    window.history.pushState({ view: 'archive' }, '', '/?view=archive#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#archive-view').hidden).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('[data-view="archive"]'));
+    window.history.pushState({}, '', '/?view=archive#archive-title');
+    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+    expect(document.querySelector('#archive-title').hasAttribute('tabindex')).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('#archive-title'));
   });
 });
 
@@ -503,6 +523,29 @@ describe('live standings DOM behavior', () => {
     expect(benchPick.starting).toBe(1);
     expect(benchPick.benched).toBe(1);
   });
+  it('renders active_chip Bench Boost slots 12–15 as active expanded-squad players', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    container.innerHTML = app.renderLiveRow({
+      entry: 777, playerName: 'Booster', teamName: 'Boost FC', rank: 1, lastRank: 1,
+      month: 1, gameweek: 20, season: 100, active_chip: 'bboost',
+      squad: [
+        { id: 1, name: 'Starting Keeper', slot: 1, position: 1, multiplier: 1, points: 5 },
+        { id: 12, name: 'Bench Boost Keeper', slot: 12, position: 1, multiplier: 1, points: 4 },
+        { id: 13, name: 'Bench Boost Defender', slot: 13, position: 2, multiplier: 1, points: 3 },
+        { id: 14, name: 'Bench Boost Midfielder', slot: 14, position: 3, multiplier: 1, points: 2 },
+        { id: 15, name: 'Bench Boost Forward', slot: 15, position: 4, multiplier: 1, points: 1 }
+      ]
+    }, true);
+    const pitch = container.querySelector('.live-squad-pitch');
+    expect(pitch.textContent).toContain('Bench Boost Keeper');
+    expect(pitch.textContent).toContain('Bench Boost Defender');
+    expect(pitch.textContent).toContain('Bench Boost Midfielder');
+    expect(pitch.textContent).toContain('Bench Boost Forward');
+    expect(container.querySelector('.live-squad-bench')).toBeNull();
+    expect(container.querySelectorAll('.live-player-benched')).toHaveLength(0);
+  });
+
   it('lists Bench Boost players as playing and keeps a projected-out player on the bench', () => {
     const { app } = setupDom();
     const container = document.createElement('div');

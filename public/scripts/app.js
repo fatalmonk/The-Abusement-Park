@@ -50,20 +50,48 @@ function updateArchiveHero() {
 
 function setupModeNavigation() {
   const buttons = [...document.querySelectorAll('[data-view]')];
-  const setMode = mode => {
+  const modeFromLocation = () => new URLSearchParams(window.location.search).get('view') === 'archive'
+    ? 'archive'
+    : 'matchday';
+
+  const focusLocationTarget = () => {
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      let targetId = hash;
+      try { targetId = decodeURIComponent(hash); } catch {}
+      const target = document.getElementById(targetId);
+      const hiddenView = target?.closest('.mode-view[hidden]');
+      if (target && !hiddenView && !target.hidden) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        target.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+        return;
+      }
+    }
+    buttons.find(button => button.dataset.view === modeFromLocation())?.focus({ preventScroll: true });
+  };
+
+  const applyLocation = ({ restoreFocus = false } = {}) => {
+    const mode = modeFromLocation();
     const archive = mode === 'archive';
     document.body.classList.toggle('is-archive', archive);
     document.getElementById('matchday-view').hidden = archive;
     document.getElementById('archive-view').hidden = !archive;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
-    const url = new URL(window.location.href);
-    if (archive) url.searchParams.set('view', 'archive');
-    else url.searchParams.delete('view');
-    window.history.replaceState({}, '', url);
+    if (restoreFocus) focusLocationTarget();
   };
-  buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.view)));
-  const requested = new URLSearchParams(window.location.search).get('view');
-  setMode(requested === 'archive' ? 'archive' : 'matchday');
+
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    if (button.dataset.view === 'archive') url.searchParams.set('view', 'archive');
+    else url.searchParams.delete('view');
+    window.history.pushState({ view: button.dataset.view }, '', url);
+    applyLocation({ restoreFocus: true });
+  }));
+
+  window.addEventListener('popstate', () => applyLocation({ restoreFocus: true }));
+  window.addEventListener('hashchange', () => applyLocation({ restoreFocus: true }));
+  applyLocation();
 }
 
 function updateView(mode, btn) {

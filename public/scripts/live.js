@@ -130,7 +130,7 @@ export function renderLiveRow(team, squadExpanded = false) {
   `;
 }
 
-function renderPlayer(player) {
+function renderPlayer(player, benchBoostActive = false) {
   const role = ['GK', 'DEF', 'MID', 'FWD'][player.position - 1] || '';
   const badge = player.captain ? 'C' : player.viceCaptain ? 'V' : '';
   const subBadge = player.projectedIn
@@ -142,7 +142,7 @@ function renderPlayer(player) {
     ? ' live-player-sub-in'
     : player.projectedOut
       ? ' live-player-benched live-player-sub-out'
-      : player.multiplier === 0 ? ' live-player-benched' : '';
+      : player.multiplier === 0 && !benchBoostActive ? ' live-player-benched' : '';
   return `
     <div class="live-player${stateClass}${player.captain ? ' live-player-captain' : ''}">
       <div class="live-player-shirt" aria-hidden="true"><span>${escapeHtml(player.team || role)}</span></div>
@@ -152,17 +152,26 @@ function renderPlayer(player) {
 }
 
 function renderSquad(team) {
-  const starters = team.squad.filter(player => (player.slot <= 11 && !player.projectedOut) || player.projectedIn);
+  const benchBoost = team.active_chip === 'bboost' || team.chip === 'bboost';
+  const starters = team.squad.filter(player => {
+    if (player.projectedOut) return false;
+    if (player.projectedIn) return true;
+    return player.slot <= 11 || (benchBoost && player.slot >= 12 && player.slot <= 15);
+  });
   const bench = team.squad.filter(player => !starters.includes(player));
   const lines = [1, 2, 3, 4]
     .map(position => starters.filter(player => player.position === position))
     .filter(line => line.length);
   const hasProjectedSubs = team.squad.some(player => player.projectedIn || player.projectedOut);
+  const renderSquadPlayer = player => renderPlayer(
+    player,
+    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut
+  );
   return `
     <div class="live-squad" id="live-squad-${team.entry}" aria-label="${escapeHtml(team.playerName)} player scores">
       ${hasProjectedSubs ? '<p class="live-projected-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h8l-2-2m4 8H5l2 2"/></svg><strong>Projected</strong> changes use current fixture and appearance data; official FPL processing may differ.</p>' : ''}
       <div class="live-squad-pitch">
-        ${lines.map(line => `<div class="live-squad-line">${line.map(renderPlayer).join('')}</div>`).join('')}
+        ${lines.map(line => `<div class="live-squad-line">${line.map(renderSquadPlayer).join('')}</div>`).join('')}
       </div>
       ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(renderPlayer).join('')}</div></div>` : ''}
     </div>`;
@@ -454,7 +463,8 @@ function metricFields(metrics, fallbackSeason, career = {}) {
     scoreSource: metrics.scoreSource ?? null,
     gameweekGross: metrics.gameweekGross ?? null,
     hitCost: metrics.hitCost ?? null,
-    chip: metrics.chip ?? null,
+    chip: metrics.active_chip ?? metrics.chip ?? null,
+    active_chip: metrics.active_chip ?? metrics.chip ?? null,
     captain: metrics.captain ?? null,
     vice: metrics.vice ?? null,
     yetToPlay: Number.isInteger(metrics.yetToPlay) ? metrics.yetToPlay : null,
