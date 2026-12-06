@@ -36,6 +36,34 @@ function renderAwards(shame) {
   `).join('');
 }
 
+function updateArchiveHero(stats) {
+  const title = document.getElementById('archive-title');
+  const range = document.getElementById('archive-range');
+  if (!title || !range) return;
+  const first = stats.data[0]?.year;
+  const last = stats.data[stats.data.length - 1]?.year;
+  title.textContent = `${stats.total} Seasons. A Permanent Record.`;
+  range.textContent = first && last ? `Archive coverage · ${first} — ${last}` : 'Archive coverage unavailable';
+}
+
+function setupModeNavigation() {
+  const buttons = [...document.querySelectorAll('[data-view]')];
+  const setMode = mode => {
+    const archive = mode === 'archive';
+    document.body.classList.toggle('is-archive', archive);
+    document.getElementById('matchday-view').hidden = archive;
+    document.getElementById('archive-view').hidden = !archive;
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+    const url = new URL(window.location.href);
+    if (archive) url.searchParams.set('view', 'archive');
+    else url.searchParams.delete('view');
+    window.history.replaceState({}, '', url);
+  };
+  buttons.forEach(button => button.addEventListener('click', () => setMode(button.dataset.view)));
+  const requested = new URLSearchParams(window.location.search).get('view');
+  setMode(requested === 'archive' ? 'archive' : 'matchday');
+}
+
 function updateView(mode, btn) {
   document.querySelectorAll('.filter-btn').forEach(b => {
     b.classList.remove('active');
@@ -44,7 +72,7 @@ function updateView(mode, btn) {
   btn.classList.add('active');
   btn.setAttribute('aria-selected', 'true');
 
-  const stats = buildStats(mode);
+  const stats = buildStats(mode);\n  updateArchiveHero(stats);
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
   const bottleName = stats.bottleLeader?.name || '—';
@@ -259,11 +287,11 @@ function setupBraggingRights() {
       return;
     }
 
-    target.style.background = '#0a0c10';
+    const exportSurface = getComputedStyle(document.documentElement).getPropertyValue('--surface-matchday').trim();\n    target.style.background = exportSurface;
     btn.textContent = '📸 Generating...';
 
     html2canvas(target, {
-      backgroundColor: '#0a0c10',
+      backgroundColor: getComputedStyle(target).backgroundColor,
       scale: 2,
       useCORS: true
     }).then(canvas => {
@@ -283,7 +311,7 @@ function setupBraggingRights() {
   });
 }
 
-function init() {
+function init() {\n  setupModeNavigation();
   setupFplLink();
   injectJsonLd();
   buildHistory();

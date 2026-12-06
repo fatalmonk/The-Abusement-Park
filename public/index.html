@@ -16,23 +16,25 @@
   <meta name="twitter:description" content="18 seasons of suffering &amp; glory. All-time champions, filters, and season-by-season archive.">
   <meta name="twitter:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <link rel="icon" href="images/fpllogo.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <script src="vendor/html2canvas.min.js" defer></script>
   <link rel="stylesheet" href="styles/app.css">
   <script type="application/ld+json" id="json-ld"></script>
 </head>
 <body>
   <div class="container">
-    <header class="header">
-      <h1 class="title">The Abusement Park</h1>
-      <p class="subtitle">18 seasons of abuse, banter &amp; glory</p>
+    <header class="masthead">
+      <div class="masthead-brand">
+        <h1 class="title">The Abusement Park</h1>
+        <p class="subtitle">The League Chronicle · Modern Football Heritage</p>
+      </div>
+      <p class="masthead-publication">A private football annual<br>2008/09 — present</p>
     </header>
+    <nav class="mode-nav" aria-label="Primary view">
+      <button type="button" class="mode-tab" data-view="matchday" aria-pressed="true">Matchday</button>
+      <button type="button" class="mode-tab" data-view="archive" aria-pressed="false">Archive</button>
+    </nav>
 
-    <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
-
-    <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
+    <main id="matchday-view" class="mode-view">\n    <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
       <div class="section-header">
         <h2 class="section-label">🔴 The Abusement Park 26/27 IS LIVE</h2>
         <div class="section-line"></div>
@@ -48,6 +50,15 @@
       <div id="live-ownership" hidden></div>
       <div id="live-compare" hidden></div>
     </section>
+    </main>
+
+    <main id="archive-view" class="mode-view" hidden>
+      <section class="archive-hero" aria-labelledby="archive-title">
+        <p class="archive-kicker">The permanent record</p>
+        <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
+        <p class="archive-range" id="archive-range"></p>
+      </section>
+      <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
 
     <div class="filter-sticky-wrap" id="filter-sticky">
       <div class="filter-bar" role="tablist" aria-label="Filter standings">
@@ -103,7 +114,7 @@
       <div id="standings"></div>
     </div>
 
-    <footer class="site-footer">
+    </main>\n\n    <footer class="site-footer">
       <p class="footer-slogan">Winning is everything</p>
       <a id="fpl-link" class="fpl-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
         <img src="images/fpllogo.png" alt="" width="20" height="20">
