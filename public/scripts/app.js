@@ -7,7 +7,7 @@ const missingArchiveImages = new Set(MISSING_ARCHIVE_IMAGES);
 let lightboxIndex = 0;
 let lightboxReturnFocus = null;
 
-function renderPodium(sorted) {
+function renderPodium(sorted, data = seasons) {
   const el = document.getElementById('podium');
   const medals = ['🥈', '🥇', '🥉'];
   const places = ['place-2', 'place-1', 'place-3'];
@@ -15,12 +15,14 @@ function renderPodium(sorted) {
 
   el.innerHTML = top3.map((entry, i) => {
     const [name, wins] = entry;
+    const years = data.filter(season => season.winner === name).map(season => season.year).join(' · ');
     const place = places[i];
     return `<div class="podium-card ${place}">
       <div class="podium-medal">${medals[i]}</div>
       <div class="podium-name">${renderManagerName(name)}</div>
       <div class="podium-titles">${wins}</div>
       <div class="podium-lbl">${wins === 1 ? 'title' : 'titles'}</div>
+      <div class="podium-years">${escapeHtml(years)}</div>
     </div>`;
   }).join('');
 }
@@ -42,8 +44,10 @@ function updateArchiveHero(stats) {
   if (!title || !range) return;
   const first = stats.data[0]?.year;
   const last = stats.data[stats.data.length - 1]?.year;
-  title.textContent = `${stats.total} Seasons. A Permanent Record.`;
-  range.textContent = first && last ? `Archive coverage · ${first} — ${last}` : 'Archive coverage unavailable';
+  title.textContent = `${seasons.length} Seasons. A Permanent Record.`;
+  const archiveFirst = seasons[0]?.year;
+  const archiveLast = seasons[seasons.length - 1]?.year;
+  range.textContent = archiveFirst && archiveLast ? `Archive coverage · ${archiveFirst} — ${archiveLast}` : 'Archive coverage unavailable';
 }
 
 function setupModeNavigation() {
@@ -103,7 +107,7 @@ function updateView(mode, btn) {
     </div>
   `;
 
-  renderPodium(stats.sorted);
+  renderPodium(stats.sorted, stats.data);
 
   const standingsEl = document.getElementById('standings');
   standingsEl.innerHTML = '';
@@ -287,7 +291,7 @@ function setupBraggingRights() {
       return;
     }
 
-    const exportSurface = getComputedStyle(document.documentElement).getPropertyValue('--surface-matchday').trim();\n    target.style.background = exportSurface;
+    const exportSurface = getComputedStyle(document.body).backgroundColor;\n    target.style.background = exportSurface;
     btn.textContent = '📸 Generating...';
 
     html2canvas(target, {

@@ -1,0 +1,49 @@
+# The League Chronicle — visual system v4
+
+**Design authority:** The League Chronicle / Modern Football Heritage.
+
+## Mode surfaces
+- Matchday: Ink canvas and raised Ink surfaces; dense live data, freshness and projections.
+- Archive: Paper canvas and White raised surfaces; editorial season history, winners and records.
+- Both modes share masthead, typography roles, navigation, vermilion identity mark, grid and focus system.
+- Matchday is the default. Archive is a separate mode, not a second page stacked beneath Matchday.
+
+## Canonical color tokens
+Palette primitives are declared only in `public/styles/app.css :root`. Components consume semantic tokens; see [token governance](token-governance.md).
+
+| Role | Token |
+|---|---|
+| Matchday canvas / raised | `--surface-matchday` / `--surface-matchday-raised` |
+| Archive canvas / raised | `--surface-archive` / `--surface-archive-raised` |
+| Text | `--text-primary-dark`, `--text-secondary-dark`, `--text-primary-light`, `--text-secondary-light` |
+| Brand | `--brand-on-ink`, `--brand-on-light` |
+| Live | `--live-on-ink`, `--live-on-light` |
+| Success | `--success-on-ink`, `--success-on-light` |
+| Danger | `--danger-on-ink`, `--danger-on-light` |
+| Historical brass text | `--brass-text` |
+| Control boundaries | `--border-control-dark`, `--border-control-light` |
+| Dual-ring focus | `--focus-ring-dark`, `--focus-offset-dark`, `--focus-ring-light`, `--focus-offset-light` |
+
+Decorative brass is not text-safe. Brand vermilion is not the danger semantic. Surface-specific status tokens are mandatory.
+
+## Typography
+- Newsreader: editorial headlines, Archive section titles and season features.
+- Inter: body, navigation, manager/team names, controls and descriptions.
+- IBM Plex Mono: numeric data only.
+- Fallbacks: Georgia/Times, system UI and system monospace.
+- No network font request is required. Use local fonts only after version, license, source and attribution are verified.
+- No content may render below **12 CSS px**. Numeric values use tabular and lining figures.
+
+## Layout
+- Max content width: 1,180px.
+- Gutters: 32px desktop, 24px tablet, 16px mobile.
+- Grid: 12 desktop, 8 tablet, 4 mobile.
+- Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64px.
+- Breakpoints: 640px and 900px; 1,200px is the wide-layout cap.
+
+## Interaction and motion
+- Controls use surface-appropriate control-border tokens, never hairlines alone.
+- Focus-visible uses a dual ring on both surfaces.
+- Status is conveyed with text/icon/shape as well as color.
+- Respect `prefers-reduced-motion`; no ambient loops, parallax or continuous score animation.
+- Mobile Matchday rows reflow, Archive timeline becomes vertical and comparisons stack.

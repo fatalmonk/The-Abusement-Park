@@ -502,6 +502,7 @@ export async function loadLiveStandings() {
     console.error("Error fetching live FPL data:", error);
     renderNextDeadline(null);
     hideLivePanels();
-    container.innerHTML = '<div class="empty-note">Live standings are temporarily unavailable. Please try again shortly.</div>';
+    container.innerHTML = '<div class="empty-note" role="status">Live standings are temporarily unavailable. Please try again shortly. <button type="button" class="live-retry" data-live-retry>Retry</button></div>';
+    container.querySelector('[data-live-retry]')?.addEventListener('click', () => loadLiveStandings());
   }
 }
