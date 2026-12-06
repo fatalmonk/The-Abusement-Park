@@ -31,7 +31,7 @@ export function loadHistoricalApp({ document = globalThis.document, fetch = glob
     document: documentStub,
     fetch,
     URL,
-    URLSearchParams,
+    URLSearchParams: globalThis.URLSearchParams,
     window: globalThis.window,
     Date,
     console,
