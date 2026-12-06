@@ -74,7 +74,8 @@ function updateView(mode, btn) {
   btn.classList.add('active');
   btn.setAttribute('aria-selected', 'true');
 
-  const stats = buildStats(mode);\n  updateArchiveHero();
+  const stats = buildStats(mode);
+  updateArchiveHero();
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
   const bottleName = stats.bottleLeader?.name || '—';
@@ -289,7 +290,8 @@ function setupBraggingRights() {
       return;
     }
 
-    const exportSurface = getComputedStyle(document.body).backgroundColor;\n    target.style.background = exportSurface;
+    const exportSurface = getComputedStyle(document.body).backgroundColor;
+    target.style.background = exportSurface;
     btn.textContent = '📸 Generating...';
 
     html2canvas(target, {
@@ -313,7 +315,8 @@ function setupBraggingRights() {
   });
 }
 
-function init() {\n  setupModeNavigation();
+function init() {
+  setupModeNavigation();
   setupFplLink();
   injectJsonLd();
   buildHistory();
