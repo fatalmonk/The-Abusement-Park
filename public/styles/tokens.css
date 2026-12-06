@@ -1,0 +1,64 @@
+/* Canonical token layer — Chronicle v4
+ * Authority: docs/design/visual-system.md + docs/design/token-governance.md
+ * Primitives are identity only. Components MUST consume semantic / surface tokens.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ===== Primitive identity layer (definition only) ===== */
+  --ink: #171916;
+  --ink-raised: #242923;
+  --paper: #F3F0E8;
+  --white: #FFFFFF;
+
+  --brand: #B52B32;                 /* vermilion */
+  --brand-on-ink: #F28B82;
+  --brass: #B49A6A;
+  --brass-text: #735A28;
+  --slate: #777970;
+  --hairline: #D8D4C9;
+  --hairline-dark: #343A33;
+
+  --live-on-ink: #56B7C5;
+  --live-on-light: #0F6674;
+  --success-on-ink: #66D19E;
+  --success-on-light: #236B4F;
+  --danger-on-ink: #FBBF24;
+  --danger-on-light: #9A3412;
+
+  --border-control-light: #787C73;
+  --border-control-dark: #787D75;
+
+  --focus-ring-light: #171916;
+  --focus-offset-light: #FFFFFF;
+  --focus-ring-dark: #F3F0E8;
+  --focus-offset-dark: #171916;
+
+  /* ===== Surface tokens ===== */
+  --surface-archive: var(--paper);
+  --surface-archive-raised: var(--white);
+  --surface-matchday: var(--ink);
+  --surface-matchday-raised: var(--ink-raised);
+
+  /* ===== Semantic text / role tokens ===== */
+  --text-primary-light: var(--ink);
+  --text-secondary-light: #62665F;
+  --text-primary-dark: var(--paper);
+  --text-secondary-dark: #A9A99F;
+
+  --brand-on-light: var(--brand);
+  --honour-on-light: var(--brass-text);
+  --honour-on-dark: var(--brass);
+
+  /* ===== Typography & radius (non-color) ===== */
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'Bebas Neue', sans-serif;
+  --body: 'DM Sans', system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Sticky / layout helpers */
+  --sticky-top: 0;
+}
