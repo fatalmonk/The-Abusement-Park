@@ -6,25 +6,39 @@ import {
   standingsFixture
 } from '../fixtures/fpl.js';
 
+function managerMetricsFor(entry) {
+  const history = managerHistories[entry];
+  const current = history.current.at(-1) ?? {};
+  const squad = entry === 101
+    ? [
+      { id: 11, name: 'Raya', team: 'ARS', position: 1, slot: 1, points: 6, multiplier: 1, captain: false, viceCaptain: true },
+      { id: 33, name: 'Saka', team: 'ARS', position: 3, slot: 3, points: 16, multiplier: 2, captain: true, viceCaptain: false }
+    ]
+    : [
+      { id: 11, name: 'Raya', team: 'ARS', position: 1, slot: 12, points: 0, multiplier: 0, captain: false, viceCaptain: false },
+      { id: 44, name: 'Haaland', team: 'MCI', position: 4, slot: 9, points: 8, multiplier: 1, captain: true, viceCaptain: false }
+    ];
+  return {
+    month: current.points ?? 0,
+    event: current.event ?? null,
+    gameweek: current.points ?? null,
+    gameweekGross: entry === 101 ? (current.points ?? 0) + 4 : null,
+    hitCost: entry === 101 ? 4 : 0,
+    chip: entry === 101 ? 'wildcard' : null,
+    captain: squad.find(player => player.captain) || null,
+    vice: squad.find(player => player.viceCaptain) ? { id: 11, name: 'Raya' } : null,
+    yetToPlay: entry === 101 ? 2 : 0,
+    picksKnown: true,
+    season: current.total_points ?? null,
+    seasons: history.past.length,
+    careerBestPct: history.past[0]?.rank_percentage ? `${history.past[0].rank_percentage}%` : null,
+    careerBestSeason: history.past[0]?.season_name ?? null,
+    careerAvgPct: history.past[0]?.rank_percentage ? `${history.past[0].rank_percentage}%` : null,
+    squad
+  };
+}
 async function mockStandings(page) {
   await page.route('**/api/standings', async (route) => {
-    const managerMetrics = Object.fromEntries(
-      standingsFixture.standings.results.map((manager) => {
-        const history = managerHistories[manager.entry];
-        const current = history.current.at(-1) ?? {};
-        return [manager.entry, {
-          month: current.points ?? 0,
-          event: current.event ?? null,
-          gameweek: current.points ?? null,
-          season: current.total_points ?? null,
-          seasons: history.past.length,
-          careerBestPct: history.past[0]?.rank_percentage ? `${history.past[0].rank_percentage}%` : null,
-          careerBestSeason: history.past[0]?.season_name ?? null,
-          careerAvgPct: history.past[0]?.rank_percentage ? `${history.past[0].rank_percentage}%` : null
-        }];
-      })
-    );
-
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -33,7 +47,10 @@ async function mockStandings(page) {
         meta: {
           fetchedAt: '2025-08-20T12:00:00.000Z',
           leagueId: '113546',
-          managerMetrics,
+          freshness: 'fresh',
+          stale: false,
+          degraded: false,
+          currentEvent: bootstrapFixture.events[1].id,
           nextDeadline: {
             event: bootstrapFixture.events[1].id,
             name: bootstrapFixture.events[1].name,
@@ -43,8 +60,15 @@ async function mockStandings(page) {
       })
     });
   });
+  await page.route(/\/api\/war-room\/manager\/\d+/, async (route) => {
+    const entry = Number(new URL(route.request().url()).pathname.split('/').pop());
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry) })
+    });
+  });
 }
-
 test.beforeEach(async ({ page }) => {
   await mockStandings(page);
   await page.goto('/');
@@ -88,6 +112,19 @@ test('archive dialog opens, handles missing image, closes with Escape, and resto
   await expect(card).toBeFocused();
 });
 
+test('stats cards and the show-more control do not clip their text', async ({ page }) => {
+  await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
+  const clipped = await page.evaluate(() => {
+    const nodes = [
+      ...document.querySelectorAll('.stat-val, .stat-detail, .stat-lbl, .old-guards-list, .live-toggle, .live-jump a')
+    ];
+    return nodes
+      .filter((node) => node.scrollWidth > node.clientWidth + 1)
+      .map((node) => node.textContent.trim());
+  });
+  expect(clipped).toEqual([]);
+});
+
 test('page has no JavaScript exceptions or horizontal overflow', async ({ page }) => {
   const exceptions = [];
   page.on('pageerror', (error) => exceptions.push(error.message));
@@ -108,7 +145,34 @@ test('local Cloudflare Pages routing reaches the standings Function', async ({ r
   await expect(response.json()).resolves.toEqual({ error: 'Method not allowed.' });
 });
 
+test('GET /api/standings returns the standings-only contract', async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'One route integration check is sufficient.');
+  const response = await request.get('/api/standings');
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.standings.results.map((row) => row.entry)).toEqual([101, 202]);
+  expect(body.meta).toMatchObject({
+    leagueId: '113546',
+    freshness: 'fresh',
+    stale: false,
+    degraded: false,
+    currentEvent: 2
+  });
+  expect(body.meta.managerMetrics).toBeUndefined();
+});
+test('GET /api/war-room/manager returns per-manager metrics without league fan-out', async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'One route integration check is sufficient.');
+  const response = await request.get('/api/war-room/manager/101?event=2');
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body).toMatchObject({ entry: 101, event: 2 });
+  expect(body.metrics.picksKnown).toBe(true);
+  expect(Number.isFinite(body.metrics.season)).toBe(true);
+});
 test('automated accessibility baseline has no critical or serious violations', async ({ page }, testInfo) => {
+  // Scan only after the standings + War Room enrichment passes have rendered,
+  // so axe sees the final DOM instead of racing the two-phase live update.
+  await page.waitForSelector('.live-status');
   const results = await new AxeBuilder({ page }).analyze();
   const severe = results.violations.filter((violation) =>
     ['critical', 'serious'].includes(violation.impact)

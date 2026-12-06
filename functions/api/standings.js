@@ -1,39 +1,61 @@
-const LEAGUE_ID = '113546';
-const FPL_STANDINGS_URL = `https://fantasy.premierleague.com/api/leagues-classic/${LEAGUE_ID}/standings/`;
-const FPL_BOOTSTRAP_URL = 'https://fantasy.premierleague.com/api/bootstrap-static/';
-const FPL_ENTRY_BASE_URL = 'https://fantasy.premierleague.com/api/entry';
-const FPL_EVENT_BASE_URL = 'https://fantasy.premierleague.com/api/event';
-const FPL_FIXTURES_URL = 'https://fantasy.premierleague.com/api/fixtures/';
-const CACHE_SECONDS = 120;
+import {
+  cacheRequest, createRequestState, fetchFplJson, fplUrl, isBudgetError, isExpired, json,
+  readCachedJson, reserve as sharedReserve, writeCachedJson
+} from './_shared/fpl.js';
 
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'X-Content-Type-Options': 'nosniff',
+const LEAGUE_ID = '113546';
+export { SUBREQUEST_BUDGET } from './_shared/fpl.js';
+export { isLegalFormation } from './_shared/war-room.js';
+
+const TTL = {
+  aggregate: 120,
+  standings: 120,
+  bootstrap: 300,
+  lastKnownGood: 24 * 60 * 60,
 };
 
-function json(body, init = {}) {
-  const headers = new Headers(init.headers);
-  Object.entries(JSON_HEADERS).forEach(([name, value]) => headers.set(name, value));
-  return new Response(JSON.stringify(body), { ...init, headers });
+function logEvent(event) {
+  console.log(JSON.stringify({ source: 'api/standings', ...event }));
 }
 
-async function fetchFplJson(url) {
-  const response = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'The-Abusement-Park/1.0' },
-  });
-  if (!response.ok) throw new Error(`FPL request failed with ${response.status}`);
-  return response.json();
+class StandingsError extends Error {
+  constructor(publicMessage, code) {
+    super(publicMessage);
+    this.publicMessage = publicMessage;
+    this.code = code;
+    this.status = 502;
+  }
 }
 
-function currentMonthEventIds(events) {
-  const now = new Date();
-  return new Set((events || [])
-    .filter(event => {
-      const deadline = new Date(event.deadline_time);
-      return deadline.getUTCFullYear() === now.getUTCFullYear()
-        && deadline.getUTCMonth() === now.getUTCMonth();
-    })
-    .map(event => event.id));
+function positiveInteger(value) {
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function nonNegativeInteger(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+function aggregateRequest(requestUrl) {
+  return new Request(new URL('/api/standings', requestUrl), { method: 'GET' });
+}
+
+export const reserve = sharedReserve;
+
+async function readAggregate(cache, request, stats) {
+  try {
+    reserve(stats);
+    const cached = await cache.match(request);
+    if (!cached || isExpired(cached)) return null;
+    return cached;
+  } catch (error) {
+    if (isBudgetError(error)) throw error;
+    return null;
+  }
+}
+
+function unavailableMessage(error) {
+  if (error?.code === 'invalid-json') return 'FPL returned an invalid response.';
+  return 'FPL standings are temporarily unavailable.';
 }
 
 function nextDeadline(events) {
@@ -51,307 +73,311 @@ function nextDeadline(events) {
   };
 }
 
-function formatPercentage(value) {
-  if (!Number.isFinite(value)) return null;
-  const rounded = Math.round(value * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
-}
 
-function careerProfile(past) {
-  const seasons = Array.isArray(past) ? past : [];
-  const rankedSeasons = seasons
-    .map(row => ({
-      season: row.season_name,
-      percentage: Number.parseFloat(row.rank_percentage),
-    }))
-    .filter(row => Number.isFinite(row.percentage) && row.season);
-  const best = rankedSeasons.reduce(
-    (lowest, row) => !lowest || row.percentage < lowest.percentage ? row : lowest,
-    null,
-  );
-  const percentages = rankedSeasons.map(row => row.percentage);
-
+function normalizeLeague(league) {
+  if (!league || typeof league !== 'object' || Array.isArray(league)) return null;
   return {
-    seasons: seasons.length || null,
-    careerBestPct: best ? formatPercentage(best.percentage) : null,
-    careerBestSeason: best?.season ?? null,
-    careerAvgPct: percentages.length
-      ? formatPercentage(percentages.reduce((sum, value) => sum + value, 0) / percentages.length)
-      : null,
+    id: Number.isInteger(league.id) ? league.id : null,
+    name: typeof league.name === 'string' ? league.name : null,
   };
 }
 
-function finishedTeams(fixtures) {
-  const statusByTeam = new Map();
-  for (const fixture of fixtures || []) {
-    for (const teamId of [fixture.team_h, fixture.team_a]) {
-      const statuses = statusByTeam.get(teamId) || [];
-      statuses.push(fixture.finished === true);
-      statusByTeam.set(teamId, statuses);
-    }
-  }
-  return new Set([...statusByTeam]
-    .filter(([, statuses]) => statuses.length > 0 && statuses.every(Boolean))
-    .map(([teamId]) => teamId));
+function invalidPresent(value, valid) {
+  return value != null && !valid;
 }
 
-function isLegalFormation(players) {
-  const positions = players.reduce((counts, player) => {
-    counts[player.position] = (counts[player.position] || 0) + 1;
-    return counts;
-  }, {});
-  return positions[1] === 1
-    && (positions[2] || 0) >= 3
-    && (positions[3] || 0) >= 2
-    && (positions[4] || 0) >= 1;
-}
-
-function applyProjectedSubs(squad, finishedTeamIds) {
-  if (!finishedTeamIds.size) return squad;
-  const result = squad.map(player => ({ ...player }));
-  const starters = result.filter(player => player.slot <= 11);
-  const bench = result.filter(player => player.slot > 11).sort((a, b) => a.slot - b.slot);
-  const unavailable = player => !player.appeared && finishedTeamIds.has(player.teamId);
-  const activeStarters = new Map(starters.map(player => [player.id, player]));
-  const usedBenchIds = new Set();
-
-  for (const outgoing of starters.filter(unavailable)) {
-    const candidates = outgoing.position === 1
-      ? bench.filter(player => player.position === 1)
-      : bench.filter(player => player.position !== 1);
-    let incoming = null;
-    for (const candidate of candidates) {
-      if (usedBenchIds.has(candidate.id) || unavailable(candidate)) continue;
-      const projectedStarters = [...activeStarters.values()]
-        .filter(player => player.id !== outgoing.id)
-        .concat(candidate);
-      if (!isLegalFormation(projectedStarters)) continue;
-      // Preserve bench priority while a higher eligible substitute is still to play.
-      if (!candidate.appeared) break;
-      incoming = candidate;
-      break;
-    }
-    if (!incoming) continue;
-
-    outgoing.multiplier = 0;
-    outgoing.points = 0;
-    outgoing.projectedOut = true;
-    incoming.multiplier = 1;
-    incoming.points = incoming.rawPoints;
-    incoming.projectedIn = true;
-    incoming.replaces = outgoing.id;
-    activeStarters.delete(outgoing.id);
-    activeStarters.set(incoming.id, incoming);
-    usedBenchIds.add(incoming.id);
-  }
-
-  const captain = starters.find(player => player.captain);
-  const viceCaptain = result.find(player => player.viceCaptain);
-  if (captain && unavailable(captain) && viceCaptain?.appeared && activeStarters.has(viceCaptain.id)) {
-    viceCaptain.multiplier = 2;
-    viceCaptain.points = viceCaptain.rawPoints * 2;
-  }
-
-  return result;
-}
-
-function publicSquadPlayer(player) {
-  const projected = {};
-  if (player.projectedOut) projected.projectedOut = true;
-  if (player.projectedIn) {
-    projected.projectedIn = true;
-    projected.replaces = player.replaces;
-  }
+function normalizeStandingRow(row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+  const entry = positiveInteger(row.entry);
+  const rank = positiveInteger(row.rank);
+  if (entry == null || rank == null) return null;
+  const eventTotal = nonNegativeInteger(row.event_total);
+  const optionalInvalid = invalidPresent(row.id, positiveInteger(row.id) != null)
+    || invalidPresent(row.last_rank, nonNegativeInteger(row.last_rank) != null)
+    || invalidPresent(row.entry_name, typeof row.entry_name === 'string')
+    || invalidPresent(row.player_name, typeof row.player_name === 'string')
+    || invalidPresent(row.total, Number.isFinite(row.total))
+    || invalidPresent(row.event_total, eventTotal != null);
   return {
-    id: player.id,
-    name: player.name,
-    team: player.team,
-    position: player.position,
-    slot: player.slot,
-    points: player.points,
-    multiplier: player.multiplier,
-    captain: player.captain,
-    viceCaptain: player.viceCaptain,
-    ...projected,
+    optionalInvalid,
+    eventTotal,
+    row: {
+      id: positiveInteger(row.id),
+      entry,
+      rank,
+      last_rank: nonNegativeInteger(row.last_rank),
+      entry_name: typeof row.entry_name === 'string' ? row.entry_name : null,
+      player_name: typeof row.player_name === 'string' ? row.player_name : null,
+      total: Number.isFinite(row.total) ? row.total : null,
+    },
   };
 }
 
-async function buildManagerMetrics(data, events, bootstrap = {}) {
-  const entryIds = [...new Set([
-    ...data.standings.results.map(team => team.entry),
-    ...data.new_entries.results.map(team => team.entry),
-  ])];
+function normalizeNewEntry(row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+  const entry = positiveInteger(row.entry);
+  if (entry == null) return null;
+  const optionalInvalid = invalidPresent(row.entry_name, typeof row.entry_name === 'string')
+    || invalidPresent(row.player_first_name, typeof row.player_first_name === 'string')
+    || invalidPresent(row.player_last_name, typeof row.player_last_name === 'string');
+  return {
+    optionalInvalid,
+    row: {
+      entry,
+      entry_name: typeof row.entry_name === 'string' ? row.entry_name : null,
+      player_first_name: typeof row.player_first_name === 'string' ? row.player_first_name : null,
+      player_last_name: typeof row.player_last_name === 'string' ? row.player_last_name : null,
+    },
+  };
+}
 
-  const monthEventIds = currentMonthEventIds(events);
+function normalizeStandingsPayload(data) {
+  if (!Array.isArray(data?.standings?.results) || !Array.isArray(data?.new_entries?.results)) {
+    throw new StandingsError('FPL returned an unexpected response.', 'unexpected');
+  }
+
+  let dropped = 0;
+  let optionalInvalid = false;
+  const results = [];
+  const eventTotals = {};
+  const seasonTotals = {};
+  for (const row of data.standings.results) {
+    const normalized = normalizeStandingRow(row);
+    if (!normalized) {
+      dropped += 1;
+      continue;
+    }
+    optionalInvalid = optionalInvalid || normalized.optionalInvalid;
+    results.push(normalized.row);
+    eventTotals[String(normalized.row.entry)] = normalized.eventTotal;
+    seasonTotals[String(normalized.row.entry)] = normalized.row.total;
+  }
+  if (data.standings.results.length > 0 && results.length === 0) {
+    throw new StandingsError('FPL returned an unexpected response.', 'unexpected');
+  }
+
+  const newResults = [];
+  for (const row of data.new_entries.results) {
+    const normalized = normalizeNewEntry(row);
+    if (!normalized) {
+      dropped += 1;
+      continue;
+    }
+    optionalInvalid = optionalInvalid || normalized.optionalInvalid;
+    newResults.push(normalized.row);
+  }
+
+  return {
+    league: normalizeLeague(data.league),
+    standings: { results },
+    new_entries: { results: newResults },
+    eventTotals,
+    seasonTotals,
+    dropped,
+    optionalInvalid,
+  };
+}
+
+async function loadJsonResource(cache, stats, remember, key, ttl, load) {
+  const cached = await readCachedJson(cache, key, stats);
+  if (cached) {
+    stats.cacheHits += 1;
+    return cached;
+  }
+  const value = await load();
+  remember(key, value, ttl);
+  return value;
+}
+
+async function loadStandings(env, cache, stats, remember) {
+  const cached = await readCachedJson(cache, 'standings', stats);
+  if (cached?.standings?.results && cached?.new_entries?.results) {
+    stats.cacheHits += 1;
+    return cached;
+  }
+
+  let raw;
+  try {
+    raw = await fetchFplJson(fplUrl(env, `/api/leagues-classic/${LEAGUE_ID}/standings/`), stats);
+  } catch (error) {
+    throw new StandingsError(unavailableMessage(error), error?.code || 'unavailable');
+  }
+
+  let normalized;
+  try {
+    normalized = normalizeStandingsPayload(raw);
+  } catch (error) {
+    if (error instanceof StandingsError) throw error;
+    throw new StandingsError('FPL returned an unexpected response.', 'unexpected');
+  }
+  remember('standings', normalized, TTL.standings);
+  return normalized;
+}
+
+async function buildPayload(context, cache, stats, writes) {
+  const env = context.env;
+  const remember = (key, value, ttl) => {
+    try {
+      writes.push(writeCachedJson(cache, key, value, ttl, stats));
+    } catch (error) {
+      if (!isBudgetError(error)) throw error;
+    }
+  };
+  stats.remember = remember;
+  const standings = await loadStandings(env, cache, stats, remember);
+  if (standings.dropped > 0) stats.partialFailures.push('standings-rows');
+  if (standings.optionalInvalid) stats.partialFailures.push('standings-fields');
+
+  let bootstrap = {};
+  try {
+    bootstrap = await loadJsonResource(
+      cache, stats, remember, 'bootstrap', TTL.bootstrap,
+      async () => {
+        const payload = await fetchFplJson(fplUrl(env, '/api/bootstrap-static/'), stats);
+        if (!Array.isArray(payload?.events) || !Array.isArray(payload?.elements)
+          || !Array.isArray(payload?.teams)) {
+          throw new Error('invalid bootstrap');
+        }
+        return payload;
+      },
+    );
+  } catch {
+    stats.partialFailures.push('bootstrap');
+    bootstrap = {};
+  }
+
+  const events = Array.isArray(bootstrap.events) ? bootstrap.events : [];
   const currentEvent = events.find(event => event.is_current)?.id
     ?? events.filter(event => event.finished).at(-1)?.id
     ?? null;
-  const playersById = new Map((bootstrap.elements || []).map(player => [player.id, player]));
-  const teamsById = new Map((bootstrap.teams || []).map(team => [team.id, team.short_name]));
-  let liveStats = new Map();
-  let finishedTeamIds = new Set();
+  const degraded = stats.partialFailures.length > 0;
+  const meta = {
+    fetchedAt: new Date().toISOString(),
+    leagueId: LEAGUE_ID,
+    freshness: degraded ? 'degraded' : 'fresh',
+    stale: false,
+    degraded,
+    currentEvent,
+    nextDeadline: nextDeadline(events),
+  };
 
-  if (currentEvent) {
-    try {
-      const live = await fetchFplJson(`${FPL_EVENT_BASE_URL}/${currentEvent}/live/`);
-      liveStats = new Map((live.elements || []).map(player => [player.id, {
-        points: player.stats?.total_points ?? 0,
-        appeared: (player.stats?.minutes ?? 0) > 0
-          || (player.stats?.yellow_cards ?? 0) > 0
-          || (player.stats?.red_cards ?? 0) > 0,
-      }]));
-    } catch {
-      // Manager history remains available when live event data is unavailable.
-    }
-
-    try {
-      const fixtures = await fetchFplJson(`${FPL_FIXTURES_URL}?event=${currentEvent}`);
-      finishedTeamIds = finishedTeams(fixtures);
-    } catch {
-      // Live points remain available when fixture status is unavailable.
-    }
-  }
-
-  const metrics = await Promise.all(entryIds.map(async entry => {
-    try {
-      const history = await fetchFplJson(`${FPL_ENTRY_BASE_URL}/${entry}/history/`);
-      const current = Array.isArray(history.current) ? history.current : [];
-      const latest = current.at(-1);
-      let squad = [];
-      let projectedGameweek = null;
-      if (currentEvent) {
-        try {
-          const picks = await fetchFplJson(`${FPL_ENTRY_BASE_URL}/${entry}/event/${currentEvent}/picks/`);
-          squad = applyProjectedSubs((picks.picks || []).map(pick => {
-            const player = playersById.get(pick.element) || {};
-            const multiplier = pick.multiplier ?? 0;
-            const stats = liveStats.get(pick.element) || { points: 0, appeared: false };
-            return {
-              id: pick.element,
-              name: player.web_name || `Player ${pick.element}`,
-              team: teamsById.get(player.team) || '',
-              teamId: player.team ?? null,
-              position: player.element_type || null,
-              slot: pick.position,
-              points: stats.points * multiplier,
-              rawPoints: stats.points,
-              appeared: stats.appeared,
-              multiplier,
-              captain: Boolean(pick.is_captain),
-              viceCaptain: Boolean(pick.is_vice_captain),
-            };
-          }), finishedTeamIds).map(publicSquadPlayer);
-          if (squad.some(player => player.projectedIn || player.projectedOut)) {
-            projectedGameweek = squad.reduce((sum, player) => sum + player.points, 0)
-              - (picks.entry_history?.event_transfers_cost ?? 0);
-          }
-        } catch {
-          // A single private or unavailable team should not block league standings.
-        }
-      }
-      const month = current.length
-        ? current.filter(row => monthEventIds.has(row.event)).reduce((sum, row) => sum + row.points, 0)
-        : null;
-      return [String(entry), {
-        month,
-        gameweek: projectedGameweek ?? latest?.points ?? null,
-        season: latest?.total_points ?? null,
-        event: latest?.event ?? null,
-        squad,
-        ...careerProfile(history.past),
-      }];
-    } catch {
-      return [String(entry), {
-        month: null,
-        gameweek: null,
-        season: null,
-        event: null,
-        seasons: null,
-        careerBestPct: null,
-        careerBestSeason: null,
-        careerAvgPct: null,
-      }];
-    }
-  }));
-
-  return Object.fromEntries(metrics);
+  return {
+    league: standings.league ?? null,
+    standings: { results: standings.standings.results },
+    new_entries: { results: standings.new_entries.results },
+    meta,
+  };
 }
 
-export async function onRequestGet(context) {
-  const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/standings', context.request.url), { method: 'GET' });
-  const cached = await cache.match(cacheKey);
+function ageSeconds(fetchedAt) {
+  const then = Date.parse(fetchedAt || '');
+  if (!Number.isFinite(then)) return null;
+  return Math.max(0, Math.round((Date.now() - then) / 1000));
+}
 
-  if (cached) {
-    const response = new Response(cached.body, cached);
-    response.headers.set('X-FPL-Cache', 'HIT');
-    return response;
-  }
-
-  let upstream;
+async function serveStale(cache, reason, stats) {
+  let saved = null;
   try {
-    upstream = await fetch(FPL_STANDINGS_URL, {
-      headers: { Accept: 'application/json', 'User-Agent': 'The-Abusement-Park/1.0' },
-    });
-  } catch {
-    return json({ error: 'FPL standings are temporarily unavailable.' }, {
-      status: 502,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    reserve(stats, { tail: true });
+    const cached = await cache.match(cacheRequest('last-known-good'));
+    if (cached && !isExpired(cached)) saved = await cached.json();
+  } catch (error) {
+    if (!isBudgetError(error)) throw error;
+    return null;
   }
-
-  if (!upstream.ok) {
-    return json({ error: 'FPL standings are temporarily unavailable.' }, {
-      status: 502,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  }
-
-  let data;
-  try {
-    data = await upstream.json();
-  } catch {
-    return json({ error: 'FPL returned an invalid response.' }, {
-      status: 502,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  }
-
-  if (!Array.isArray(data?.standings?.results) || !Array.isArray(data?.new_entries?.results)) {
-    return json({ error: 'FPL returned an unexpected response.' }, {
-      status: 502,
-      headers: { 'Cache-Control': 'no-store' },
-    });
-  }
-
-  let events = [];
-  let bootstrap = {};
-  try {
-    bootstrap = await fetchFplJson(FPL_BOOTSTRAP_URL);
-    events = Array.isArray(bootstrap.events) ? bootstrap.events : [];
-  } catch {
-    // Standings remain available even if FPL's event schedule is temporarily unavailable.
-  }
-
-  const managerMetrics = await buildManagerMetrics(data, events, bootstrap);
-
-  const response = json({
-    ...data,
+  if (!saved?.payload?.standings?.results || !saved.payload.meta) return null;
+  const fetchedAt = saved.fetchedAt || saved.payload.meta.fetchedAt || null;
+  return json({
+    ...saved.payload,
     meta: {
-      fetchedAt: new Date().toISOString(),
-      leagueId: LEAGUE_ID,
-      managerMetrics,
-      nextDeadline: nextDeadline(events),
+      ...saved.payload.meta,
+      freshness: 'stale',
+      stale: true,
+      fetchedAt,
+      ageSeconds: ageSeconds(fetchedAt),
+      staleReason: reason,
     },
   }, {
     headers: {
-      'Cache-Control': `public, max-age=${CACHE_SECONDS}`,
-      'X-FPL-Cache': 'MISS',
+      'Cache-Control': 'no-store',
+      'X-FPL-Cache': 'STALE',
     },
   });
+}
 
-  context.waitUntil(cache.put(cacheKey, response.clone()));
-  return response;
+export async function onRequestGet(context) {
+  const started = Date.now();
+  const cache = caches.default;
+  const stats = createRequestState(context.env);
+  const log = (event) => logEvent({
+    durationMs: Date.now() - started,
+    upstreamRequests: stats.upstreamRequests,
+    cacheHits: stats.cacheHits,
+    partialFailures: stats.partialFailures,
+    ...event,
+  });
+
+  try {
+    const aggregateKey = aggregateRequest(context.request.url);
+    const cached = await readAggregate(cache, aggregateKey, stats);
+    if (cached) {
+      const response = new Response(cached.body, cached);
+      response.headers.set('X-FPL-Cache', 'HIT');
+      log({ outcome: 'hit' });
+      return response;
+    }
+
+    const writes = [];
+    const payload = await buildPayload(context, cache, stats, writes);
+    const incomplete = payload.meta.incomplete === true;
+    if (!incomplete && !payload.meta.degraded) {
+      try {
+        const response = json(payload, {
+          headers: {
+            'Cache-Control': `public, max-age=${TTL.aggregate}`,
+            Expires: new Date(Date.now() + TTL.aggregate * 1000).toUTCString(),
+            'X-FPL-Cache': 'MISS',
+          },
+        });
+        reserve(stats, { tail: true });
+        writes.push(cache.put(aggregateKey, response.clone()));
+        writes.push(writeCachedJson(cache, 'last-known-good', {
+          payload,
+          fetchedAt: payload.meta.fetchedAt,
+        }, TTL.lastKnownGood, stats, { tail: true }));
+        context.waitUntil?.(Promise.all(writes));
+        log({ outcome: payload.meta.freshness });
+        return response;
+      } catch (error) {
+        if (!isBudgetError(error)) throw error;
+      }
+    }
+
+    context.waitUntil?.(Promise.all(writes));
+    log({ outcome: 'incomplete' });
+    return json(payload, {
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-FPL-Cache': 'MISS',
+      },
+    });
+  } catch (error) {
+    const reason = error?.code || 'unavailable';
+    try {
+      const stale = await serveStale(cache, reason, stats);
+      if (stale) {
+        log({ outcome: 'stale', staleReason: reason });
+        return stale;
+      }
+    } catch {
+      // A broken last-known-good record still produces an explicit error below.
+    }
+    log({ outcome: 'error', code: reason });
+    return json({ error: error?.publicMessage || 'FPL standings are temporarily unavailable.' }, {
+      status: error?.status || 502,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
 }
 
 export function onRequest() {

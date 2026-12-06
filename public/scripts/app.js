@@ -1,6 +1,8 @@
-import { LEAGUE_ID, OLD_GUARDS, seasons } from './data.js';
+import { LEAGUE_ID, MISSING_ARCHIVE_IMAGES, OLD_GUARDS, seasons } from './data.js';
 import { buildStats, escapeHtml, renderManagerName, trailingStreak } from './domain.js';
 import { loadLiveStandings } from './live.js';
+
+const missingArchiveImages = new Set(MISSING_ARCHIVE_IMAGES);
 
 let lightboxIndex = 0;
 let lightboxReturnFocus = null;
@@ -45,37 +47,39 @@ function updateView(mode, btn) {
   const stats = buildStats(mode);
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
-  const bottleFirst = stats.bottleLeader?.name.split(' ')[0] || '—';
+  const bottleName = stats.bottleLeader?.name || '—';
   const bottleTitle = stats.bottleLeader
     ? `${stats.bottleLeader.count} runner-up finish${stats.bottleLeader.count !== 1 ? 'es' : ''} in this view`
     : 'No runner-up data in this view';
   const mostTitleCount = stats.sorted[0]?.[1] || 0;
   const mostTitleLeaders = stats.sorted
     .filter(([, wins]) => wins === mostTitleCount)
-    .map(([name]) => name)
-    .join(' & ');
-  const mostTitleFirstNames = stats.sorted
-    .filter(([, wins]) => wins === mostTitleCount)
-    .map(([name]) => name.split(' ')[0])
-    .join(' & ');
-  const oldGuardTitle = OLD_GUARDS.map(manager => manager.name).join('\n');
-  const oldGuardRows = OLD_GUARDS.map(manager => {
-    return `<div class="old-guard-item"><span class="old-guard-name">${escapeHtml(manager.displayName)}</span></div>`;
-  }).join('');
+    .map(([name]) => name);
+  const mostTitleNames = mostTitleLeaders.join(' & ');
+  const reigningName = stats.data[stats.data.length - 1]?.winner || '—';
+  const oldGuardNames = OLD_GUARDS.map(manager => manager.name).join(', ');
+  const oldGuardItems = OLD_GUARDS.map(manager => `<li>${escapeHtml(manager.displayName)}</li>`).join('');
   document.getElementById('stats-bar').innerHTML = `
     <div class="stat"><div class="stat-val">${stats.total}</div><div class="stat-lbl">Seasons</div></div>
     <div class="stat"><div class="stat-val">${stats.uniqueChamps}</div><div class="stat-lbl">Champions</div></div>
-    <div class="stat"><div class="stat-val">${escapeHtml(stats.latestWinner)}</div><div class="stat-lbl">Reigning Champ</div></div>
-    <div class="stat" title="${escapeHtml(bottleTitle)}"><div class="stat-val">${escapeHtml(bottleFirst)}</div><div class="stat-lbl">Chief Bottler</div></div>
-    <div class="stat" title="${escapeHtml(mostTitleLeaders)} · ${mostTitleCount} title${mostTitleCount !== 1 ? 's' : ''} each"><div class="stat-val">${escapeHtml(mostTitleFirstNames)} - ${mostTitleCount}</div><div class="stat-lbl">Most Titles</div></div>
-    <div class="stat stat-old-guards" title="${escapeHtml(oldGuardTitle)}" aria-label="The OGs"><div class="old-guards-list">${oldGuardRows}</div><div class="stat-lbl">THE OG's</div></div>
+    <div class="stat stat-named"><div class="stat-val stat-val-text">${escapeHtml(reigningName)}</div><div class="stat-lbl">Reigning champ</div></div>
+    <div class="stat stat-named" title="${escapeHtml(bottleTitle)}"><div class="stat-val stat-val-text">${escapeHtml(bottleName)}</div><div class="stat-lbl">Chief bottler</div></div>
+    <div class="stat stat-most-titles" title="${escapeHtml(mostTitleNames)} · ${mostTitleCount} title${mostTitleCount !== 1 ? 's' : ''} each">
+      <div class="stat-val">${mostTitleCount}</div>
+      <p class="stat-detail">${escapeHtml(mostTitleNames)}</p>
+      <div class="stat-lbl">Most titles</div>
+    </div>
+    <div class="stat stat-old-guards" title="${escapeHtml(oldGuardNames)}" aria-label="The OGs: ${escapeHtml(oldGuardNames)}">
+      <ul class="old-guards-list">${oldGuardItems}</ul>
+      <div class="stat-lbl">The OGs</div>
+    </div>
   `;
 
   renderPodium(stats.sorted);
 
   const standingsEl = document.getElementById('standings');
   standingsEl.innerHTML = '';
-  stats.sorted.forEach(([name, wins], i) => {
+  stats.sorted.forEach(([name], i) => {
     const safeName = escapeHtml(name);
     const wonYears = stats.data.filter(s => s.winner === name).map(s => s.year.slice(-2));
     const streak = trailingStreak(stats.data, name);
@@ -114,11 +118,19 @@ function showLightboxImage() {
   caption.textContent = `${s.year} · Won by ${s.winner}`;
   title.textContent = `Final league table – ${s.year}`;
   img.alt = `Final league table – ${s.year}`;
-  img.hidden = false;
-  err.hidden = true;
   img.onload = () => { img.hidden = false; err.hidden = true; };
   img.onerror = () => { img.hidden = true; err.hidden = false; };
-  img.src = '';
+  if (missingArchiveImages.has(s.img)) {
+    img.onload = null;
+    img.onerror = null;
+    img.hidden = true;
+    img.removeAttribute('src');
+    err.hidden = false;
+    updateLightboxNav();
+    return;
+  }
+  err.hidden = true;
+  img.hidden = true;
   img.src = s.img;
   updateLightboxNav();
 }
@@ -207,14 +219,16 @@ function buildHistory() {
     card.addEventListener('click', () => openLightboxAt(idx));
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
+    const winnerFirstName = s.winner.split(' ')[0];
+    // Keep visible card text contiguous in the accessible name for axe's label check.
     card.setAttribute(
       'aria-label',
-      `View season details · ${s.year} · ${s.winner.split(' ')[0]}${isCurrent ? ' · Latest' : ''}`
+      `View season details ${s.year} ${s.winner}${isCurrent ? ' Latest' : ''}`
     );
     card.innerHTML = `
       <div class="trophy-icon" aria-hidden="true">🏆</div>
       <div class="history-season">${escapeHtml(s.year)}</div>
-      <div class="history-winner">${escapeHtml(s.winner.split(' ')[0])}</div>
+      <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
       ${isCurrent ? '<div class="current-label">Latest</div>' : ''}`;
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightboxAt(idx); }
@@ -238,6 +252,12 @@ function setupBraggingRights() {
   btn.addEventListener('click', () => {
     const target = document.getElementById('brag-container');
     const originalBg = target.style.background;
+
+    if (typeof html2canvas !== 'function') {
+      btn.textContent = '❌ Failed';
+      setTimeout(() => { btn.textContent = '📸 Share Podium to WhatsApp'; }, 2000);
+      return;
+    }
 
     target.style.background = '#0a0c10';
     btn.textContent = '📸 Generating...';
