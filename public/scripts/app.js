@@ -38,12 +38,10 @@ function renderAwards(shame) {
   `).join('');
 }
 
-function updateArchiveHero(stats) {
+function updateArchiveHero() {
   const title = document.getElementById('archive-title');
   const range = document.getElementById('archive-range');
   if (!title || !range) return;
-  const first = stats.data[0]?.year;
-  const last = stats.data[stats.data.length - 1]?.year;
   title.textContent = `${seasons.length} Seasons. A Permanent Record.`;
   const archiveFirst = seasons[0]?.year;
   const archiveLast = seasons[seasons.length - 1]?.year;
@@ -76,7 +74,7 @@ function updateView(mode, btn) {
   btn.classList.add('active');
   btn.setAttribute('aria-selected', 'true');
 
-  const stats = buildStats(mode);\n  updateArchiveHero(stats);
+  const stats = buildStats(mode);\n  updateArchiveHero();
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
   const bottleName = stats.bottleLeader?.name || '—';

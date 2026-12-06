@@ -192,32 +192,44 @@ export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(
     </div>`;
 }
 
-export function renderLiveStandings(container, rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
-  const draw = (showAll, squads, query) => {
+export function renderLiveStandings(container, initialRows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
+  let rows = initialRows;
+  let showAll = expanded;
+  let squads = new Set(expandedSquads);
+  let query = searchTerm;
+
+  const draw = () => {
     container.innerHTML = renderLiveRows(rows, showAll, squads, query);
     const search = container.querySelector('#live-manager-search');
     search?.addEventListener('input', () => {
-      const value = search.value;
-      const cursor = value.length;
-      draw(showAll, squads, value);
+      query = search.value;
+      const cursor = query.length;
+      draw();
       const next = container.querySelector('#live-manager-search');
       next?.focus();
-      next?.setSelectionRange(cursor, cursor);
+      next?.setSelectionRange?.(cursor, cursor);
     });
     container.querySelector('[data-live-toggle]')?.addEventListener('click', () => {
-      draw(!showAll, squads, query);
+      showAll = !showAll;
+      draw();
       container.querySelector('[data-live-toggle]')?.focus();
     });
     container.querySelectorAll('[data-squad-toggle]').forEach(button => button.addEventListener('click', () => {
       const entry = Number(button.dataset.squadToggle);
-      const next = new Set(squads);
-      if (next.has(entry)) next.delete(entry);
-      else next.add(entry);
-      draw(showAll, next, query);
+      if (squads.has(entry)) squads.delete(entry);
+      else squads.add(entry);
+      draw();
       container.querySelector(`[data-squad-toggle="${entry}"]`)?.focus();
     }));
   };
-  draw(expanded, expandedSquads, searchTerm);
+
+  draw();
+  return {
+    update(nextRows) {
+      rows = nextRows;
+      draw();
+    },
+  };
 }
 
 function ownerPhrase(owner) {
@@ -471,14 +483,7 @@ export async function loadLiveStandings() {
       };
     });
     const rows = standingsRows.length ? standingsRows : newEntryRows;
-    if (Number.isInteger(currentEvent) && currentEvent > 0) {
-      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
-      rows.forEach((row, index) => {
-        const career = currentPlayerByEntry.get(row.entry) || {};
-        Object.assign(row, metricFields(metricsList[index], row.season, career));
-      });
-    }
-    renderLiveStandings(container, rows);
+    const liveView = renderLiveStandings(container, rows);
     showLivePanels(rows);
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
     const degraded = !stale && (data.meta?.degraded === true || data.meta?.freshness === 'degraded');
@@ -486,6 +491,15 @@ export async function loadLiveStandings() {
     if (heading) {
       const eventLabel = Number.isInteger(currentEvent) && currentEvent > 0 ? ` · GW ${currentEvent}` : '';
       heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'THE MATCHDAY'}${eventLabel}`;
+    }
+    if (Number.isInteger(currentEvent) && currentEvent > 0) {
+      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
+      rows.forEach((row, index) => {
+        const career = currentPlayerByEntry.get(row.entry) || {};
+        Object.assign(row, metricFields(metricsList[index], row.season, career));
+      });
+      liveView.update(rows);
+      showLivePanels(rows);
     }
     if (data.meta?.fetchedAt) {
       const updated = new Date(data.meta.fetchedAt);
