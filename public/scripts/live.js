@@ -251,9 +251,19 @@ function renderOwnership(managers) {
       <p class="empty-note">Squads are not available for this gameweek.</p>
     </section>`;
   }
-  const captains = ownership.captaincy.map(player => `
-    <li><span class="live-pick-name">${escapeHtml(player.name)}</span>
-      <span>${player.captains.map(owner => escapeHtml(owner.managerName)).join(', ')}</span></li>`).join('');
+  const captainTotal = ownership.captaincy.reduce((sum, player) => sum + player.captains.length, 0);
+  const captainSegments = ownership.captaincy.map(player => {
+    const count = player.captains.length;
+    const percentage = Math.round((count / ownership.managersCounted) * 100);
+    return `<span class="live-captain-segment" style="width:${percentage}%" aria-hidden="true"></span>`;
+  }).join('');
+  const captainLegend = ownership.captaincy.map(player => {
+    const count = player.captains.length;
+    const percentage = Math.round((count / ownership.managersCounted) * 100);
+    return `<li><span class="live-pick-name">${escapeHtml(player.name)}</span><span>${count}/${ownership.managersCounted} managers · ${percentage}%</span></li>`;
+  }).join('');
+  const unassigned = Math.max(0, ownership.managersCounted - captainTotal);
+  const unassignedPercent = Math.round((unassigned / ownership.managersCounted) * 100);
   const differentials = ownership.differentials.map(player => `
     <li><span class="live-pick-name">${escapeHtml(player.name)}</span>
       <span>${ownerPhrase(player.owners[0])}</span></li>`).join('');
@@ -267,8 +277,10 @@ function renderOwnership(managers) {
     <h3 id="live-ownership-title" class="live-panel-title">League picks</h3>
     <p class="live-panel-note">${ownershipNote(ownership)}</p>
     ${gap}
-    <h4 class="live-panel-label">Captains</h4>
-    ${captains ? `<ul class="live-pick-list">${captains}</ul>` : '<p class="empty-note">No captain is marked.</p>'}
+    <h4 class="live-panel-label">Captaincy distribution · ${ownership.managersCounted} squads</h4>
+    ${ownership.captaincy.length ? `<div class="live-captain-bar" role="img" aria-label="Captaincy distribution across ${ownership.managersCounted} loaded squads">${captainSegments}${unassigned ? `<span class="live-captain-unassigned" style="width:${unassignedPercent}%" aria-hidden="true"></span>` : ''}</div>
+      <ul class="live-captain-legend">${captainLegend}${unassigned ? `<li><span class="live-pick-name">No captain data</span><span>${unassigned}/${ownership.managersCounted} managers · ${unassignedPercent}%</span></li>` : ''}</ul>`
+      : '<p class="empty-note">No captain is marked.</p>'}
     <details class="live-pick-details">
       <summary>Owned by one manager (${ownership.differentials.length})</summary>
       ${differentials ? `<ul class="live-pick-list">${differentials}</ul>` : '<p class="empty-note">No single-manager picks.</p>'}
@@ -306,11 +318,14 @@ function nameList(players) {
 
 function renderComparison(left, right) {
   if (!left || !right) return '<p class="empty-note">Choose two managers.</p>';
+  const leftAvailable = left.picksKnown === true && Array.isArray(left.squad);
+  const rightAvailable = right.picksKnown === true && Array.isArray(right.squad);
   const leftIds = new Set((left.squad || []).map(player => player.id));
   const rightIds = new Set((right.squad || []).map(player => player.id));
   const shared = (left.squad || []).filter(player => rightIds.has(player.id));
   const onlyLeft = (left.squad || []).filter(player => !rightIds.has(player.id));
   const onlyRight = (right.squad || []).filter(player => !leftIds.has(player.id));
+  const coverage = `<p class="live-panel-note">Squad coverage: ${escapeHtml(left.playerName)} — ${leftAvailable ? 'loaded' : 'unavailable'} (${escapeHtml(left.freshness || 'unknown freshness')}); ${escapeHtml(right.playerName)} — ${rightAvailable ? 'loaded' : 'unavailable'} (${escapeHtml(right.freshness || 'unknown freshness')}).</p>`;
   const rivalry = rivalryRecord(left.entry, right.entry);
   const rivalryHtml = rivalry.available
     ? `<section class="live-rivalry" aria-label="Archive rivalry">
@@ -321,13 +336,17 @@ function renderComparison(left, right) {
         <p class="live-panel-note">${escapeHtml(rivalry.note)}</p>
       </section>`
     : `<section class="live-rivalry" aria-label="Archive rivalry"><h4 class="live-panel-label">Archive rivalry</h4><p class="live-panel-note">${escapeHtml(rivalry.note)}</p></section>`;
-  return `<div class="live-compare-squads">${squadList(left)}${squadList(right)}</div>
-    <h4 class="live-panel-label">Shared (${shared.length})</h4>
-    ${nameList(shared)}
-    <h4 class="live-panel-label">Only ${escapeHtml(left.playerName)} (${onlyLeft.length})</h4>
-    ${nameList(onlyLeft)}
-    <h4 class="live-panel-label">Only ${escapeHtml(right.playerName)} (${onlyRight.length})</h4>
-    ${nameList(onlyRight)}
+  const squadDetails = `<details class="live-pick-details"><summary>Full squad detail</summary><div class="live-compare-squads">${squadList(left)}${squadList(right)}</div></details>`;
+  if (!leftAvailable || !rightAvailable) {
+    return `${coverage}<p class="live-gap" role="status">Partial comparison. Exclusive and shared picks are withheld until both squads are available.</p>${squadDetails}${rivalryHtml}`;
+  }
+  return `${coverage}
+    <div class="live-differential-grid">
+      <section><h4 class="live-panel-label">Only ${escapeHtml(left.playerName)} (${onlyLeft.length})</h4>${nameList(onlyLeft)}</section>
+      <section><h4 class="live-panel-label">Only ${escapeHtml(right.playerName)} (${onlyRight.length})</h4>${nameList(onlyRight)}</section>
+    </div>
+    <details class="live-pick-details"><summary>Shared picks (${shared.length})</summary>${nameList(shared)}</details>
+    ${squadDetails}
     ${rivalryHtml}`;
 }
 
@@ -483,6 +502,7 @@ export async function loadLiveStandings() {
       };
     });
     const rows = standingsRows.length ? standingsRows : newEntryRows;
+    rows.forEach(row => { row.freshness = data.meta?.freshness || (data.meta?.stale ? 'stale' : 'unknown freshness'); });
     const liveView = renderLiveStandings(container, rows);
     showLivePanels(rows);
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';

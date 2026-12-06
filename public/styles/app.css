@@ -95,8 +95,14 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}img{max-w
 #live-ownership,#live-compare{margin-top:18px}.live-panel-title{margin:0 0 8px;color:var(--text-primary-dark);font:700 20px/1.2 var(--font-editorial)}
 .live-panel-note,.live-gap{color:var(--text-secondary-dark);font-size:12px}.live-panel-label,.live-compare-kicker{margin:16px 0 8px;color:var(--live-on-ink);font:600 12px/1.3 var(--font-data);letter-spacing:.1em;text-transform:uppercase}
 .live-pick-list,.live-name-list{display:grid;gap:0;margin:0;padding:0;list-style:none}.live-pick-list li,.live-name-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:var(--text-primary-dark);border-bottom:1px solid var(--muted-rule-dark);font-size:12px}
-.live-pick-name{font-weight:650}.live-pick-details{margin-top:12px;border-top:1px solid var(--muted-rule-dark)}.live-pick-details summary{padding:10px 0;color:var(--text-secondary-dark);cursor:pointer;font-size:12px}
-.live-compare-picks,.live-compare-squads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.live-compare-picks label{display:grid;gap:6px;color:var(--text-secondary-dark);font-size:12px}
+.live-pick-name{font-weight:650}
+.live-captain-bar{display:flex;overflow:hidden;min-height:14px;gap:2px;margin:10px 0;background:var(--surface-matchday);border:1px solid var(--border-control-dark)}
+.live-captain-segment{display:block;min-width:2px;background:var(--live-on-ink)}
+.live-captain-unassigned{display:block;background:var(--muted-rule-dark)}
+.live-captain-legend{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.live-captain-legend li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;color:var(--text-primary-dark);border-bottom:1px solid var(--muted-rule-dark);font-size:12px}
+.live-differential-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.live-pick-details{margin-top:12px;border-top:1px solid var(--muted-rule-dark)}.live-pick-details summary{padding:10px 0;color:var(--text-secondary-dark);cursor:pointer;font-size:12px}
+.live-differential-grid,.live-compare-picks,.live-compare-squads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.live-compare-picks label{display:grid;gap:6px;color:var(--text-secondary-dark);font-size:12px}
 .live-compare-picks select{min-height:42px;padding:8px;color:var(--text-primary-dark);background:var(--surface-matchday);border:1px solid var(--border-control-dark);border-radius:var(--radius-sm)}
 .live-compare-side{padding:12px;border:1px solid var(--muted-rule-dark)}.live-compare-name{color:var(--text-primary-dark);font-size:13px}.live-rivalry{margin-top:16px;padding-top:12px;border-top:1px solid var(--muted-rule-dark)}
 .modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:var(--overlay-backdrop)}.modal-content{max-width:min(100%,1100px);max-height:90vh;overflow:auto;padding:18px;color:var(--text-primary-light);background:var(--surface-archive-raised)}
