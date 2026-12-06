@@ -88,6 +88,7 @@ test('homepage, historical filters, and deterministic live standings work', asyn
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
 
+  await page.getByRole('button', { name: 'Archive' }).click();
   await page.getByRole('tab', { name: 'Last 5' }).click();
   await expect(page.getByRole('tab', { name: 'Last 5' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#stats-bar')).toContainText('5');
@@ -98,6 +99,7 @@ test('homepage, historical filters, and deterministic live standings work', asyn
 });
 
 test('archive dialog opens, handles missing image, closes with Escape, and restores focus', async ({ page }) => {
+  await page.getByRole('button', { name: 'Archive' }).click();
   const card = page.locator('#history .history-card').last();
   await card.focus();
   await page.keyboard.press('Enter');
