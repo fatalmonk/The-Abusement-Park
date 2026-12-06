@@ -277,14 +277,13 @@ function contrastRatio(foreground, background) {
 
 test('all 31 v4 contrast pairs pass against computed tokens and rendered roles', async ({ page }, testInfo) => {
   const matchday = await page.evaluate((tokens) => {
-    const root = getComputedStyle(document.documentElement);
     const resolve = (token) => {
       const probe = document.createElement('span');
       probe.style.color = `var(${token})`;
       document.body.append(probe);
-      const rgb = getComputedStyle(probe).color;
+      const rgb = window.getComputedStyle(probe).color;
       probe.remove();
-      const channels = rgb.match(/[\\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
+      const channels = rgb.match(/[\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
       return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
     };
     const resolved = Object.fromEntries(Object.keys(tokens).map((token) => [token, resolve(token)]));
@@ -293,14 +292,14 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
       node.className = `live-trend ${className}`;
       node.textContent = '−2 ↓';
       document.querySelector('#matchday-view').append(node);
-      const rgb = getComputedStyle(node).color;
+      const rgb = window.getComputedStyle(node).color;
       node.remove();
-      const channels = rgb.match(/[\\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
+      const channels = rgb.match(/[\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
       return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
     };
     return {
       resolved,
-      matchdayBackground: getComputedStyle(document.body).backgroundColor,
+      matchdayBackground: window.getComputedStyle(document.body).backgroundColor,
       negativeMovement: movementColor('trend-down'),
       positiveMovement: movementColor('trend-up')
     };
@@ -308,9 +307,9 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
 
   await page.getByRole('button', { name: 'Archive' }).click();
   const archive = await page.evaluate(() => ({
-    background: getComputedStyle(document.body).backgroundColor,
-    secondary: getComputedStyle(document.querySelector('#archive-range')).color,
-    brass: getComputedStyle(document.querySelector('.podium-medal')).color
+    background: window.getComputedStyle(document.body).backgroundColor,
+    secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
+    brass: window.getComputedStyle(document.querySelector('.podium-medal')).color
   }));
 
   const report = contrastPairs.map(([foregroundToken, backgroundToken, documented, minimum], index) => {
