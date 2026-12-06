@@ -135,4 +135,4 @@ button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}img{max-w
  .live-actions{grid-column:2;flex-direction:row;align-items:center;flex-wrap:wrap}.live-differential-grid,.live-compare-picks,.live-compare-squads{grid-template-columns:1fr}.live-panel{padding:14px}
  .site-footer{align-items:flex-start;flex-direction:column}.modal{padding:12px}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@media(max-width:360px){.live-performance{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)}.live-gw-hit{white-space:nowrap}}\n@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
