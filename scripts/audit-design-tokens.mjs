@@ -26,6 +26,7 @@ let declarationsInspected = 0;
 let primitiveReferences = 0;
 let rawLiterals = 0;
 let aliasesFound = 0;
+let undersizedText = 0;
 
 function walk(path) {
   for (const entry of readdirSync(path)) {
@@ -44,28 +45,44 @@ function inspect(path) {
   for (const rule of rules) {
     const selector = rule[1].trim();
     const isTokenDefinition = rel === tokenFile && selector === ':root';
-    const declarations = rule[2].split(';');
-    for (const declaration of declarations) {
+    for (const declaration of rule[2].split(';')) {
       const colon = declaration.indexOf(':');
       if (colon < 1) continue;
       const property = declaration.slice(0, colon).trim();
       const value = declaration.slice(colon + 1).trim();
       if (!property || !value) continue;
       declarationsInspected += 1;
+
       if (property.startsWith('--')) {
         if (isTokenDefinition) definedTokens.add(property);
         if (property.startsWith('--component-')) {
           aliasesFound += 1;
-          violations.push(`${rel}: ${selector}: alias ${property} is unregistered; aliases require a documented approval`);
+          violations.push(`${rel}: ${selector}: alias ${property} is unregistered`);
         }
         continue;
       }
+
+      if (property === 'font-size' || property === 'font') {
+        const sizes = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map(match => Number(match[1]));
+        const undersized = sizes.find(size => size < 12);
+        if (undersized !== undefined) {
+          undersizedText += 1;
+          violations.push(`${rel}: ${selector}: font size ${undersized}px is below the 12px minimum`);
+        }
+      }
+
       if (!colorProperties.test(property) || isTokenDefinition) continue;
       const refs = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(match => match[1]);
       const primitive = refs.find(name => primitiveNames.has(name));
       if (primitive) {
         primitiveReferences += 1;
         violations.push(`${rel}: ${selector}: component consumes primitive ${primitive}`);
+      }
+      for (const token of refs) {
+        if (!definedTokens.has(token) && rel === tokenFile) {
+          // Token declarations are collected before component rules in the canonical stylesheet.
+          violations.push(`${rel}: ${selector}: unresolved token reference ${token}`);
+        }
       }
       const literal = value.match(colorLiteral);
       if (literal || namedColor.test(value)) {
@@ -82,8 +99,8 @@ for (const token of requiredTokens) {
 }
 const report = {
   filesScanned, declarationsInspected, primitiveReferences, rawLiterals,
-  aliasesFound, requiredTokens: requiredTokens.length, definedTokens: definedTokens.size,
-  approvedExceptions: 0, violations: violations.length,
+  aliasesFound, undersizedText, requiredTokens: requiredTokens.length,
+  definedTokens: definedTokens.size, approvedExceptions: 0, violations: violations.length,
 };
 console.log(JSON.stringify(report, null, 2));
 if (violations.length) {

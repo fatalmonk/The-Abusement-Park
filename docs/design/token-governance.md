@@ -8,7 +8,7 @@
 
 | Class | Examples | May components consume it? | Rule |
 |---|---|---:|---|
-| Palette primitive | `--ink`, `--paper`, `--brand`, `--brass`, `--slate`, `--hairline` | No | Define identity values centrally; use them to construct semantic tokens. |
+| Palette primitive | `--ink`, `--paper`, `--brand`, `--brand-soft`, `--brass`, `--slate`, `--hairline` | No | Define identity values centrally; use them to construct semantic tokens. |
 | Semantic token | `--danger-on-ink`, `--danger-on-light`, `--brand-on-ink`, `--live-on-light`, `--success-on-light`, `--border-control-dark`, `--focus-ring-light`, `--text-primary-dark` | Yes | Express intent and surface/state context; preferred component API. |
 | Surface token | `--surface-archive`, `--surface-matchday-raised` | Yes | Explicitly names a surface role; use for backgrounds and surfaces. |
 | Component alias | `--podium-champion-accent` (illustrative only; not pre-approved) | Only if registered | Must map to a semantic token and have a genuine component role. |
@@ -43,7 +43,7 @@ The snippet is illustrative. Use the complete canonical token set in the approve
 
 ## 3. Component alias policy
 
-An alias is allowed only when all conditions hold:
+Component aliases must use the `--component-` prefix and be registered in the table below. An alias is allowed only when all conditions hold:
 
 1. The name describes a durable component-specific role, not merely the component selector or a shortened color name.
 2. No existing semantic token accurately expresses that role.
@@ -79,6 +79,7 @@ Run automated checks locally and in CI. The implementation must provide a reprod
 ### Scanner requirements
 
 - Parse CSS rather than relying only on fragile text grep where practical.
+- Enforce the 12 CSS px minimum for all declared font sizes, including font shorthand declarations.
 - Include first-party CSS and inline styles; extend coverage when CSS modules, preprocessors or CSS-in-JS are introduced.
 - Exclude token-definition declarations only through an explicit allowlist; do not blanket-exclude arbitrary component files.
 - Recognize hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()` and named color literals.
