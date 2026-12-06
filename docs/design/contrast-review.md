@@ -57,7 +57,7 @@
 | Matchday negative movement | `#FBBF24` | Ink `#171916` | 10.60:1 | Pass |
 | Matchday positive movement | `#66D19E` | Ink `#171916` | 9.42:1 | Pass |
 
-**Brass rule:** Decorative brass `#B49A6A` is not used as text. The rendered podium medal and champion score use `--brass-text: #735A28`.
+**Brass rule:** Decorative brass `#B49A6A` is not used as text. The rendered podium medal and champion score use `--brass-text: #735A28`. The browser test resolves the Archive surface token and checks the rendered Archive text colors.
 
 **Movement rule:** Down movement is not vermilion/red. `.trend-down` resolves to `--danger-on-ink: #FBBF24`; up movement resolves to `--success-on-ink: #66D19E`. The movement markup includes a directional SVG and an accessible “Rank declined/improved by N places” label. Negative/warning semantics are therefore distinct from brand vermilion.
 

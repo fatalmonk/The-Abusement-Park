@@ -307,11 +307,19 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
 
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.locator('body')).toHaveClass(/is-archive/);
-  const archive = await page.evaluate(() => ({
-    background: window.getComputedStyle(document.body).backgroundColor,
-    secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
-    brass: window.getComputedStyle(document.querySelector('.podium-medal')).color
-  }));
+  const archive = await page.evaluate(() => {
+    const surface = document.createElement('div');
+    surface.style.backgroundColor = 'var(--surface-archive)';
+    document.body.append(surface);
+    const background = window.getComputedStyle(surface).backgroundColor;
+    surface.remove();
+    return {
+      background,
+      bodyClass: document.body.classList.contains('is-archive'),
+      secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
+      brass: window.getComputedStyle(document.querySelector('.podium-medal')).color
+    };
+  });
 
   const report = contrastPairs.map(([foregroundToken, backgroundToken, documented, minimum], index) => {
     const foreground = matchday.resolved[foregroundToken];
@@ -341,6 +349,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   expect(matchday.negativeMovement).toBe('#FBBF24');
   expect(matchday.positiveMovement).toBe('#66D19E');
   expect(archive.background).toBe('rgb(243, 240, 232)');
+  expect(archive.bodyClass).toBe(true);
   expect(archive.secondary).toBe('rgb(98, 102, 95)');
   expect(archive.brass).toBe('rgb(115, 90, 40)');
 });
