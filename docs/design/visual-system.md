@@ -22,6 +22,7 @@ Palette primitives are declared only in `public/styles/app.css :root`. Component
 | Danger | `--danger-on-ink`, `--danger-on-light` |
 | Historical brass text | `--brass-text` |
 | Control boundaries | `--border-control-dark`, `--border-control-light` |
+| Subtle dividers | `--border-subtle-dark`, `--border-subtle-light` |
 | Dual-ring focus | `--focus-ring-dark`, `--focus-offset-dark`, `--focus-ring-light`, `--focus-offset-light` |
 
 Decorative brass is not text-safe. Brand vermilion is not the danger semantic. Surface-specific status tokens are mandatory.

@@ -11,6 +11,7 @@ const primitiveNames = new Set([
 ]);
 const requiredTokens = [
   '--surface-archive', '--surface-archive-raised', '--surface-matchday', '--surface-matchday-raised',
+  '--border-subtle-light', '--border-subtle-dark',
   '--text-primary-light', '--text-secondary-light', '--text-primary-dark', '--text-secondary-dark',
   '--brand-on-light', '--brand-on-ink', '--brass-text', '--live-on-ink', '--live-on-light',
   '--success-on-ink', '--success-on-light', '--danger-on-ink', '--danger-on-light',
