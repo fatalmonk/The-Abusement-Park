@@ -54,6 +54,8 @@
 |---|---|---|---:|---|
 | Archive secondary text | `#62665F` | Paper `#F3F0E8` | 5.14:1 | Pass |
 | Archive podium / honour text | `#735A28` | Paper `#F3F0E8` | 5.72:1 | Pass |
+| Archive masthead title | `#171916` | Paper `#F3F0E8` | 15.53:1 | Pass |
+| Archive masthead supporting text | `#62665F` | Paper `#F3F0E8` | 5.14:1 | Pass |
 | Matchday negative movement | `#FBBF24` | Ink `#171916` | 10.60:1 | Pass |
 | Matchday positive movement | `#66D19E` | Ink `#171916` | 9.42:1 | Pass |
 

@@ -317,7 +317,10 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
       background,
       bodyClass: document.body.classList.contains('is-archive'),
       secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
-      brass: window.getComputedStyle(document.querySelector('.podium-medal')).color
+      brass: window.getComputedStyle(document.querySelector('.podium-medal')).color,
+      mastheadTitle: window.getComputedStyle(document.querySelector('.title')).color,
+      mastheadSubtitle: window.getComputedStyle(document.querySelector('.subtitle')).color,
+      mastheadPublication: window.getComputedStyle(document.querySelector('.masthead-publication')).color
     };
   });
 
@@ -352,4 +355,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   expect(archive.bodyClass).toBe(true);
   expect(archive.secondary).toBe('rgb(98, 102, 95)');
   expect(archive.brass).toBe('rgb(115, 90, 40)');
+  expect(archive.mastheadTitle).toBe('rgb(23, 25, 22)');
+  expect(archive.mastheadSubtitle).toBe('rgb(98, 102, 95)');
+  expect(archive.mastheadPublication).toBe('rgb(98, 102, 95)');
 });
