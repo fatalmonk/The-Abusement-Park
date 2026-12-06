@@ -61,7 +61,7 @@ function managerLabel(entry, fplName) {
 function careerMarkup(team) {
   const bits = [];
   if (team.seasons) {
-    bits.push(`<span class="live-meta" title="Seasons recorded for this manager">${team.seasons} seasons</span>`);
+    bits.push(`<span class="live-meta" title="Seasons recorded for this manager">${team.seasons} season${team.seasons === 1 ? '' : 's'}</span>`);
   }
   if (team.careerBestPct) {
     const season = team.careerBestSeason ? `, ${escapeHtml(team.careerBestSeason)}` : '';
@@ -130,7 +130,7 @@ export function renderLiveRow(team, squadExpanded = false) {
   `;
 }
 
-function renderPlayer(player) {
+function renderPlayer(player, benchBoostActive = false) {
   const role = ['GK', 'DEF', 'MID', 'FWD'][player.position - 1] || '';
   const badge = player.captain ? 'C' : player.viceCaptain ? 'V' : '';
   const subBadge = player.projectedIn
@@ -142,7 +142,7 @@ function renderPlayer(player) {
     ? ' live-player-sub-in'
     : player.projectedOut
       ? ' live-player-benched live-player-sub-out'
-      : player.multiplier === 0 ? ' live-player-benched' : '';
+      : player.multiplier === 0 && !benchBoostActive ? ' live-player-benched' : '';
   return `
     <div class="live-player${stateClass}${player.captain ? ' live-player-captain' : ''}">
       <div class="live-player-shirt" aria-hidden="true"><span>${escapeHtml(player.team || role)}</span></div>
@@ -152,60 +152,93 @@ function renderPlayer(player) {
 }
 
 function renderSquad(team) {
-  const starters = team.squad.filter(player => (player.slot <= 11 && !player.projectedOut) || player.projectedIn);
+  const benchBoost = team.active_chip === 'bboost' || team.chip === 'bboost';
+  const starters = team.squad.filter(player => {
+    if (player.projectedOut) return false;
+    if (player.projectedIn) return true;
+    return player.slot <= 11 || (benchBoost && player.slot >= 12 && player.slot <= 15);
+  });
   const bench = team.squad.filter(player => !starters.includes(player));
   const lines = [1, 2, 3, 4]
     .map(position => starters.filter(player => player.position === position))
     .filter(line => line.length);
   const hasProjectedSubs = team.squad.some(player => player.projectedIn || player.projectedOut);
+  const renderSquadPlayer = player => renderPlayer(
+    player,
+    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut
+  );
   return `
     <div class="live-squad" id="live-squad-${team.entry}" aria-label="${escapeHtml(team.playerName)} player scores">
       ${hasProjectedSubs ? '<p class="live-projected-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h8l-2-2m4 8H5l2 2"/></svg><strong>Projected</strong> changes use current fixture and appearance data; official FPL processing may differ.</p>' : ''}
       <div class="live-squad-pitch">
-        ${lines.map(line => `<div class="live-squad-line">${line.map(renderPlayer).join('')}</div>`).join('')}
+        ${lines.map(line => `<div class="live-squad-line">${line.map(renderSquadPlayer).join('')}</div>`).join('')}
       </div>
       ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(renderPlayer).join('')}</div></div>` : ''}
     </div>`;
 }
 
-export function renderLiveRows(rows, expanded = false, expandedSquads = new Set()) {
-  const visibleRows = expanded ? rows : rows.slice(0, 5);
-  const hiddenCount = Math.max(rows.length - 5, 0);
+export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
+  const query = searchTerm.trim().toLocaleLowerCase();
+  const matches = query
+    ? rows.filter(team => `${team.playerName} ${team.teamName}`.toLocaleLowerCase().includes(query))
+    : rows;
+  const visibleRows = expanded || query ? matches : matches.slice(0, 5);
   const currentMonth = new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date());
   return `
+    <div class="live-search">
+      <label for="live-manager-search">Search all managers</label>
+      <input id="live-manager-search" type="search" value="${escapeHtml(searchTerm)}" placeholder="Manager or team name" autocomplete="off">
+    </div>
     <div class="live-table">
       <div class="live-table-head" aria-hidden="true">
-        <span></span><span></span>
-        <div class="live-score-head"><span>${currentMonth}</span><span>GW</span><span>Season</span></div>
-        <span></span>
+        <span>Rank</span><span>Manager / Team</span>
+        <div class="live-score-head"><span>${currentMonth}</span><span>GW</span><span>Season</span></div><span></span>
       </div>
       ${visibleRows.map(team => renderLiveRow(team, expandedSquads.has(team.entry))).join('')}
-      ${hiddenCount ? `<button type="button" class="live-toggle" aria-expanded="${expanded}" data-live-toggle>${expanded ? 'Show top 5' : `Show ${hiddenCount} more`}</button>` : ''}
-    </div>
-  `;
+      ${!query && rows.length > 5 ? `<button type="button" class="live-toggle" aria-expanded="${expanded}" data-live-toggle>${expanded ? 'Show top 5' : `Show all (${rows.length})`}</button>` : ''}
+      ${query && !matches.length ? '<p class="empty-note">No managers match that search.</p>' : ''}
+      ${query ? `<p class="live-status" role="status">${matches.length} matching managers across the loaded league.</p>` : ''}
+    </div>`;
 }
 
-export function renderLiveStandings(container, rows, expanded = false, expandedSquads = new Set()) {
-  container.innerHTML = renderLiveRows(rows, expanded, expandedSquads);
-  const toggle = container.querySelector('[data-live-toggle]');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      renderLiveStandings(container, rows, !expanded, expandedSquads);
-      // Re-rendering replaces the toggle, so restore keyboard focus to its successor.
+export function renderLiveStandings(container, initialRows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
+  let rows = initialRows;
+  let showAll = expanded;
+  let squads = new Set(expandedSquads);
+  let query = searchTerm;
+
+  const draw = () => {
+    container.innerHTML = renderLiveRows(rows, showAll, squads, query);
+    const search = container.querySelector('#live-manager-search');
+    search?.addEventListener('input', () => {
+      query = search.value;
+      const cursor = query.length;
+      draw();
+      const next = container.querySelector('#live-manager-search');
+      next?.focus();
+      next?.setSelectionRange?.(cursor, cursor);
+    });
+    container.querySelector('[data-live-toggle]')?.addEventListener('click', () => {
+      showAll = !showAll;
+      draw();
       container.querySelector('[data-live-toggle]')?.focus();
     });
-  }
-  container.querySelectorAll('[data-squad-toggle]').forEach(button => {
-    button.addEventListener('click', () => {
+    container.querySelectorAll('[data-squad-toggle]').forEach(button => button.addEventListener('click', () => {
       const entry = Number(button.dataset.squadToggle);
-      const nextExpanded = new Set(expandedSquads);
-      if (nextExpanded.has(entry)) nextExpanded.delete(entry);
-      else nextExpanded.add(entry);
-      renderLiveStandings(container, rows, expanded, nextExpanded);
-      const nextButton = container.querySelector(`[data-squad-toggle="${entry}"]`);
-      nextButton?.focus();
-    });
-  });
+      if (squads.has(entry)) squads.delete(entry);
+      else squads.add(entry);
+      draw();
+      container.querySelector(`[data-squad-toggle="${entry}"]`)?.focus();
+    }));
+  };
+
+  draw();
+  return {
+    update(nextRows) {
+      rows = nextRows;
+      draw();
+    },
+  };
 }
 
 function ownerPhrase(owner) {
@@ -227,9 +260,19 @@ function renderOwnership(managers) {
       <p class="empty-note">Squads are not available for this gameweek.</p>
     </section>`;
   }
-  const captains = ownership.captaincy.map(player => `
-    <li><span class="live-pick-name">${escapeHtml(player.name)}</span>
-      <span>${player.captains.map(owner => escapeHtml(owner.managerName)).join(', ')}</span></li>`).join('');
+  const captainTotal = ownership.captaincy.reduce((sum, player) => sum + player.captains.length, 0);
+  const captainSegments = ownership.captaincy.map(player => {
+    const count = player.captains.length;
+    const percentage = Math.round((count / ownership.managersCounted) * 100);
+    return `<span class="live-captain-segment" style="width:${percentage}%" aria-hidden="true"></span>`;
+  }).join('');
+  const captainLegend = ownership.captaincy.map(player => {
+    const count = player.captains.length;
+    const percentage = Math.round((count / ownership.managersCounted) * 100);
+    return `<li><span class="live-pick-name">${escapeHtml(player.name)}</span><span>${count}/${ownership.managersCounted} managers · ${percentage}%</span></li>`;
+  }).join('');
+  const unassigned = Math.max(0, ownership.managersCounted - captainTotal);
+  const unassignedPercent = Math.round((unassigned / ownership.managersCounted) * 100);
   const differentials = ownership.differentials.map(player => `
     <li><span class="live-pick-name">${escapeHtml(player.name)}</span>
       <span>${ownerPhrase(player.owners[0])}</span></li>`).join('');
@@ -243,8 +286,10 @@ function renderOwnership(managers) {
     <h3 id="live-ownership-title" class="live-panel-title">League picks</h3>
     <p class="live-panel-note">${ownershipNote(ownership)}</p>
     ${gap}
-    <h4 class="live-panel-label">Captains</h4>
-    ${captains ? `<ul class="live-pick-list">${captains}</ul>` : '<p class="empty-note">No captain is marked.</p>'}
+    <h4 class="live-panel-label">Captaincy distribution · ${ownership.managersCounted} squads</h4>
+    ${ownership.captaincy.length ? `<div class="live-captain-bar" role="img" aria-label="Captaincy distribution across ${ownership.managersCounted} loaded squads">${captainSegments}${unassigned ? `<span class="live-captain-unassigned" style="width:${unassignedPercent}%" aria-hidden="true"></span>` : ''}</div>
+      <ul class="live-captain-legend">${captainLegend}${unassigned ? `<li><span class="live-pick-name">No captain data</span><span>${unassigned}/${ownership.managersCounted} managers · ${unassignedPercent}%</span></li>` : ''}</ul>`
+      : '<p class="empty-note">No captain is marked.</p>'}
     <details class="live-pick-details">
       <summary>Owned by one manager (${ownership.differentials.length})</summary>
       ${differentials ? `<ul class="live-pick-list">${differentials}</ul>` : '<p class="empty-note">No single-manager picks.</p>'}
@@ -282,11 +327,14 @@ function nameList(players) {
 
 function renderComparison(left, right) {
   if (!left || !right) return '<p class="empty-note">Choose two managers.</p>';
+  const leftAvailable = left.picksKnown === true && Array.isArray(left.squad);
+  const rightAvailable = right.picksKnown === true && Array.isArray(right.squad);
   const leftIds = new Set((left.squad || []).map(player => player.id));
   const rightIds = new Set((right.squad || []).map(player => player.id));
   const shared = (left.squad || []).filter(player => rightIds.has(player.id));
   const onlyLeft = (left.squad || []).filter(player => !rightIds.has(player.id));
   const onlyRight = (right.squad || []).filter(player => !leftIds.has(player.id));
+  const coverage = `<p class="live-panel-note">Squad coverage: ${escapeHtml(left.playerName)} — ${leftAvailable ? 'loaded' : 'unavailable'} (${escapeHtml(left.freshness || 'unknown freshness')}); ${escapeHtml(right.playerName)} — ${rightAvailable ? 'loaded' : 'unavailable'} (${escapeHtml(right.freshness || 'unknown freshness')}).</p>`;
   const rivalry = rivalryRecord(left.entry, right.entry);
   const rivalryHtml = rivalry.available
     ? `<section class="live-rivalry" aria-label="Archive rivalry">
@@ -297,13 +345,17 @@ function renderComparison(left, right) {
         <p class="live-panel-note">${escapeHtml(rivalry.note)}</p>
       </section>`
     : `<section class="live-rivalry" aria-label="Archive rivalry"><h4 class="live-panel-label">Archive rivalry</h4><p class="live-panel-note">${escapeHtml(rivalry.note)}</p></section>`;
-  return `<div class="live-compare-squads">${squadList(left)}${squadList(right)}</div>
-    <h4 class="live-panel-label">Shared (${shared.length})</h4>
-    ${nameList(shared)}
-    <h4 class="live-panel-label">Only ${escapeHtml(left.playerName)} (${onlyLeft.length})</h4>
-    ${nameList(onlyLeft)}
-    <h4 class="live-panel-label">Only ${escapeHtml(right.playerName)} (${onlyRight.length})</h4>
-    ${nameList(onlyRight)}
+  const squadDetails = `<details class="live-pick-details"><summary>Full squad detail</summary><div class="live-compare-squads">${squadList(left)}${squadList(right)}</div></details>`;
+  if (!leftAvailable || !rightAvailable) {
+    return `${coverage}<p class="live-gap" role="status">Partial comparison. Exclusive and shared picks are withheld until both squads are available.</p>${squadDetails}${rivalryHtml}`;
+  }
+  return `${coverage}
+    <div class="live-differential-grid">
+      <section><h4 class="live-panel-label">Only ${escapeHtml(left.playerName)} (${onlyLeft.length})</h4>${nameList(onlyLeft)}</section>
+      <section><h4 class="live-panel-label">Only ${escapeHtml(right.playerName)} (${onlyRight.length})</h4>${nameList(onlyRight)}</section>
+    </div>
+    <details class="live-pick-details"><summary>Shared picks (${shared.length})</summary>${nameList(shared)}</details>
+    ${squadDetails}
     ${rivalryHtml}`;
 }
 
@@ -411,7 +463,8 @@ function metricFields(metrics, fallbackSeason, career = {}) {
     scoreSource: metrics.scoreSource ?? null,
     gameweekGross: metrics.gameweekGross ?? null,
     hitCost: metrics.hitCost ?? null,
-    chip: metrics.chip ?? null,
+    chip: metrics.active_chip ?? metrics.chip ?? null,
+    active_chip: metrics.active_chip ?? metrics.chip ?? null,
     captain: metrics.captain ?? null,
     vice: metrics.vice ?? null,
     yetToPlay: Number.isInteger(metrics.yetToPlay) ? metrics.yetToPlay : null,
@@ -459,19 +512,25 @@ export async function loadLiveStandings() {
       };
     });
     const rows = standingsRows.length ? standingsRows : newEntryRows;
+    rows.forEach(row => { row.freshness = data.meta?.freshness || (data.meta?.stale ? 'stale' : 'unknown freshness'); });
+    const liveView = renderLiveStandings(container, rows);
+    showLivePanels(rows);
+    const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
+    const degraded = !stale && (data.meta?.degraded === true || data.meta?.freshness === 'degraded');
+    const heading = document.querySelector('#live-widget-section .section-label');
+    if (heading) {
+      const eventLabel = Number.isInteger(currentEvent) && currentEvent > 0 ? ` · GW ${currentEvent}` : '';
+      heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'THE MATCHDAY'}${eventLabel}`;
+    }
     if (Number.isInteger(currentEvent) && currentEvent > 0) {
       const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
       rows.forEach((row, index) => {
         const career = currentPlayerByEntry.get(row.entry) || {};
         Object.assign(row, metricFields(metricsList[index], row.season, career));
       });
+      liveView.update(rows);
+      showLivePanels(rows);
     }
-    renderLiveStandings(container, rows);
-    showLivePanels(rows);
-    const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
-    const degraded = !stale && (data.meta?.degraded === true || data.meta?.freshness === 'degraded');
-    const heading = document.querySelector('#live-widget-section .section-label');
-    if (heading && stale) heading.textContent = 'Last known standings (not live)';
     if (data.meta?.fetchedAt) {
       const updated = new Date(data.meta.fetchedAt);
       const time = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -487,6 +546,7 @@ export async function loadLiveStandings() {
     console.error("Error fetching live FPL data:", error);
     renderNextDeadline(null);
     hideLivePanels();
-    container.innerHTML = '<div class="empty-note">Live standings are temporarily unavailable. Please try again shortly.</div>';
+    container.innerHTML = '<div class="empty-note" role="status">Live standings are temporarily unavailable. Please try again shortly. <button type="button" class="live-retry" data-live-retry>Retry</button></div>';
+    container.querySelector('[data-live-retry]')?.addEventListener('click', () => loadLiveStandings());
   }
 }

@@ -7,7 +7,7 @@ const missingArchiveImages = new Set(MISSING_ARCHIVE_IMAGES);
 let lightboxIndex = 0;
 let lightboxReturnFocus = null;
 
-function renderPodium(sorted) {
+function renderPodium(sorted, data = seasons) {
   const el = document.getElementById('podium');
   const medals = ['🥈', '🥇', '🥉'];
   const places = ['place-2', 'place-1', 'place-3'];
@@ -15,12 +15,14 @@ function renderPodium(sorted) {
 
   el.innerHTML = top3.map((entry, i) => {
     const [name, wins] = entry;
+    const years = data.filter(season => season.winner === name).map(season => season.year).join(' · ');
     const place = places[i];
     return `<div class="podium-card ${place}">
       <div class="podium-medal">${medals[i]}</div>
       <div class="podium-name">${renderManagerName(name)}</div>
       <div class="podium-titles">${wins}</div>
       <div class="podium-lbl">${wins === 1 ? 'title' : 'titles'}</div>
+      <div class="podium-years">${escapeHtml(years)}</div>
     </div>`;
   }).join('');
 }
@@ -36,6 +38,62 @@ function renderAwards(shame) {
   `).join('');
 }
 
+function updateArchiveHero() {
+  const title = document.getElementById('archive-title');
+  const range = document.getElementById('archive-range');
+  if (!title || !range) return;
+  title.textContent = `${seasons.length} Seasons. A Permanent Record.`;
+  const archiveFirst = seasons[0]?.year;
+  const archiveLast = seasons[seasons.length - 1]?.year;
+  range.textContent = archiveFirst && archiveLast ? `Archive coverage · ${archiveFirst} — ${archiveLast}` : 'Archive coverage unavailable';
+}
+
+function setupModeNavigation() {
+  const buttons = [...document.querySelectorAll('[data-view]')];
+  const modeFromLocation = () => new URLSearchParams(window.location.search).get('view') === 'archive'
+    ? 'archive'
+    : 'matchday';
+
+  const focusLocationTarget = () => {
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      let targetId = hash;
+      try { targetId = decodeURIComponent(hash); } catch {}
+      const target = document.getElementById(targetId);
+      const hiddenView = target?.closest('.mode-view[hidden]');
+      if (target && !hiddenView && !target.hidden) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        target.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+        return;
+      }
+    }
+    buttons.find(button => button.dataset.view === modeFromLocation())?.focus({ preventScroll: true });
+  };
+
+  const applyLocation = ({ restoreFocus = false } = {}) => {
+    const mode = modeFromLocation();
+    const archive = mode === 'archive';
+    document.body.classList.toggle('is-archive', archive);
+    document.getElementById('matchday-view').hidden = archive;
+    document.getElementById('archive-view').hidden = !archive;
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+    if (restoreFocus) focusLocationTarget();
+  };
+
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    if (button.dataset.view === 'archive') url.searchParams.set('view', 'archive');
+    else url.searchParams.delete('view');
+    window.history.pushState({ view: button.dataset.view }, '', url);
+    applyLocation({ restoreFocus: true });
+  }));
+
+  window.addEventListener('popstate', () => applyLocation({ restoreFocus: true }));
+  window.addEventListener('hashchange', () => applyLocation({ restoreFocus: true }));
+  applyLocation();
+}
+
 function updateView(mode, btn) {
   document.querySelectorAll('.filter-btn').forEach(b => {
     b.classList.remove('active');
@@ -45,6 +103,7 @@ function updateView(mode, btn) {
   btn.setAttribute('aria-selected', 'true');
 
   const stats = buildStats(mode);
+  updateArchiveHero();
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
   const bottleName = stats.bottleLeader?.name || '—';
@@ -75,7 +134,7 @@ function updateView(mode, btn) {
     </div>
   `;
 
-  renderPodium(stats.sorted);
+  renderPodium(stats.sorted, stats.data);
 
   const standingsEl = document.getElementById('standings');
   standingsEl.innerHTML = '';
@@ -241,7 +300,7 @@ document.addEventListener('error', e => {
   const img = e.target;
   if (!img?.classList?.contains('avatar-img')) return;
   const wrap = img.parentElement;
-  wrap.style.color = wrap.dataset.fg || '#fff';
+  wrap.style.color = wrap.dataset.fg || 'currentColor';
   wrap.textContent = wrap.dataset.initials || '?';
 }, true);
 
@@ -259,11 +318,12 @@ function setupBraggingRights() {
       return;
     }
 
-    target.style.background = '#0a0c10';
+    const exportSurface = getComputedStyle(document.body).backgroundColor;
+    target.style.background = exportSurface;
     btn.textContent = '📸 Generating...';
 
     html2canvas(target, {
-      backgroundColor: '#0a0c10',
+      backgroundColor: getComputedStyle(target).backgroundColor,
       scale: 2,
       useCORS: true
     }).then(canvas => {
@@ -284,6 +344,7 @@ function setupBraggingRights() {
 }
 
 function init() {
+  setupModeNavigation();
   setupFplLink();
   injectJsonLd();
   buildHistory();
