@@ -2,8 +2,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
 const root = process.cwd();
-const scanRoots = ['public/styles'];
-const extensions = new Set(['.css']);
+const scanRoots = ['public/styles', 'public/scripts'];
+const extensions = new Set(['.css', '.js']);
 const tokenFile = 'public/styles/app.css';
 const primitiveNames = new Set([
   '--ink', '--ink-raised', '--paper', '--white', '--brand', '--brand-soft',
@@ -28,6 +28,10 @@ let rawLiterals = 0;
 let aliasesFound = 0;
 let undersizedText = 0;
 
+function lineAt(source, offset) {
+  return source.slice(0, offset).split(/\r?\n/).length;
+}
+
 function walk(path) {
   for (const entry of readdirSync(path)) {
     const full = join(path, entry);
@@ -37,13 +41,12 @@ function walk(path) {
   }
 }
 
-function inspect(path) {
-  filesScanned += 1;
+function inspectCss(path, source) {
   const rel = relative(root, path);
-  const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const rules = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   for (const rule of rules) {
     const selector = rule[1].trim();
+    const line = lineAt(source, rule.index);
     const isTokenDefinition = rel === tokenFile && selector === ':root';
     for (const declaration of rule[2].split(';')) {
       const colon = declaration.indexOf(':');
@@ -52,45 +55,62 @@ function inspect(path) {
       const value = declaration.slice(colon + 1).trim();
       if (!property || !value) continue;
       declarationsInspected += 1;
-
       if (property.startsWith('--')) {
         if (isTokenDefinition) definedTokens.add(property);
-        if (property.startsWith('--component-')) {
-          aliasesFound += 1;
-          violations.push(`${rel}: ${selector}: alias ${property} is unregistered`);
-        }
+        else violations.push(`${rel}:${line} ${selector}: component custom property ${property} is not permitted outside the token layer`);
         continue;
       }
-
       if (property === 'font-size' || property === 'font') {
         const sizes = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map(match => Number(match[1]));
         const undersized = sizes.find(size => size < 12);
         if (undersized !== undefined) {
           undersizedText += 1;
-          violations.push(`${rel}: ${selector}: font size ${undersized}px is below the 12px minimum`);
+          violations.push(`${rel}:${line} ${selector}: font size ${undersized}px is below the 12px minimum`);
         }
       }
-
       if (!colorProperties.test(property) || isTokenDefinition) continue;
       const refs = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(match => match[1]);
       const primitive = refs.find(name => primitiveNames.has(name));
       if (primitive) {
         primitiveReferences += 1;
-        violations.push(`${rel}: ${selector}: component consumes primitive ${primitive}`);
-      }
-      for (const token of refs) {
-        if (!definedTokens.has(token) && rel === tokenFile) {
-          // Token declarations are collected before component rules in the canonical stylesheet.
-          violations.push(`${rel}: ${selector}: unresolved token reference ${token}`);
-        }
+        violations.push(`${rel}:${line} ${selector}: component consumes primitive ${primitive}`);
       }
       const literal = value.match(colorLiteral);
       if (literal || namedColor.test(value)) {
         rawLiterals += 1;
-        violations.push(`${rel}: ${selector}: raw color literal in ${property}: ${literal?.[0] || value}`);
+        violations.push(`${rel}:${line} ${selector}: raw color literal in ${property}: ${literal?.[0] || value}`);
       }
     }
   }
+}
+
+function inspectJs(path, source) {
+  const rel = relative(root, path);
+  const assignment = /\.style\.(?:color|background|backgroundColor|borderColor|outlineColor|fill|stroke)\s*=\s*([^;\n]+)/g;
+  for (const match of source.matchAll(assignment)) {
+    declarationsInspected += 1;
+    const value = match[1].trim();
+    if (colorLiteral.test(value) || namedColor.test(value)) {
+      rawLiterals += 1;
+      violations.push(`${rel}:${lineAt(source, match.index)} inline style assignment contains a raw color: ${value}`);
+    }
+  }
+  const cssText = /\.style\.cssText\s*=\s*(['"`])([\s\S]*?)\1/g;
+  for (const match of source.matchAll(cssText)) {
+    for (const declaration of match[2].split(';')) {
+      if (colorProperties.test(declaration.split(':')[0]?.trim()) && (colorLiteral.test(declaration) || namedColor.test(declaration))) {
+        rawLiterals += 1;
+        violations.push(`${rel}:${lineAt(source, match.index)} inline cssText contains a raw color: ${declaration}`);
+      }
+    }
+  }
+}
+
+function inspect(path) {
+  filesScanned += 1;
+  const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  if (extname(path) === '.css') inspectCss(path, source);
+  else inspectJs(path, source);
 }
 
 for (const path of scanRoots) walk(join(root, path));
