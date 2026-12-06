@@ -42,6 +42,7 @@ Decorative brass is not text-safe. Brand vermilion is not the danger semantic. S
 | `data-lg` | 24px | 20px | IBM Plex Mono primary score |
 | `data` | 14px | 13px | IBM Plex Mono table data |
 | `data-sm` | 12px | 12px | IBM Plex Mono metadata |
+
 - Newsreader: editorial headlines, Archive section titles and season features.
 - Inter: body, navigation, manager/team names, controls and descriptions.
 - IBM Plex Mono: numeric data only.
