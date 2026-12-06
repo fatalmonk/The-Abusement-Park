@@ -16,6 +16,24 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('Chronicle mode navigation', () => {
+  it('keeps Matchday as the default and switches Archive as a separate view', () => {
+    const { app } = setupDom();
+    app.setupModeNavigation();
+
+    expect(document.querySelector('#matchday-view').hidden).toBe(false);
+    expect(document.querySelector('#archive-view').hidden).toBe(true);
+    expect(document.querySelector('[data-view="matchday"]').getAttribute('aria-pressed')).toBe('true');
+
+    document.querySelector('[data-view="archive"]').click();
+    expect(document.querySelector('#matchday-view').hidden).toBe(true);
+    expect(document.querySelector('#archive-view').hidden).toBe(false);
+    expect(document.body.classList.contains('is-archive')).toBe(true);
+    expect(document.querySelector('[data-view="archive"]').getAttribute('aria-pressed')).toBe('true');
+    expect(new URL(window.location.href).searchParams.get('view')).toBe('archive');
+  });
+});
+
 describe('historical dashboard DOM behavior', () => {
   it('renders the podium, leaderboard, statistics, and archive cards', () => {
     const { app } = setupDom();
@@ -27,6 +45,9 @@ describe('historical dashboard DOM behavior', () => {
     expect(document.querySelectorAll('#stats-bar .stat')).toHaveLength(6);
     expect(document.querySelectorAll('#history .history-card')).toHaveLength(18);
     expect(document.querySelector('#stats-bar').textContent).toContain('18');
+    expect(document.querySelector('#archive-title').textContent).toBe('18 Seasons. A Permanent Record.');
+    expect(document.querySelector('#archive-range').textContent).toBe('Archive coverage · 2008/09 — 2025/26');
+    expect(document.querySelectorAll('#podium .podium-years').length).toBe(3);
     const mostTitles = document.querySelector('.stat-most-titles');
     expect(mostTitles.querySelector('.stat-val').textContent).toBe('5');
     expect(mostTitles.textContent).toContain('Mac Alvi');
@@ -180,6 +201,31 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('.live-player-sub-in').closest('.live-squad-pitch')).not.toBeNull();
     expect(container.querySelector('.live-projected-note').textContent).toContain('Projected');
     expect(container.querySelector('[aria-label="Projected substitute in"] svg')).not.toBeNull();
+  });
+
+  it('renders valid standings before optional War Room enrichment resolves', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Early FC', player_name: 'Early Manager', rank: 1, last_rank: 1, total: 50 }] },
+            new_entries: { results: [] },
+            meta: { currentEvent: 3, freshness: 'fresh', fetchedAt: '2025-08-20T12:00:00.000Z' }
+          })
+        });
+      }
+      return new Promise(() => {});
+    });
+    const { app } = setupDom(fetchImpl);
+    const pending = app.loadLiveStandings();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll('#live-widget-content .live-row')).toHaveLength(1);
+    expect(document.querySelector('#live-widget-content').textContent).toContain('Early Manager');
+    expect(fetchImpl).toHaveBeenCalledWith('./api/war-room/manager/101?event=3', expect.anything());
+    void pending;
   });
 
   it('labels stale standings instead of presenting them as live', async () => {
