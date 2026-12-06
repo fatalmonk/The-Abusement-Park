@@ -269,7 +269,7 @@ document.addEventListener('error', e => {
   const img = e.target;
   if (!img?.classList?.contains('avatar-img')) return;
   const wrap = img.parentElement;
-  wrap.style.color = wrap.dataset.fg || '#fff';
+  wrap.style.color = wrap.dataset.fg || 'currentColor';
   wrap.textContent = wrap.dataset.initials || '?';
 }, true);
 

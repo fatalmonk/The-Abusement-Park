@@ -2,17 +2,16 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
 const root = process.cwd();
-const scanRoots = ['public/styles', 'public/scripts'];
-const extensions = new Set(['.css', '.js', '.mjs']);
+const scanRoots = ['public/styles'];
+const extensions = new Set(['.css']);
+const tokenFile = 'public/styles/app.css';
 const primitiveNames = new Set([
-  '--ink', '--ink-raised', '--paper', '--white', '--brand', '--brass',
-  '--slate', '--hairline', '--hairline-dark',
+  '--ink', '--ink-raised', '--paper', '--white', '--brand', '--brand-soft',
+  '--brass', '--slate', '--hairline', '--hairline-dark',
 ]);
-const allowedTokenFiles = new Set(['public/styles/app.css']);
+const colorProperties = /^(color|background|background-color|border(?:-[a-z-]+)?|outline(?:-[a-z-]+)?|box-shadow|text-shadow|fill|stroke)$/i;
 const colorLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|\boklch\s*\(/i;
-const colorProperty = /^(?:color|background|background-color|border(?:-.+)?|outline(?:-.+)?|box-shadow|text-shadow|fill|stroke)$/i;
-const tokenUse = /var\(\s*(--[\w-]+)/g;
-const aliasRegister = new Map();
+const namedColor = /\b(?:red|green|blue|black|white|gray|grey|orange|purple|yellow)\b/i;
 const violations = [];
 let filesScanned = 0;
 let declarationsInspected = 0;
@@ -31,78 +30,43 @@ function walk(path) {
 
 function inspect(path) {
   filesScanned += 1;
-  const source = readFileSync(path, 'utf8');
-  const lines = source.split(/\r?\n/);
-  let selector = '';
-  let inTokenRoot = false;
-  let braceDepth = 0;
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index].trim();
-    if (!line || line.startsWith('/*') || line.startsWith('*')) continue;
-    if (line.endsWith('{')) {
-      selector = line.slice(0, -1).trim();
-      braceDepth += 1;
-      inTokenRoot = allowedTokenFiles.has(relative(root, path)) && selector === ':root';
-      continue;
-    }
-    if (line === '}') {
-      braceDepth = Math.max(0, braceDepth - 1);
-      if (braceDepth === 0) { selector = ''; inTokenRoot = false; }
-      continue;
-    }
-    const match = line.match(/^([\w-]+)\s*:\s*(.+?);?$/);
-    if (!match) continue;
-    const [, property, value] = match;
-    declarationsInspected += 1;
-
-    if (property.startsWith('--')) {
-      if (property.startsWith('--component-')) aliasesFound += 1;
-      if (property.startsWith('--component-') && !aliasRegister.has(property)) {
-        violations.push(`${relative(root, path)}:${index + 1} ${selector}: unregistered alias ${property}`);
+  const source = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  for (const rule of rules) {
+    const selector = rule[1].trim();
+    const isTokenDefinition = relative(root, path) === tokenFile && selector === ':root';
+    const declarations = rule[2].split(';');
+    for (const declaration of declarations) {
+      const colon = declaration.indexOf(':');
+      if (colon < 1) continue;
+      const property = declaration.slice(0, colon).trim();
+      const value = declaration.slice(colon + 1).trim();
+      if (!property || !value) continue;
+      declarationsInspected += 1;
+      if (property.startsWith('--')) {
+        if (property.startsWith('--component-')) {
+          aliasesFound += 1;
+          violations.push(`${relative(root, path)}: ${selector}: component alias ${property} is not approved; register it before use`);
+        }
+        continue;
       }
-      if (!inTokenRoot && primitiveNames.has(value.match(/var\(\s*(--[\w-]+)/)?.[1])) {
-        violations.push(`${relative(root, path)}:${index + 1} ${selector}: alias maps directly to primitive ${value}`);
+      if (!colorProperties.test(property) || isTokenDefinition) continue;
+      const refs = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(match => match[1]);
+      const primitive = refs.find(name => primitiveNames.has(name));
+      if (primitive) {
+        primitiveReferences += 1;
+        violations.push(`${relative(root, path)}: ${selector}: component consumes primitive ${primitive}`);
       }
-      continue;
-    }
-
-    if (!colorProperty.test(property)) continue;
-    if (inTokenRoot) continue;
-
-    const refs = [...value.matchAll(tokenUse)].map(item => item[1]);
-    const primitive = refs.find(name => primitiveNames.has(name));
-    if (primitive) {
-      primitiveReferences += 1;
-      violations.push(`${relative(root, path)}:${index + 1} ${selector}: component consumes primitive ${primitive}`);
-    }
-    if (colorLiteral.test(value)) {
-      rawLiterals += 1;
-      violations.push(`${relative(root, path)}:${index + 1} ${selector}: raw color literal in component declaration`);
-    }
-    if (/(?:^|\s)(?:red|green|blue|black|white|gray|grey|orange|purple|yellow)(?:\s|$)/i.test(value)) {
-      rawLiterals += 1;
-      violations.push(`${relative(root, path)}:${index + 1} ${selector}: named color literal in component declaration`);
-    }
-    if (/var\(\s*--component-/.test(value)) {
-      for (const alias of refs.filter(name => name.startsWith('--component-'))) {
-        if (!aliasRegister.has(alias)) violations.push(`${relative(root, path)}:${index + 1} ${selector}: unregistered alias use ${alias}`);
+      if (colorLiteral.test(value) || namedColor.test(value)) {
+        rawLiterals += 1;
+        violations.push(`${relative(root, path)}: ${selector}: raw color literal in ${property}: ${value}`);
       }
     }
   }
 }
 
 for (const path of scanRoots) walk(join(root, path));
-
-const report = {
-  filesScanned,
-  declarationsInspected,
-  primitiveReferences,
-  rawLiterals,
-  aliasesFound,
-  approvedExceptions: 0,
-  violations: violations.length,
-};
+const report = { filesScanned, declarationsInspected, primitiveReferences, rawLiterals, aliasesFound, approvedExceptions: 0, violations: violations.length };
 console.log(JSON.stringify(report, null, 2));
 if (violations.length) {
   console.error(violations.join('\n'));

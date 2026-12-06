@@ -168,44 +168,56 @@ function renderSquad(team) {
     </div>`;
 }
 
-export function renderLiveRows(rows, expanded = false, expandedSquads = new Set()) {
-  const visibleRows = expanded ? rows : rows.slice(0, 5);
-  const hiddenCount = Math.max(rows.length - 5, 0);
+export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
+  const query = searchTerm.trim().toLocaleLowerCase();
+  const matches = query
+    ? rows.filter(team => `${team.playerName} ${team.teamName}`.toLocaleLowerCase().includes(query))
+    : rows;
+  const visibleRows = expanded || query ? matches : matches.slice(0, 5);
   const currentMonth = new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date());
   return `
+    <div class="live-search">
+      <label for="live-manager-search">Search all managers</label>
+      <input id="live-manager-search" type="search" value="${escapeHtml(searchTerm)}" placeholder="Manager or team name" autocomplete="off">
+    </div>
     <div class="live-table">
       <div class="live-table-head" aria-hidden="true">
-        <span></span><span></span>
-        <div class="live-score-head"><span>${currentMonth}</span><span>GW</span><span>Season</span></div>
-        <span></span>
+        <span>Rank</span><span>Manager / Team</span>
+        <div class="live-score-head"><span>${currentMonth}</span><span>GW</span><span>Season</span></div><span></span>
       </div>
       ${visibleRows.map(team => renderLiveRow(team, expandedSquads.has(team.entry))).join('')}
-      ${hiddenCount ? `<button type="button" class="live-toggle" aria-expanded="${expanded}" data-live-toggle>${expanded ? 'Show top 5' : `Show ${hiddenCount} more`}</button>` : ''}
-    </div>
-  `;
+      ${!query && rows.length > 5 ? `<button type="button" class="live-toggle" aria-expanded="${expanded}" data-live-toggle>${expanded ? 'Show top 5' : `Show all (${rows.length})`}</button>` : ''}
+      ${query && !matches.length ? '<p class="empty-note">No managers match that search.</p>' : ''}
+      ${query ? `<p class="live-status" role="status">${matches.length} matching managers across the loaded league.</p>` : ''}
+    </div>`;
 }
 
-export function renderLiveStandings(container, rows, expanded = false, expandedSquads = new Set()) {
-  container.innerHTML = renderLiveRows(rows, expanded, expandedSquads);
-  const toggle = container.querySelector('[data-live-toggle]');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      renderLiveStandings(container, rows, !expanded, expandedSquads);
-      // Re-rendering replaces the toggle, so restore keyboard focus to its successor.
+export function renderLiveStandings(container, rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
+  const draw = (showAll, squads, query) => {
+    container.innerHTML = renderLiveRows(rows, showAll, squads, query);
+    const search = container.querySelector('#live-manager-search');
+    search?.addEventListener('input', () => {
+      const value = search.value;
+      const cursor = value.length;
+      draw(showAll, squads, value);
+      const next = container.querySelector('#live-manager-search');
+      next?.focus();
+      next?.setSelectionRange(cursor, cursor);
+    });
+    container.querySelector('[data-live-toggle]')?.addEventListener('click', () => {
+      draw(!showAll, squads, query);
       container.querySelector('[data-live-toggle]')?.focus();
     });
-  }
-  container.querySelectorAll('[data-squad-toggle]').forEach(button => {
-    button.addEventListener('click', () => {
+    container.querySelectorAll('[data-squad-toggle]').forEach(button => button.addEventListener('click', () => {
       const entry = Number(button.dataset.squadToggle);
-      const nextExpanded = new Set(expandedSquads);
-      if (nextExpanded.has(entry)) nextExpanded.delete(entry);
-      else nextExpanded.add(entry);
-      renderLiveStandings(container, rows, expanded, nextExpanded);
-      const nextButton = container.querySelector(`[data-squad-toggle="${entry}"]`);
-      nextButton?.focus();
-    });
-  });
+      const next = new Set(squads);
+      if (next.has(entry)) next.delete(entry);
+      else next.add(entry);
+      draw(showAll, next, query);
+      container.querySelector(`[data-squad-toggle="${entry}"]`)?.focus();
+    }));
+  };
+  draw(expanded, expandedSquads, searchTerm);
 }
 
 function ownerPhrase(owner) {
@@ -471,7 +483,10 @@ export async function loadLiveStandings() {
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
     const degraded = !stale && (data.meta?.degraded === true || data.meta?.freshness === 'degraded');
     const heading = document.querySelector('#live-widget-section .section-label');
-    if (heading && stale) heading.textContent = 'Last known standings (not live)';
+    if (heading) {
+      const eventLabel = Number.isInteger(currentEvent) && currentEvent > 0 ? ` · GW ${currentEvent}` : '';
+      heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'THE MATCHDAY'}${eventLabel}`;
+    }
     if (data.meta?.fetchedAt) {
       const updated = new Date(data.meta.fetchedAt);
       const time = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
