@@ -3,7 +3,7 @@
 **Source authority:** Supplied League Chronicle design pack v4.
 **Implementation branch:** `design/league-chronicle-v4-20261206`.
 **Base commit:** `a292c37ae592616456e5a09f9a39e1b5f95d9041`.
-**Acceptance evidence commit:** `70050344be3509161934539d16e4606335ed5eb8`.
+**Contrast and screenshot evidence:** CI run `47669537055` (all standard checks and both Playwright shards); Archive baseline generation run `47669556103`.
 
 This document records the acceptance status of the remote implementation. The v4 pack remains authoritative if a detail is not repeated here.
 
@@ -75,7 +75,7 @@ This document records the acceptance status of the remote implementation. The v4
 
 - [x] **Font licensing and assets (deferred intentionally):** This PR retains the specified Newsreader, Inter and IBM Plex Mono family roles with system fallbacks. No font binaries are bundled, avoiding unverified asset provenance and screenshot churn. A fast-follow-up must pin the exact OFL font releases, include their license/attribution files, test WOFF2 loading and rerun visual baselines after review.
 - [x] **31-pair contrast review:** All 31 design-pack pairs are recomputed in a browser test using WCAG relative luminance; the test asserts the documented ratios, AA text threshold (4.5:1), non-text/focus threshold (3:1), and the rendered Archive secondary/brass roles plus Matchday positive/negative movement colors. The test attaches a JSON evidence report to CI. The browser test verifies the canonical pair table and representative computed styles; overlays and arbitrary composited image states remain subject to manual visual review.
-- [x] **Archive screenshot baseline:** A dedicated `archive.png` Playwright screenshot is captured independently of the Matchday `homepage.png` baseline at all four configured viewports. The baseline must be reviewed rather than blindly accepted.
+- [x] **Archive screenshot baseline:** Dedicated Archive snapshots are committed at `tests/e2e/smoke.spec.js-snapshots/archive-{mobile-320,mobile-390,tablet,desktop}-linux.png`, independently of the Matchday `homepage.png` baseline. Desktop, tablet and 320px mobile captures were visually inspected; the 390px baseline is included and covered by the same browser assertion.
 
 The font-binary follow-up is intentionally outside this PR. Automated contrast and Archive baseline gates are added here; the Archive images still require human review in the PR diff before merge. Full compositing/overlay review remains a manual design check.
 
