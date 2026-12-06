@@ -220,10 +220,10 @@ function buildHistory() {
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     const winnerFirstName = s.winner.split(' ')[0];
-    // The accessible name must contain the visible year, full winner, and Latest label.
+    // Keep visible card text contiguous in the accessible name for axe's label check.
     card.setAttribute(
       'aria-label',
-      `View season details, ${s.year}, ${s.winner}${isCurrent ? ', Latest' : ''}`
+      `View season details ${s.year} ${s.winner}${isCurrent ? ' Latest' : ''}`
     );
     card.innerHTML = `
       <div class="trophy-icon" aria-hidden="true">🏆</div>

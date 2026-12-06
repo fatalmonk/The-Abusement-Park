@@ -41,7 +41,7 @@ describe('historical dashboard DOM behavior', () => {
     expect(currentCard.textContent).toContain('Abrar');
     expect(currentCard.textContent).toContain('Latest');
     expect(currentCard.getAttribute('aria-label'))
-      .toBe('View season details, 2025/26, Abrar Siddique, Latest');
+      .toBe('View season details 2025/26 Abrar Siddique Latest');
   });
 
   it('keeps selected season-filter state synchronized with the panel', () => {
