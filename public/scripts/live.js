@@ -61,7 +61,7 @@ function managerLabel(entry, fplName) {
 function careerMarkup(team) {
   const bits = [];
   if (team.seasons) {
-    bits.push(`<span class="live-meta" title="Seasons recorded for this manager">${team.seasons} seasons</span>`);
+    bits.push(`<span class="live-meta" title="Seasons recorded for this manager">${team.seasons} season${team.seasons === 1 ? '' : 's'}</span>`);
   }
   if (team.careerBestPct) {
     const season = team.careerBestSeason ? `, ${escapeHtml(team.careerBestSeason)}` : '';

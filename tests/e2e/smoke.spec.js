@@ -89,6 +89,9 @@ test('homepage, historical filters, and deterministic live standings work', asyn
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
 
   await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.locator('body')).toHaveClass(/is-archive/);
+  await expect(page.locator('#archive-title')).toBeVisible();
+  await expect(page.locator('#matchday-view')).toBeHidden();
   await page.getByRole('tab', { name: 'Last 5' }).click();
   await expect(page.getByRole('tab', { name: 'Last 5' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#stats-bar')).toContainText('5');

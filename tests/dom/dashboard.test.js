@@ -179,6 +179,17 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('.live-squad-bench').textContent).toContain('Benched');
   });
 
+  it('uses singular grammar for a one-season career mark', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    app.renderLiveStandings(container, [{
+      entry: 100, playerName: 'One Season', teamName: 'New Club',
+      rank: 1, lastRank: 1, seasons: 1, month: 1, gameweek: 1, season: 1, squad: []
+    }]);
+    expect(container.textContent).toContain('1 season');
+    expect(container.textContent).not.toContain('1 seasons');
+  });
+
   it('labels projected outgoing and incoming players', () => {
     const { app } = setupDom();
     const container = document.createElement('div');
