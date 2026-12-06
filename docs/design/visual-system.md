@@ -28,20 +28,20 @@ Decorative brass is not text-safe. Brand vermilion is not the danger semantic. S
 
 ## Typography
 
-| Token | Desktop | Mobile | Role |
-|---|---:|---:|---|
-| `display-xl` | 56px | 40px | Newsreader masthead feature |
-| `display-lg` | 40px | 32px | Newsreader Archive hero |
-| `heading-1` | 32px | 28px | Newsreader mode title |
-| `heading-2` | 24px | 22px | Newsreader section title |
-| `heading-3` | 18px | 18px | Inter component heading |
-| `body-lg` | 18px | 17px | Inter introduction |
-| `body` | 16px | 16px | Inter body copy |
-| `body-sm` | 14px | 14px | Inter supporting copy |
-| `label` | 12px | 12px | Inter labels |
-| `data-lg` | 24px | 20px | IBM Plex Mono primary score |
-| `data` | 14px | 13px | IBM Plex Mono table data |
-| `data-sm` | 12px | 12px | IBM Plex Mono metadata |
+Typography scale (desktop / mobile):
+
+- `display-xl`: 56px / 40px — Newsreader masthead feature
+- `display-lg`: 40px / 32px — Newsreader Archive hero
+- `heading-1`: 32px / 28px — Newsreader mode title
+- `heading-2`: 24px / 22px — Newsreader section title
+- `heading-3`: 18px / 18px — Inter component heading
+- `body-lg`: 18px / 17px — Inter introduction
+- `body`: 16px / 16px — Inter body copy
+- `body-sm`: 14px / 14px — Inter supporting copy
+- `label`: 12px / 12px — Inter labels
+- `data-lg`: 24px / 20px — IBM Plex Mono primary score
+- `data`: 14px / 13px — IBM Plex Mono table data
+- `data-sm`: 12px / 12px — IBM Plex Mono metadata
 
 - Newsreader: editorial headlines, Archive section titles and season features.
 - Inter: body, navigation, manager/team names, controls and descriptions.
