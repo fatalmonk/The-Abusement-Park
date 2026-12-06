@@ -40,6 +40,9 @@ export function leagueOwnership(managers) {
   const byPlayer = new Map();
 
   for (const manager of counted) {
+    // Bench Boost activates every squad member, so only a projected-out player
+    // counts as benched; slot numbers alone would misclassify the whole bench.
+    const benchBoost = manager.chip === 'bboost';
     for (const player of manager.squad) {
       if (!Number.isInteger(player.id)) continue;
       const record = byPlayer.get(player.id) || {
@@ -50,7 +53,9 @@ export function leagueOwnership(managers) {
         captains: [],
         vices: [],
       };
-      const benched = isBenched(player);
+      const benched = benchBoost
+        ? Boolean(player.projectedOut) && !player.projectedIn
+        : isBenched(player);
       record.owners.push({
         entry: manager.entry,
         managerName: manager.playerName,

@@ -42,8 +42,11 @@ function movementMarkup(team) {
 
 function gameweekMarkup(team) {
   const equation = formatHitScore(team.gameweekGross, team.hitCost, team.gameweek);
-  if (!equation) return `<span class="live-score"><small>GW</small>${liveScore(team.gameweek)}</span>`;
-  return `<span class="live-score"><small>GW</small><span class="live-gw-net">${escapeHtml(team.gameweek)}</span><span class="live-gw-hit">${escapeHtml(equation)}</span></span>`;
+  // Provenance: 'projection' scores come from live player data before FPL confirms them.
+  const projected = team.scoreSource === 'projection';
+  const title = projected ? ' title="Projected from live player scores; official FPL total may differ"' : '';
+  if (!equation) return `<span class="live-score"${title}><small>GW</small>${liveScore(team.gameweek)}</span>`;
+  return `<span class="live-score"${title}><small>GW</small><span class="live-gw-net">${escapeHtml(team.gameweek)}</span><span class="live-gw-hit">${escapeHtml(equation)}</span></span>`;
 }
 
 function managerLabel(entry, fplName) {
@@ -188,6 +191,8 @@ export function renderLiveStandings(container, rows, expanded = false, expandedS
   if (toggle) {
     toggle.addEventListener('click', () => {
       renderLiveStandings(container, rows, !expanded, expandedSquads);
+      // Re-rendering replaces the toggle, so restore keyboard focus to its successor.
+      container.querySelector('[data-live-toggle]')?.focus();
     });
   }
   container.querySelectorAll('[data-squad-toggle]').forEach(button => {
@@ -375,7 +380,39 @@ async function fetchStandingsPayload() {
   if (!hasStandings(data)) throw new Error('Standings payload was incomplete');
   return data;
 }
-
+async function fetchManagerMetrics(entry, event) {
+  try {
+    const response = await fetch(`./api/war-room/manager/${entry}?event=${event}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return {};
+    const data = await response.json();
+    return data?.metrics || {};
+  } catch {
+    // War Room metrics are optional enrichment; standings stay usable without them.
+    return {};
+  }
+}
+function metricFields(metrics, fallbackSeason, career = {}) {
+  return {
+    careerBestPct: career.careerBestPct ?? metrics.careerBestPct,
+    careerBestSeason: career.careerBestSeason ?? metrics.careerBestSeason,
+    careerAvgPct: career.careerAvgPct ?? metrics.careerAvgPct,
+    seasons: career.seasons ?? metrics.seasons,
+    month: metrics.month,
+    gameweek: metrics.gameweek,
+    scoreSource: metrics.scoreSource ?? null,
+    gameweekGross: metrics.gameweekGross ?? null,
+    hitCost: metrics.hitCost ?? null,
+    chip: metrics.chip ?? null,
+    captain: metrics.captain ?? null,
+    vice: metrics.vice ?? null,
+    yetToPlay: Number.isInteger(metrics.yetToPlay) ? metrics.yetToPlay : null,
+    picksKnown: metrics.picksKnown === true,
+    season: metrics.season ?? fallbackSeason,
+    squad: metrics.squad || [],
+  };
+}
 export async function loadLiveStandings() {
   const container = document.getElementById('live-widget-content');
   if (!LEAGUE_ID) {
@@ -383,52 +420,25 @@ export async function loadLiveStandings() {
     hideLivePanels();
     return;
   }
-
   try {
-    let data = await fetchStandingsPayload();
-    // A cold function can run out of subrequests before every history is stored.
-    // The picks bundle is saved first, so one retry finishes the league.
-    if (data.meta?.incomplete === true) {
-      try {
-        const retry = await fetchStandingsPayload();
-        if (hasStandings(retry)) data = retry;
-      } catch {
-        // Render the first payload. Its status line explains any remaining gap.
-      }
-    }
+    const data = await fetchStandingsPayload();
     renderNextDeadline(data.meta?.nextDeadline);
-    const managerMetrics = data.meta?.managerMetrics || {};
+    const currentEvent = data.meta?.currentEvent;
     const standingsRows = data.standings.results.map(team => {
-      const career = currentPlayerByEntry.get(team.entry);
-      const metrics = managerMetrics[String(team.entry)] || {};
+      const career = currentPlayerByEntry.get(team.entry) || {};
       const label = managerLabel(team.entry, team.player_name);
       return {
         entry: team.entry,
         playerName: label.playerName,
         fplName: label.fplName,
         teamName: team.entry_name || 'Unknown team',
-        careerBestPct: career?.careerBestPct ?? metrics.careerBestPct,
-        careerBestSeason: career?.careerBestSeason ?? metrics.careerBestSeason,
-        careerAvgPct: career?.careerAvgPct ?? metrics.careerAvgPct,
-        seasons: career?.seasons ?? metrics.seasons,
         rank: team.rank,
         lastRank: team.last_rank,
-        month: metrics.month,
-        gameweek: metrics.gameweek,
-        gameweekGross: metrics.gameweekGross ?? null,
-        hitCost: metrics.hitCost ?? null,
-        chip: metrics.chip ?? null,
-        captain: metrics.captain ?? null,
-        vice: metrics.vice ?? null,
-        yetToPlay: Number.isInteger(metrics.yetToPlay) ? metrics.yetToPlay : null,
-        picksKnown: metrics.picksKnown === true,
-        season: metrics.season ?? team.total,
-        squad: metrics.squad || [],
+        ...metricFields({}, team.total, career),
       };
     });
     const newEntryRows = data.new_entries.results.map((team, index) => {
-      const career = currentPlayerByEntry.get(team.entry);
-      const metrics = managerMetrics[String(team.entry)] || {};
+      const career = currentPlayerByEntry.get(team.entry) || {};
       const fplName = [team.player_first_name, team.player_last_name].filter(Boolean).join(' ');
       const label = managerLabel(team.entry, fplName);
       return {
@@ -436,26 +446,19 @@ export async function loadLiveStandings() {
         playerName: label.playerName,
         fplName: label.fplName,
         teamName: team.entry_name || 'Unknown team',
-        careerBestPct: career?.careerBestPct ?? metrics.careerBestPct,
-        careerBestSeason: career?.careerBestSeason ?? metrics.careerBestSeason,
-        careerAvgPct: career?.careerAvgPct ?? metrics.careerAvgPct,
-        seasons: career?.seasons ?? metrics.seasons,
         rank: index + 1,
         lastRank: 0,
-        month: metrics.month,
-        gameweek: metrics.gameweek,
-        gameweekGross: metrics.gameweekGross ?? null,
-        hitCost: metrics.hitCost ?? null,
-        chip: metrics.chip ?? null,
-        captain: metrics.captain ?? null,
-        vice: metrics.vice ?? null,
-        yetToPlay: Number.isInteger(metrics.yetToPlay) ? metrics.yetToPlay : null,
-        picksKnown: metrics.picksKnown === true,
-        season: metrics.season ?? 'New',
-        squad: metrics.squad || [],
+        ...metricFields({}, 'New', career),
       };
     });
     const rows = standingsRows.length ? standingsRows : newEntryRows;
+    if (Number.isInteger(currentEvent) && currentEvent > 0) {
+      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
+      rows.forEach((row, index) => {
+        const career = currentPlayerByEntry.get(row.entry) || {};
+        Object.assign(row, metricFields(metricsList[index], row.season, career));
+      });
+    }
     renderLiveStandings(container, rows);
     showLivePanels(rows);
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';

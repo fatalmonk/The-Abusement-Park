@@ -16,6 +16,13 @@ Founded in 2008, this league has hosted 18 seasons of high-stakes FPL management
 - **Season archive** with lightbox (← → arrow keys between seasons)
 - **Photo avatars** (optional), FPL league link, JSON-LD for SEO
 
+## Environment variables
+
+- `FPL_API_ORIGIN` — Optional upstream origin for the Pages Function; defaults to `https://fantasy.premierleague.com`. Use only a trusted HTTP(S) origin.
+- `FPL_UPSTREAM_TIMEOUT_MS` — Optional upstream timeout in milliseconds (integer `1`–`30000`); defaults to `8000`.
+- `FPL_SUBREQUEST_BUDGET` — Optional per-request subrequest cap (integer `3`–`50`); defaults to `50`.
+- `SMOKE_BASE_URL` — URL used by `npm run test:smoke` to test an already deployed preview. Supply the immutable Cloudflare deployment URL for the **commit under test** when running locally. CI currently reads this from a GitHub Actions repository variable, but a static repository-wide value cannot track different PR commits and may test an unrelated deployment. Leave the variable unset until CI resolves and verifies the deployment for each run; without it, CI skips this smoke step.
+
 ## Setup for Contributors
 
 Edit the reviewed configuration and archive data in `public/scripts/data.js`:
@@ -85,6 +92,21 @@ The live site is <https://the-abusement-park.pages.dev/>. Standings are served b
 fetches league `113546` directly from FPL, validates the response, and caches
 successful results at the edge for two minutes. The browser no longer depends
 on a public CORS proxy.
+
+Live War Room details come from two smaller Functions with their own cache
+keys, so a heavy manager request can never evict or degrade the standings
+payload:
+
+- `GET /api/war-room/event?event=<id>` — event performance (`live`) and
+  fixtures for one gameweek, cached independently for one minute.
+- `GET /api/war-room/manager/<entry>?event=<id>` — one manager's picks, squad
+  projection, chip, captain, and hit cost for one gameweek, cached
+  independently for two minutes. Responses include a `meta.freshness` of
+  `fresh` or `degraded`; degraded responses are never cached.
+
+`/api/standings` deliberately returns no per-manager metrics. The browser
+fetches standings first and treats the War Room resources as optional
+enrichment, so the leaderboard stays usable during a partial upstream outage.
 
 Run the complete site locally with:
 
