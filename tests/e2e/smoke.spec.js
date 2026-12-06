@@ -306,6 +306,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   }, expectedTokens);
 
   await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.locator('body')).toHaveClass(/is-archive/);
   const archive = await page.evaluate(() => ({
     background: window.getComputedStyle(document.body).backgroundColor,
     secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
