@@ -3,38 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Abusement Park | Winning is everything.</title>
-  <meta name="description" content="Hall of Fame for The Abusement Park FPL mini-league — 18 seasons of winners, stats, and season archives since 2008/09.">
-  <meta property="og:title" content="The Abusement Park | Winning is everything.">
-  <meta property="og:description" content="18 seasons of suffering &amp; glory. All-time champions, filters, and season-by-season archive.">
+  <title>The Abusement Park — The League Chronicle</title>
+  <meta name="description" content="The Abusement Park — The League Chronicle. Live matchday standings and the permanent record of the FPL mini-league.">
+  <meta property="og:title" content="The Abusement Park — The League Chronicle">
+  <meta property="og:description" content="Live matchday standings and the permanent record of the league.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://the-abusement-park.pages.dev/">
   <meta property="og:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <meta property="og:image:alt" content="The Abusement Park">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Abusement Park | Winning is everything.">
-  <meta name="twitter:description" content="18 seasons of suffering &amp; glory. All-time champions, filters, and season-by-season archive.">
+  <meta name="twitter:description" content="Live matchday standings and the permanent record of the league.">
   <meta name="twitter:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <link rel="icon" href="images/fpllogo.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <script src="vendor/html2canvas.min.js" defer></script>
   <link rel="stylesheet" href="styles/app.css">
   <script type="application/ld+json" id="json-ld"></script>
 </head>
 <body>
   <div class="container">
-    <header class="header">
-      <h1 class="title">The Abusement Park</h1>
-      <p class="subtitle">18 seasons of abuse, banter &amp; glory</p>
+    <header class="masthead">
+      <div class="masthead-brand">
+        <h1 class="title">The Abusement Park</h1>
+        <p class="subtitle">The League Chronicle · Modern Football Heritage</p>
+      </div>
+      <p class="masthead-publication">A private football annual</p>
     </header>
+    <nav class="mode-nav" aria-label="Primary view">
+      <button type="button" class="mode-tab" data-view="matchday" aria-pressed="true">Matchday</button>
+      <button type="button" class="mode-tab" data-view="archive" aria-pressed="false">Archive</button>
+    </nav>
 
-    <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
-
+    <main id="matchday-view" class="mode-view">
     <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
       <div class="section-header">
-        <h2 class="section-label">🔴 The Abusement Park 26/27 IS LIVE</h2>
+        <h2 class="section-label">THE MATCHDAY</h2>
         <div class="section-line"></div>
         <p class="live-deadline" id="live-deadline" hidden></p>
         <nav class="live-jump" id="live-jump" aria-label="Live league tools" hidden>
@@ -48,6 +51,15 @@
       <div id="live-ownership" hidden></div>
       <div id="live-compare" hidden></div>
     </section>
+    </main>
+
+    <main id="archive-view" class="mode-view" hidden>
+      <section class="archive-hero" aria-labelledby="archive-title">
+        <p class="archive-kicker">The permanent record</p>
+        <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
+        <p class="archive-range" id="archive-range"></p>
+      </section>
+      <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
 
     <div class="filter-sticky-wrap" id="filter-sticky">
       <div class="filter-bar" role="tablist" aria-label="Filter standings">
@@ -102,6 +114,8 @@
       </div>
       <div id="standings"></div>
     </div>
+
+    </main>
 
     <footer class="site-footer">
       <p class="footer-slogan">Winning is everything</p>
