@@ -112,6 +112,24 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('[data-live-toggle]').getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('searches the complete loaded manager set, including rows outside the top five', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = Array.from({ length: 7 }, (_, index) => ({
+      rank: index + 1, lastRank: index + 1, teamName: `Club ${index + 1}`,
+      playerName: `Manager ${index + 1}`, entry: 200 + index,
+      month: 10, gameweek: 5, season: 100
+    }));
+    app.renderLiveStandings(container, rows);
+    expect(container.querySelectorAll('.live-row')).toHaveLength(5);
+    const search = container.querySelector('#live-manager-search');
+    search.value = 'Manager 7';
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+    expect(container.querySelectorAll('.live-row')).toHaveLength(1);
+    expect(container.querySelector('.live-row').textContent).toContain('Manager 7');
+    expect(container.querySelector('.live-status').textContent).toContain('1 matching manager');
+  });
+
   it('expands a manager row into a formation with player scores', () => {
     const { app } = setupDom();
     const container = document.createElement('div');
@@ -180,7 +198,7 @@ describe('live standings DOM behavior', () => {
     }));
     await app.loadLiveStandings();
     expect(document.querySelector('#live-widget-section .section-label').textContent)
-      .toBe('Last known standings (not live)');
+      .toBe('LAST KNOWN STANDINGS');
     expect(document.querySelector('#live-widget-content').textContent)
       .toContain('These are not live results.');
   });
