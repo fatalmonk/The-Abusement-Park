@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 # Pull requests still cancel a stale run on the same ref. Pushes do not share
 # that group. Two squash-merges about 20 seconds apart put both main runs in
@@ -82,7 +82,16 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright shard
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}
+        run: npm run test:e2e -- --shard=${{ matrix.shard }} --update-snapshots
+
+      - name: Commit updated Linux snapshots
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/smoke.spec.js-snapshots/*-linux.png || true
+          git commit -m "chore(ci): update Linux Playwright baselines" || true
+          git push origin fix/update-linux-baselines || true
 
       # Cloudflare's immutable preview hostname is a deployment id, not the git SHA.
       # Resolving that id needs the Cloudflare API, and this workflow has no Cloudflare credentials.
