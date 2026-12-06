@@ -256,9 +256,16 @@ function renderOwnership(managers) {
   </section>`;
 }
 
-function squadList(manager) {
+export function squadList(manager) {
   const squad = manager.squad || [];
-  const starting = squad.filter(player => !((player.multiplier === 0 || player.slot > 11) && !player.projectedIn) && !player.projectedOut);
+  // Bench Boost scores slots 12–15, matching leagueOwnership. Only a projected-out player is benched.
+  const benchBoost = manager.chip === 'bboost';
+  const starting = squad.filter(player => {
+    if (player.projectedOut) return false;
+    if (player.projectedIn) return true;
+    if (benchBoost) return player.multiplier !== 0;
+    return player.multiplier !== 0 && player.slot <= 11;
+  });
   const bench = squad.filter(player => !starting.includes(player));
   const item = player => `<li><span class="live-pick-name">${escapeHtml(player.name)}</span> <span>${player.captain ? 'C ' : ''}${player.viceCaptain ? 'V ' : ''}${liveScore(player.points)}</span></li>`;
   return `<article class="live-compare-side">

@@ -118,32 +118,35 @@ function currentMonthIds(events) {
 }
 async function resource(cache, state, env, key, ttl, path, validate) {
   const cached = await readCachedJson(cache, key, state);
-  if (validate(cached)) { state.cacheHits += 1; return cached; }
+  if (validate(cached)) { state.cacheHits += 1; return { value: cached, fresh: false }; }
   const raw = await fetchFplJson(fplUrl(env, path), state);
   if (!validate(raw)) throw new Error(`Invalid ${key}`);
-  return raw;
+  return { value: raw, fresh: true };
 }
 export async function managerMetrics({ entry, event, env, cache, state, eventData, seasonTotal, eventTotal }) {
   const failed = state.partialFailures;
   let bootstrap = null;
+  let bootstrapFresh = false;
   let history = null;
   let picks = null;
   try {
-    bootstrap = await resource(cache, state, env, 'bootstrap', TTL.bootstrap, '/api/bootstrap-static/',
+    const loaded = await resource(cache, state, env, 'bootstrap', TTL.bootstrap, '/api/bootstrap-static/',
       value => Array.isArray(value?.events) && Array.isArray(value?.elements) && Array.isArray(value?.teams));
+    bootstrap = loaded.value;
+    bootstrapFresh = loaded.fresh;
   } catch { failed.push('bootstrap'); }
   try {
-    const raw = await resource(cache, state, env, `history-${entry}`, TTL.history,
+    const loaded = await resource(cache, state, env, `history-${entry}`, TTL.history,
       `/api/entry/${entry}/history/`, value => Array.isArray(value?.current) && Array.isArray(value?.past));
-    history = normalizeHistory(raw);
+    history = normalizeHistory(loaded.value);
     if (history?.degraded) failed.push('history-shape');
-    else state.writes.push(writeCachedJson(cache, `history-${entry}`, raw, TTL.history, state));
+    else if (loaded.fresh) state.writes.push(writeCachedJson(cache, `history-${entry}`, loaded.value, TTL.history, state));
   } catch { failed.push('history'); }
   try {
-    const raw = await resource(cache, state, env, `picks-${entry}-${event}`, TTL.picks,
+    const loaded = await resource(cache, state, env, `picks-${entry}-${event}`, TTL.picks,
       `/api/entry/${entry}/event/${event}/picks/`, value => Array.isArray(value?.picks));
-    picks = normalizePicks(raw);
-    state.writes.push(writeCachedJson(cache, `picks-${entry}-${event}`, picks, TTL.picks, state));
+    picks = normalizePicks(loaded.value);
+    if (loaded.fresh) state.writes.push(writeCachedJson(cache, `picks-${entry}-${event}`, picks, TTL.picks, state));
   } catch { failed.push('picks'); }
   if (!bootstrap || !eventData?.live || !Array.isArray(eventData.fixtures)) failed.push('event');
   const players = new Map((bootstrap?.elements || []).map(p => [p.id, p]));
@@ -204,7 +207,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     metrics.gameweek = eventTotal - (hit ?? 0);
     metrics.scoreSource = 'official';
   }
-  if (bootstrap && !failed.includes('bootstrap')) {
+  if (bootstrapFresh && bootstrap) {
     state.writes.push(writeCachedJson(cache, 'bootstrap', bootstrap, TTL.bootstrap, state));
   }
   return metrics;

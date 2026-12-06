@@ -219,14 +219,16 @@ function buildHistory() {
     card.addEventListener('click', () => openLightboxAt(idx));
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
+    const winnerFirstName = s.winner.split(' ')[0];
+    // The accessible name must contain the visible year, full winner, and Latest label.
     card.setAttribute(
       'aria-label',
-      `View season details · ${s.year} · ${s.winner}${isCurrent ? ' · Latest' : ''}`
+      `View season details, ${s.year}, ${s.winner}${isCurrent ? ', Latest' : ''}`
     );
     card.innerHTML = `
       <div class="trophy-icon" aria-hidden="true">🏆</div>
       <div class="history-season">${escapeHtml(s.year)}</div>
-      <div class="history-winner">${escapeHtml(s.winner.split(' ')[0])}</div>
+      <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
       ${isCurrent ? '<div class="current-label">Latest</div>' : ''}`;
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightboxAt(idx); }

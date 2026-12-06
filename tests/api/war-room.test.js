@@ -67,6 +67,24 @@ describe('War Room resource contracts', () => {
     expect(globalThis.fetch.mock.calls.some(([url]) => String(url).includes('/entry/202/'))).toBe(false);
     await Promise.all(ctx.pending);
     expect(writes.some(url => url.includes('manager-101-2'))).toBe(true);
+    const historyWrites = writes.filter(url => url.includes('history-101')).length;
+    expect(historyWrites).toBe(1);
+    for (const [url, response] of store) {
+      if (!url.includes('manager-101-2')) continue;
+      const expired = response.clone();
+      expired.headers.set('Expires', 'Tue, 19 Aug 2025 12:00:00 GMT');
+      store.set(url, expired);
+    }
+    globalThis.fetch.mockClear();
+    writes.length = 0;
+    vi.setSystemTime(new Date('2025-08-20T12:01:00Z'));
+    const again = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+    expect((await onRequestGet(again)).status).toBe(200);
+    await Promise.all(again.pending);
+    expect(globalThis.fetch.mock.calls.map(([url]) => String(url)).filter(url => url.includes('/bootstrap-static/') || url.includes('/history/') || url.includes('/picks/'))).toEqual([]);
+    expect(writes.filter(url => url.includes('bootstrap'))).toHaveLength(0);
+    expect(writes.filter(url => url.includes('history-101'))).toHaveLength(0);
+    expect(writes.filter(url => url.includes('picks-101-2'))).toHaveLength(0);
   });
 
   it('does not reuse event-two manager cache for event three', async () => {
