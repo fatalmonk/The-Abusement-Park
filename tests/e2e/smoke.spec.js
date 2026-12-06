@@ -203,38 +203,63 @@ test('Archive visual baseline matches', async ({ page }) => {
   });
 });
 
+const expectedTokens = {
+  '--text-primary-dark': '#F3F0E8',
+  '--surface-matchday': '#171916',
+  '--surface-matchday-raised': '#242923',
+  '--text-secondary-dark': '#A9A99F',
+  '--brand-on-ink': '#F28B82',
+  '--danger-on-ink': '#FBBF24',
+  '--live-on-ink': '#56B7C5',
+  '--success-on-ink': '#66D19E',
+  '--text-primary-light': '#171916',
+  '--surface-archive': '#F3F0E8',
+  '--text-secondary-light': '#62665F',
+  '--surface-archive-raised': '#FFFFFF',
+  '--brand-on-light': '#B52B32',
+  '--brass-text': '#735A28',
+  '--live-on-light': '#0F6674',
+  '--success-on-light': '#236B4F',
+  '--danger-on-light': '#9A3412',
+  '--border-control-light': '#787C73',
+  '--border-control-dark': '#787D75',
+  '--focus-ring-light': '#171916',
+  '--focus-offset-light': '#FFFFFF',
+  '--focus-ring-dark': '#F3F0E8'
+};
+
 const contrastPairs = [
-  ['#F3F0E8', '#171916', 15.53, 4.5],
-  ['#F3F0E8', '#242923', 13.02, 4.5],
-  ['#A9A99F', '#171916', 7.47, 4.5],
-  ['#A9A99F', '#242923', 6.26, 4.5],
-  ['#F28B82', '#171916', 7.41, 4.5],
-  ['#F28B82', '#242923', 6.21, 4.5],
-  ['#FBBF24', '#171916', 10.60, 4.5],
-  ['#FBBF24', '#242923', 8.88, 4.5],
-  ['#56B7C5', '#171916', 7.56, 4.5],
-  ['#56B7C5', '#242923', 6.34, 4.5],
-  ['#66D19E', '#171916', 9.42, 4.5],
-  ['#66D19E', '#242923', 7.89, 4.5],
-  ['#171916', '#F3F0E8', 15.53, 4.5],
-  ['#62665F', '#F3F0E8', 5.14, 4.5],
-  ['#62665F', '#FFFFFF', 5.86, 4.5],
-  ['#B52B32', '#F3F0E8', 5.49, 4.5],
-  ['#B52B32', '#FFFFFF', 6.26, 4.5],
-  ['#735A28', '#F3F0E8', 5.72, 4.5],
-  ['#735A28', '#FFFFFF', 6.52, 4.5],
-  ['#0F6674', '#F3F0E8', 5.81, 4.5],
-  ['#0F6674', '#FFFFFF', 6.62, 4.5],
-  ['#236B4F', '#F3F0E8', 5.61, 4.5],
-  ['#236B4F', '#FFFFFF', 6.39, 4.5],
-  ['#9A3412', '#F3F0E8', 6.42, 4.5],
-  ['#9A3412', '#FFFFFF', 7.31, 4.5],
-  ['#787C73', '#F3F0E8', 3.74, 3],
-  ['#787C73', '#FFFFFF', 4.26, 3],
-  ['#787D75', '#171916', 4.20, 3],
-  ['#787D75', '#242923', 3.52, 3],
-  ['#171916', '#FFFFFF', 17.69, 3],
-  ['#F3F0E8', '#242923', 13.02, 3]
+  ['--text-primary-dark', '--surface-matchday', 15.53, 4.5],
+  ['--text-primary-dark', '--surface-matchday-raised', 13.02, 4.5],
+  ['--text-secondary-dark', '--surface-matchday', 7.47, 4.5],
+  ['--text-secondary-dark', '--surface-matchday-raised', 6.26, 4.5],
+  ['--brand-on-ink', '--surface-matchday', 7.41, 4.5],
+  ['--brand-on-ink', '--surface-matchday-raised', 6.21, 4.5],
+  ['--danger-on-ink', '--surface-matchday', 10.60, 4.5],
+  ['--danger-on-ink', '--surface-matchday-raised', 8.88, 4.5],
+  ['--live-on-ink', '--surface-matchday', 7.56, 4.5],
+  ['--live-on-ink', '--surface-matchday-raised', 6.34, 4.5],
+  ['--success-on-ink', '--surface-matchday', 9.42, 4.5],
+  ['--success-on-ink', '--surface-matchday-raised', 7.89, 4.5],
+  ['--text-primary-light', '--surface-archive', 15.53, 4.5],
+  ['--text-secondary-light', '--surface-archive', 5.14, 4.5],
+  ['--text-secondary-light', '--surface-archive-raised', 5.86, 4.5],
+  ['--brand-on-light', '--surface-archive', 5.49, 4.5],
+  ['--brand-on-light', '--surface-archive-raised', 6.26, 4.5],
+  ['--brass-text', '--surface-archive', 5.72, 4.5],
+  ['--brass-text', '--surface-archive-raised', 6.52, 4.5],
+  ['--live-on-light', '--surface-archive', 5.81, 4.5],
+  ['--live-on-light', '--surface-archive-raised', 6.62, 4.5],
+  ['--success-on-light', '--surface-archive', 5.61, 4.5],
+  ['--success-on-light', '--surface-archive-raised', 6.39, 4.5],
+  ['--danger-on-light', '--surface-archive', 6.42, 4.5],
+  ['--danger-on-light', '--surface-archive-raised', 7.31, 4.5],
+  ['--border-control-light', '--surface-archive', 3.74, 3],
+  ['--border-control-light', '--surface-archive-raised', 4.26, 3],
+  ['--border-control-dark', '--surface-matchday', 4.20, 3],
+  ['--border-control-dark', '--surface-matchday-raised', 3.52, 3],
+  ['--focus-ring-light', '--focus-offset-light', 17.69, 3],
+  ['--focus-ring-dark', '--surface-matchday-raised', 13.02, 3]
 ];
 
 function luminance(hex) {
@@ -250,44 +275,53 @@ function contrastRatio(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test('all 31 v4 contrast pairs pass and rendered semantic roles are correct', async ({ page }, testInfo) => {
-  await page.getByRole('button', { name: 'Archive' }).click();
-  const rendered = await page.evaluate(() => {
+test('all 31 v4 contrast pairs pass against computed tokens and rendered roles', async ({ page }, testInfo) => {
+  const matchday = await page.evaluate((tokens) => {
     const root = getComputedStyle(document.documentElement);
-    const body = document.body;
-    const archive = document.querySelector('#archive-view');
-    const sample = (className, parent = document.querySelector('#matchday-view')) => {
-      const node = document.createElement('span');
-      node.className = className;
-      node.textContent = '−2 ↓';
-      parent.append(node);
-      const color = getComputedStyle(node).color;
-      node.remove();
-      return color;
+    const resolve = (token) => {
+      const probe = document.createElement('span');
+      probe.style.color = `var(${token})`;
+      document.body.append(probe);
+      const rgb = getComputedStyle(probe).color;
+      probe.remove();
+      const channels = rgb.match(/[\\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
+      return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
     };
-    const rgbToHex = (rgb) => {
+    const resolved = Object.fromEntries(Object.keys(tokens).map((token) => [token, resolve(token)]));
+    const movementColor = (className) => {
+      const node = document.createElement('span');
+      node.className = `live-trend ${className}`;
+      node.textContent = '−2 ↓';
+      document.querySelector('#matchday-view').append(node);
+      const rgb = getComputedStyle(node).color;
+      node.remove();
       const channels = rgb.match(/[\\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
       return `#${channels.map((value) => value.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
     };
     return {
-      secondaryLight: root.getPropertyValue('--text-secondary-light').trim(),
-      brassText: root.getPropertyValue('--brass-text').trim(),
-      dangerOnInk: root.getPropertyValue('--danger-on-ink').trim(),
-      dangerOnLight: root.getPropertyValue('--danger-on-light').trim(),
-      decorativeBrass: root.getPropertyValue('--brass').trim(),
-      archiveBackground: getComputedStyle(body).backgroundColor,
-      archiveSecondary: getComputedStyle(archive.querySelector('#archive-range')).color,
-      archiveBrass: getComputedStyle(archive.querySelector('.podium-medal')).color,
-      negativeMovement: rgbToHex(sample('live-trend trend-down')),
-      positiveMovement: rgbToHex(sample('live-trend trend-up'))
+      resolved,
+      matchdayBackground: getComputedStyle(document.body).backgroundColor,
+      negativeMovement: movementColor('trend-down'),
+      positiveMovement: movementColor('trend-up')
     };
-  });
+  }, expectedTokens);
 
-  const report = contrastPairs.map(([foreground, background, documented, minimum], index) => {
+  await page.getByRole('button', { name: 'Archive' }).click();
+  const archive = await page.evaluate(() => ({
+    background: getComputedStyle(document.body).backgroundColor,
+    secondary: getComputedStyle(document.querySelector('#archive-range')).color,
+    brass: getComputedStyle(document.querySelector('.podium-medal')).color
+  }));
+
+  const report = contrastPairs.map(([foregroundToken, backgroundToken, documented, minimum], index) => {
+    const foreground = matchday.resolved[foregroundToken];
+    const background = matchday.resolved[backgroundToken];
     const actual = contrastRatio(foreground, background);
     return {
       pair: index + 1,
+      foregroundToken,
       foreground,
+      backgroundToken,
       background,
       actual: Number(actual.toFixed(2)),
       documented,
@@ -296,20 +330,17 @@ test('all 31 v4 contrast pairs pass and rendered semantic roles are correct', as
     };
   });
   await testInfo.attach('chronicle-v4-31-pair-contrast-review.json', {
-    body: JSON.stringify({ pairs: report, rendered }, null, 2),
+    body: JSON.stringify({ pairs: report, matchday, archive }, null, 2),
     contentType: 'application/json'
   });
 
   expect(report).toHaveLength(31);
   expect(report.filter((pair) => !pair.pass)).toEqual([]);
-  expect(rendered.secondaryLight).toBe('#62665F');
-  expect(rendered.brassText).toBe('#735A28');
-  expect(rendered.dangerOnInk).toBe('#FBBF24');
-  expect(rendered.dangerOnLight).toBe('#9A3412');
-  expect(rendered.decorativeBrass).toBe('#B49A6A');
-  expect(rendered.archiveBackground).toBe('rgb(243, 240, 232)');
-  expect(rendered.archiveSecondary).toBe('rgb(98, 102, 95)');
-  expect(rendered.archiveBrass).toBe('rgb(115, 90, 40)');
-  expect(rendered.negativeMovement).toBe('#FBBF24');
-  expect(rendered.positiveMovement).toBe('#66D19E');
+  expect(matchday.resolved).toMatchObject(expectedTokens);
+  expect(matchday.matchdayBackground).toBe('rgb(23, 25, 22)');
+  expect(matchday.negativeMovement).toBe('#FBBF24');
+  expect(matchday.positiveMovement).toBe('#66D19E');
+  expect(archive.background).toBe('rgb(243, 240, 232)');
+  expect(archive.secondary).toBe('rgb(98, 102, 95)');
+  expect(archive.brass).toBe('rgb(115, 90, 40)');
 });
