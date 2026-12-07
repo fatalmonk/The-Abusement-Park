@@ -307,6 +307,9 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
 
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.locator('body')).toHaveClass(/is-archive/);
+  await expect(page.locator('.title')).toHaveCSS('color', 'rgb(23, 25, 22)');
+  await expect(page.locator('.subtitle')).toHaveCSS('color', 'rgb(98, 102, 95)');
+  await expect(page.locator('.masthead-publication')).toHaveCSS('color', 'rgb(98, 102, 95)');
   const archive = await page.evaluate(() => {
     const surface = document.createElement('div');
     surface.style.backgroundColor = 'var(--surface-archive)';
