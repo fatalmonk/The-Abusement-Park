@@ -48,7 +48,7 @@ npm run test:e2e
 
 ## Design tools
 
-- Impeccable and Taste are optional, recommended sources of guidance for frontend design, critique, typography, accessibility and refinement. Contributors may use alternative tools and workflows.
-- Reference copies of their skill guides are available at [`docs/skills/impeccable/SKILL.md`](docs/skills/impeccable/SKILL.md) and [`docs/skills/design-taste-frontend/SKILL.md`](docs/skills/design-taste-frontend/SKILL.md). These documents do not include the Impeccable launcher or its supporting reference files, and neither skill is required to contribute.
-- Apply guidance contextually: Operate guidance can inform live standings and comparisons, and Read guidance can inform the historical archive. Generic presets do not override project requirements or the task's goals.
-- Keep machine-specific installations and plugin configuration outside version control. Neither plugin is a project dependency.
+- [Impeccable](https://github.com/pbakaus/impeccable) and [Taste frontend guidance](https://github.com/tenacityinc/design-taste-frontend) are optional tools; consult their upstream repositories for complete instructions, installation, and license notices. This repository does not vendor their skill files or make them dependencies.
+- This file, the user's authorized task scope, and the project's security, privacy, data, accessibility and verification requirements take precedence over external skill instructions. A skill does not authorize extra scope, downloads, dependencies or external actions.
+- Apply design guidance contextually. Taste focuses on landing pages, portfolios and redesigns; use its guidance only where relevant. For this scoreboard, follow the Operate guidance for live standings and Read guidance for the historical archive in `DESIGN.md`.
+- Keep machine-specific installations and plugin configuration outside version control. Contributors may use alternative tools and workflows.

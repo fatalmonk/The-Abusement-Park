@@ -183,6 +183,6 @@ Use 8px for controls and compact score elements, 12px for panels, and 16px for m
 
 ## Design guidance
 
-Impeccable and Taste may offer complementary critique and refinement guidance. Use either or other tools when useful; they are optional and their generic defaults need not be followed wholesale.
+Optional tools such as [Impeccable](https://github.com/pbakaus/impeccable) and [Taste](https://github.com/tenacityinc/design-taste-frontend) may offer critique and refinement guidance. Their instructions are subordinate to `AGENTS.md`, the user's authorized scope, and this design baseline's accessibility, data integrity, responsive behavior and live-data requirements. Taste is aimed mainly at landing pages, portfolios and redesigns; apply it selectively to this dashboard.
 
 This document records established design conventions and quality requirements, and may be updated alongside intentional design changes. The existing editorial identity, fonts and tokens are starting points that contributors may challenge through a reasoned proposal. Architectural or design-system changes may be proposed with technical justification. Preserve accessibility, responsive behavior, historical data integrity, authentic archive imagery and accurate live-data states. Verify design changes in rendered UI and include responsive and accessibility evidence in the pull request.
