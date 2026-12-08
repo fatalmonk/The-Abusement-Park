@@ -89,6 +89,35 @@ function splitCss(value, delimiter) {
   return parts.map(part => part.trim()).filter(Boolean);
 }
 
+// Consume each quoted string or URL once, with no backtracking.
+function stripNonColorContent(value) {
+  const parts = [];
+  let i = 0;
+  while (i < value.length) {
+    const isUrl = value.slice(i, i + 4).toLowerCase() === 'url('
+      && (i === 0 || !/[\w-]/.test(value[i - 1]));
+    if (isUrl || value[i] === '"' || value[i] === "'") {
+      let quote = isUrl ? '' : value[i];
+      i += isUrl ? 4 : 1;
+      while (i < value.length) {
+        const char = value[i++];
+        if (char === '\\') { i++; continue; }
+        if (quote) {
+          if (char === quote) {
+            quote = '';
+            if (!isUrl) break;
+          }
+        } else if (char === '"' || char === "'") quote = char;
+        else if (char === ')') break;
+      }
+      parts.push(' ');
+    } else {
+      parts.push(value[i++]);
+    }
+  }
+  return parts.join('').replace(/--[\w-]+/g, '');
+}
+
 function inspectDeclaration(rel, line, selector, property, value, isTokenDefinition = false) {
   if (!property || !value) return;
   declarationsInspected += 1;
@@ -116,7 +145,7 @@ function inspectDeclaration(rel, line, selector, property, value, isTokenDefinit
   }
 
   // URL data, quoted text and custom property names aren't literal CSS colors.
-  const colorValue = value.replace(/\burl\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^)])*\)|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|--[\w-]+/gi, '');
+  const colorValue = stripNonColorContent(value);
   const literal = colorValue.match(colorLiteral)?.[0]
     || colorValue.match(/(?<![\w-])[a-z]+(?![\w-])/gi)?.find(name => namedColors.has(name.toLowerCase()));
   if (literal) {

@@ -292,6 +292,27 @@ function buildHistory() {
       <div class="history-season">${escapeHtml(s.year)}</div>
       <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
       ${isCurrent ? '<div class="current-label">Latest</div>' : ''}`;
+    const plate = document.createElement('div');
+    plate.className = 'history-plate';
+    plate.setAttribute('aria-hidden', 'true');
+    const showMissingPlate = () => {
+      plate.classList.add('history-plate-missing');
+      const year = document.createElement('b');
+      year.textContent = s.year;
+      plate.replaceChildren(year, document.createTextNode('Scan unavailable'));
+    };
+    if (missingArchiveImages.has(s.img)) {
+      showMissingPlate();
+    } else {
+      const scan = document.createElement('img');
+      scan.alt = '';
+      scan.loading = 'lazy';
+      scan.decoding = 'async';
+      scan.addEventListener('error', showMissingPlate, { once: true });
+      scan.src = s.img;
+      plate.append(scan);
+    }
+    card.prepend(plate);
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightboxAt(idx); }
     });

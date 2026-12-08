@@ -277,6 +277,9 @@ test('Archive visual baseline matches', async ({ page }) => {
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.locator('#archive-view')).toBeVisible();
   await expect(page.locator('#archive-title')).toBeVisible();
+  await expect(page.locator('.history-plate-missing')).toHaveCount(10);
+  await expect(page.locator('.history-plate img')).toHaveCount(8);
+  await page.locator('.history-plate img').evaluateAll(images => Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); })));
   await expect(page.locator('#podium .podium-card')).toHaveCount(3);
   await expect(page.locator('#history .history-card')).toHaveCount(18);
   await expect(page).toHaveScreenshot('archive.png', {
@@ -382,6 +385,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
     return {
       resolved,
       matchdayBackground: window.getComputedStyle(document.body).backgroundColor,
+      liveBackground: window.getComputedStyle(document.querySelector('.live-section')).backgroundColor,
       negativeMovement: movementColor('trend-down'),
       positiveMovement: movementColor('trend-up')
     };
@@ -433,7 +437,8 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   expect(report).toHaveLength(31);
   expect(report.filter((pair) => !pair.pass)).toEqual([]);
   expect(matchday.resolved).toMatchObject(expectedTokens);
-  expect(matchday.matchdayBackground).toBe('rgb(23, 25, 22)');
+  expect(matchday.matchdayBackground).toBe('rgb(243, 240, 232)');
+  expect(matchday.liveBackground).toBe('rgb(23, 25, 22)');
   expect(matchday.negativeMovement).toBe('#FBBF24');
   expect(matchday.positiveMovement).toBe('#66D19E');
   expect(archive.background).toBe('rgb(243, 240, 232)');

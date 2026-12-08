@@ -3,7 +3,7 @@
 **Design authority:** The League Chronicle / Modern Football Heritage.
 
 ## Mode surfaces
-- Matchday: Ink canvas and raised Ink surfaces; dense live data, freshness and projections.
+- Matchday: shared Ivory publication canvas with an Ink live terminal; dense live data, freshness and projections.
 - Archive: Paper canvas and White raised surfaces; editorial season history, winners and records.
 - Both modes share masthead, typography roles, navigation, vermilion identity mark, grid and focus system.
 - Matchday is the default. Archive is a separate mode, not a second page stacked beneath Matchday.
@@ -32,7 +32,7 @@ Decorative brass is not text-safe. Brand vermilion is not the danger semantic. S
 Typography scale (desktop / mobile):
 
 - Site masthead: Barlow Condensed 900, `clamp(32px, 4.2vw, 50px)`.
-- Publication headline: Barlow Condensed 900, `clamp(42px, 7vw, 98px)`; up to 700px, `clamp(31px, 9vw, 60px)`.
+- Publication headline: Barlow Condensed 900, `clamp(42px, 7vw, 98px)`; up to 700px, `clamp(40px, 12vw, 60px)`.
 - Archive hero: Barlow Condensed 900, `clamp(36px, 6vw, 64px)`; up to 640px, 40px.
 - Matchday and Archive section titles use Barlow Condensed.
 - `heading-3`: 18px / 18px — Inter component heading
@@ -64,4 +64,4 @@ Typography scale (desktop / mobile):
 - Focus-visible uses a dual ring on both surfaces.
 - Status is conveyed with text/icon/shape as well as color.
 - Respect `prefers-reduced-motion`; no ambient loops, parallax or continuous score animation.
-- Mobile Matchday rows reflow, Archive timeline becomes vertical and comparisons stack.
+- Mobile Matchday rows reflow, Archive plates form a two-column yearbook grid, and comparisons stack. Known missing scans use labeled placeholders; no substitute records are fabricated.

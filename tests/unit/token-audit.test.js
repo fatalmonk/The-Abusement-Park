@@ -16,7 +16,7 @@ function runAudit({ css = '', js = '', html = '' }) {
     writeFileSync(join(cwd, 'public/scripts/test.js'), js);
     writeFileSync(join(cwd, 'public/index.html'), html);
     try {
-      return { status: 0, stdout: execFileSync(process.execPath, [audit], { cwd, encoding: 'utf8', stdio: 'pipe' }), stderr: '' };
+      return { status: 0, stdout: execFileSync(process.execPath, [audit], { cwd, encoding: 'utf8', stdio: 'pipe', timeout: 15000 }), stderr: '' };
     } catch (error) {
       return { status: error.status, stdout: error.stdout, stderr: error.stderr };
     }
@@ -34,6 +34,14 @@ describe('design token audit', () => {
     });
     expect(result.stderr).toBe('');
     expect(result.status).toBe(0);
+  });
+
+  it('handles quoted URL content in bounded time and still checks following colors', () => {
+    const quoted = 'url("/images/navy.jpg?label=' + 'a'.repeat(20000) + '")';
+    expect(runAudit({ css: '.x{background:' + quoted + ' var(--surface-archive)}' }).status).toBe(0);
+    const invalid = runAudit({ css: '.x{background:' + quoted + ' red}' });
+    expect(invalid.status).toBe(1);
+    expect(invalid.stderr).toContain('raw color literal in background: red');
   });
 
   it('rejects primitives, unresolved fallback references and named colors from all inspected sources', () => {
