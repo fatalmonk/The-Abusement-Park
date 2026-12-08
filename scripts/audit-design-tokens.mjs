@@ -22,6 +22,7 @@ const colorLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\s*\(|\boklch\s*\(/i;
 const namedColor = /\b(?:red|green|blue|black|white|gray|grey|orange|purple|yellow)\b/i;
 const violations = [];
 const definedTokens = new Set();
+const aliasReferences = [];
 let filesScanned = 0;
 let declarationsInspected = 0;
 let primitiveReferences = 0;
@@ -57,8 +58,14 @@ function inspectCss(path, source) {
       if (!property || !value) continue;
       declarationsInspected += 1;
       if (property.startsWith('--')) {
-        if (isTokenDefinition) definedTokens.add(property);
-        else violations.push(`${rel}:${line} ${selector}: component custom property ${property} is not permitted outside the token layer`);
+        if (isTokenDefinition) {
+          definedTokens.add(property);
+          const targets = [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map(match => match[1]);
+          if (targets.length) aliasesFound += 1;
+          for (const target of targets) aliasReferences.push({ source: property, target, rel, line });
+        } else {
+          violations.push(`${rel}:${line} ${selector}: component custom property ${property} is not permitted outside the token layer`);
+        }
         continue;
       }
       if (property === 'font-size' || property === 'font') {
@@ -117,6 +124,9 @@ function inspect(path) {
 for (const path of scanRoots) walk(join(root, path));
 for (const token of requiredTokens) {
   if (!definedTokens.has(token)) violations.push(`${tokenFile}: missing required semantic token ${token}`);
+}
+for (const alias of aliasReferences) {
+  if (!definedTokens.has(alias.target)) violations.push(`${alias.rel}:${alias.line} ${alias.source}: alias target ${alias.target} is not defined in the token layer`);
 }
 const report = {
   filesScanned, declarationsInspected, primitiveReferences, rawLiterals,
