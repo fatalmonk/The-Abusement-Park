@@ -55,9 +55,9 @@ This document records the acceptance status of the remote implementation. The v4
 
 ## 5. Responsive and browser evidence
 
-- [x] Browser regression passes at 320px, 390px, 768px and 1440px.
-- [x] Linux screenshot baselines were reviewed and refreshed for the new Matchday design.
-- [x] Existing Darwin screenshot baselines were preserved.
+- [x] Local browser regression passes at 320px, 390px, 768px and 1440px.
+- [x] Darwin Matchday and Archive screenshots were regenerated and reviewed after local font and image changes.
+- [ ] Linux screenshot baselines must be regenerated in Linux CI before merge; Docker was unavailable on the Mac during this review.
 - [x] Automated axe gate reports no critical or serious violations.
 - [x] Archive mode has browser assertions for visibility, mode state and hidden Matchday content.
 - [x] Keyboard-accessible controls retain visible focus styling.
@@ -67,20 +67,28 @@ This document records the acceptance status of the remote implementation. The v4
 - [x] Existing FPL endpoints and response contracts were not changed.
 - [x] War Room manager and event data paths remain in use.
 - [x] Historical source data and historical calculations remain in place.
-- [x] `npm run check`: 7 test files, 87 tests passed; coverage completed successfully.
-- [x] Both Playwright CI shards passed on the acceptance commit.
+- [x] `npm run check`: 7 test files, 90 tests passed; coverage completed successfully after development-tool updates.
+- [x] Local Playwright E2E after dependency updates: 48 tests total, 39 passed, 9 skipped by desktop-only route-check conditions; 0 failed.
+- [x] `npm audit`: 0 vulnerabilities after updating ESLint, markdownlint-cli, Wrangler and pinning patched cross-spawn / markdownlint transitive versions.
+- [x] Both Playwright CI shards passed on the acceptance commit (historical CI evidence).
 - [x] No screenshot baseline was updated before reviewing the rendered Matchday layouts.
 
-## 7. Outstanding human review
+## 7. Visual review and asset follow-up
 
-- [x] **Font licensing and assets (deferred intentionally):** This PR retains the specified Newsreader, Inter and IBM Plex Mono family roles with system fallbacks. No font binaries are bundled, avoiding unverified asset provenance and screenshot churn. A fast-follow-up must pin the exact OFL font releases, include their license/attribution files, test WOFF2 loading and rerun visual baselines after review.
+- [x] **Font licensing and assets (resolved in remediation branch):** Newsreader, Inter and IBM Plex Mono are bundled as local Latin WOFF2 subsets with their SIL OFL 1.1 licence texts. No runtime Google Fonts request is required. A shared publication spread now appears in both Matchday and Archive, using locally optimized Unsplash player and action photography alongside a historical season scan; the Archive hero retains its locally optimized vintage-football photograph. Source and licence provenance is recorded in `docs/design/visual-assets-and-inspiration.md`. Local font and image loading has a browser regression test.
 - [x] **31-pair contrast review:** All 31 design-pack pairs are recomputed in a browser test using WCAG relative luminance; the test asserts the documented ratios, AA text threshold (4.5:1), non-text/focus threshold (3:1), and the rendered Archive secondary/brass roles plus Matchday positive/negative movement colors. The test attaches a JSON evidence report to CI. The browser test verifies the canonical pair table and representative computed styles; overlays and arbitrary composited image states remain subject to manual visual review.
-- [x] **Archive screenshot baseline:** Dedicated Archive snapshots are committed at `tests/e2e/smoke.spec.js-snapshots/archive-{mobile-320,mobile-390,tablet,desktop}-linux.png`, independently of the Matchday `homepage.png` baseline. Playwright generated and passed screenshot comparisons for desktop, tablet, 320px mobile and 390px mobile.
+- [x] **Shared editorial spread:** The publication cover and image spread remain visible across both Matchday and Archive, while the live terminal and historical archive remain separate modes.
+- [x] **Archive screenshot baseline:** Dedicated Archive snapshots are maintained independently of the Matchday `homepage.png` baseline. The Darwin snapshots were regenerated and passed at desktop, tablet, 320px mobile and 390px mobile. The Linux snapshots from the base acceptance commit still require regeneration after the local font/photo changes.
 
-The font-binary follow-up is intentionally outside this PR. Automated contrast and Archive baseline gates pass. **Maintainer visual sign-off remains outstanding:** inspect the four committed Archive baseline images in the PR diff and review composited overlays / transient interaction states. Screenshot determinism and the 31-pair contrast test do not replace that visual review.
+The local remediation refreshes Darwin snapshots after reviewing the rendered layouts. Linux snapshot regeneration remains outstanding because the Mac's Docker daemon was unavailable; do not treat Darwin screenshots as Linux baselines. Automated contrast and Archive baseline gates pass locally. **Maintainer visual sign-off remains outstanding:** review the final Archive hero image treatment, the four viewport captures, and composited overlays / transient interaction states. Screenshot determinism and the 31-pair contrast test do not replace that visual review.
 
 ## 8. Repository boundary
 
-- Changes are committed only to the isolated design branch.
+- Remediation worktree: `/Users/ioriimasu/Projects/chronicle-review-remediation-20261208`.
+- Local remediation branch: `review/chronicle-remediation-20261208`.
+- Intended GitHub PR branch: `design/league-chronicle-v4-20261206` (existing PR #12).
+- Integrated dependency/check fix commit: `16f48754902f8a69884edf88f1c2c55d139867a5` (PR #14).
+- The primary checkout and all pre-existing worktrees remain unchanged.
 - `main` remains at `a292c37ae592616456e5a09f9a39e1b5f95d9041`.
-- No merge, production deployment or release was performed.
+- Local validation is green: 90 unit/API tests, 39 browser tests (9 platform-conditional skips), 31 contrast pairs, zero audit vulnerabilities.
+- GitHub push, merge, and production deployment remain pending until Linux screenshot baselines and CI complete.

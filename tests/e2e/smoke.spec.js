@@ -87,8 +87,10 @@ test('homepage, historical filters, and deterministic live standings work', asyn
   await expect(page.locator('#history .history-card')).toHaveCount(18);
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
+  await expect(page.locator('.publication-hero')).toBeVisible();
 
   await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.locator('.publication-hero')).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/is-archive/);
   await expect(page.locator('#archive-title')).toBeVisible();
   await expect(page.locator('#matchday-view')).toBeHidden();
@@ -189,6 +191,38 @@ test('automated accessibility baseline has no critical or serious violations', a
 
   // Automated checks are a regression gate, not a claim of full WCAG conformance.
   expect(severe).toEqual([]);
+});
+
+test('bundled typefaces and publication photography load locally', async ({ page }) => {
+  const assets = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const checks = {
+      barlowCondensed: document.fonts.check('900 80px "Barlow Condensed"'),
+      newsreader: document.fonts.check('700 40px Newsreader'),
+      inter: document.fonts.check('500 16px Inter'),
+      plexMono: document.fonts.check('600 12px "IBM Plex Mono"')
+    };
+    const resources = window.performance.getEntriesByType('resource').map((entry) => entry.name);
+    const imagePaths = ['/images/chronicle-player-field.webp', '/images/chronicle-match-action.webp', '/images/chronicle-vintage-ball.webp', '/images/2016.png'];
+    const imageResponses = await Promise.all(imagePaths.map(async (path) => {
+      const response = await fetch(path);
+      return { path, status: response.status, type: response.headers.get('content-type') };
+    }));
+    return {
+      checks,
+      localFonts: resources.filter((url) => url.includes('/fonts/')),
+      externalFontRequests: resources.filter((url) => url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com')),
+      imageResponses
+    };
+  });
+  expect(assets.checks).toEqual({ barlowCondensed: true, newsreader: true, inter: true, plexMono: true });
+  expect(assets.localFonts.length).toBeGreaterThanOrEqual(4);
+  expect(assets.externalFontRequests).toEqual([]);
+  expect(assets.imageResponses).toHaveLength(4);
+  assets.imageResponses.forEach((asset) => {
+    expect(asset.status, asset.path).toBe(200);
+    expect(asset.type, asset.path).toMatch(/^image\/(webp|png)$/);
+  });
 });
 
 test('Archive visual baseline matches', async ({ page }) => {

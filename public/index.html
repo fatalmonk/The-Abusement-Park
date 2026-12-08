@@ -17,6 +17,10 @@
   <meta name="twitter:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <link rel="icon" href="images/fpllogo.png" type="image/png">
   <script src="vendor/html2canvas.min.js" defer></script>
+  <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/newsreader-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/app.css">
   <script type="application/ld+json" id="json-ld"></script>
 </head>
@@ -33,6 +37,31 @@
       <button type="button" class="mode-tab" data-view="matchday" aria-pressed="true">Matchday</button>
       <button type="button" class="mode-tab" data-view="archive" aria-pressed="false">Archive</button>
     </nav>
+    <section class="publication-hero" aria-labelledby="publication-title">
+      <div class="publication-heading">
+        <p class="publication-kicker">THE ABUSEMENT PARK PRESENTS / EST. 2008–09</p>
+        <h2 id="publication-title">THE LEAGUE<br><em>CHRONICLE.</em></h2>
+        <p class="publication-deck">A private football institution. Since 2008/09.</p>
+      </div>
+      <div class="publication-spread" aria-label="Football heritage and league history">
+        <figure class="spread-cover">
+          <div class="cover-mark">LC<span> / 01</span></div>
+          <img src="images/chronicle-player-field.webp" alt="A footballer in a striped shirt photographed on the pitch" width="2200" height="3449" fetchpriority="high" decoding="async">
+          <figcaption><strong>THE GAME<br>IS FOREVER.</strong><span>THE LEAGUE CHRONICLE · ANNUAL EDITION</span></figcaption>
+        </figure>
+        <div class="spread-side">
+          <figure class="spread-action">
+            <img src="images/chronicle-match-action.webp" alt="Close-up of a footballer controlling the ball during play" width="2200" height="2199" decoding="async">
+            <figcaption><span>THE MATCHDAY FILES</span><strong>THE BEAUTY<br>OF THE GAME.</strong></figcaption>
+          </figure>
+          <figure class="spread-record">
+            <img src="images/2016.png" alt="Archive record from the 2015/16 league season" width="962" height="694" loading="lazy" decoding="async">
+            <figcaption><span>FROM THE ARCHIVE</span><strong>THE RECORD<br>REMAINS.</strong></figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="publication-note"><span>01 — THE MATCHDAY EDITION</span><span>NEWSPAPER / YEARBOOK / LIVE TERMINAL</span></div>
+    </section>
 
     <main id="matchday-view" class="mode-view">
     <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
@@ -55,6 +84,7 @@
 
     <main id="archive-view" class="mode-view" hidden>
       <section class="archive-hero" aria-labelledby="archive-title">
+        <img class="archive-hero-image" src="images/chronicle-vintage-ball.webp" alt="" aria-hidden="true" width="600" height="800" decoding="async">
         <p class="archive-kicker">The permanent record</p>
         <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
         <p class="archive-range" id="archive-range"></p>

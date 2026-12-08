@@ -1,6 +1,9 @@
 // ── Config (edit here) ──────────────────────────────────────────
 export const LEAGUE_ID = '113546';
 
+// Reviewed league mapping for the owner's FPL account; used only when present in current standings.
+export const OWNER_ENTRY = 1512229;
+
 // Members who have never won — add names not listed as winners in seasons
 export const MANAGERS_EXTRA = [
   { name: 'Jawadur Rahman', avatarUrl: '', since: '2008/09' }, // 18 seasons, 0 crowns — the OG sufferer
