@@ -211,7 +211,10 @@ test('bundled typefaces and publication photography load locally', async ({ page
     return {
       checks,
       localFonts: resources.filter((url) => url.includes('/fonts/')),
-      externalFontRequests: resources.filter((url) => url.includes('fonts.googleapis.com') || url.includes('fonts.gstatic.com')),
+      externalFontRequests: resources.filter((url) => {
+        const hostname = new URL(url).hostname.toLowerCase();
+        return hostname === 'fonts.googleapis.com' || hostname === 'fonts.gstatic.com';
+      }),
       imageResponses
     };
   });
