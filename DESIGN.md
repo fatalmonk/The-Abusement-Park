@@ -112,6 +112,10 @@ components:
 
 The Abusement Park is an editorial archive and live scoreboard for a long-running Fantasy Premier League community. It balances historical gravitas with match-day energy: large condensed headlines, dense mono labels, clear rankings, and small flashes of vivid green. The interface should feel competitive and sharp, never like a generic sports dashboard.
 
+**Creative north star: The editorial match-day scoreboard.** The live league is an Operate surface: managers scan rank, points, movement, squads and comparison tools. The historical archive is a Read surface: members explore champions, streaks, records and community history. Familiar controls and quick comprehension outrank ornamental expression.
+
+The existing signature is oversized condensed score typography against compact mono metadata, with restrained match-day green for meaningful live emphasis. Preserve this identity during refinement; a replacement visual direction requires an explicit redesign brief. Do not turn the archive into a generic SaaS dashboard, a football broadcast imitation, or a promotional landing page.
+
 ## Colors
 
 - **Primary:** Deep ink for core text, selected controls, score plates, and high-contrast surfaces.
@@ -139,6 +143,8 @@ Use the 4px spacing base consistently. Data-dense rows should prefer 8px and 16p
 
 Live standings use progressive disclosure. Manager summaries stay compact; detailed player scores expand within their manager row. The pitch must fit without horizontal page scrolling from 320px upward.
 
+Keep the live scoreboard, podium, cabinet, awards and champions archive visually distinct. Let users scan standings before expanding squads or opening comparisons; preserve the current section order unless the brief explicitly changes it. On smaller screens, wrap secondary metadata and stack detail regions rather than shrink primary scores or names. The current stylesheet has responsive rules at 640px and 760px; test behavior rather than introducing a competing breakpoint system.
+
 ## Elevation & Depth
 
 Depth comes primarily from borders, surface contrast, and limited translucent background light. Use shadows sparingly for temporary elevation, player shirts, and modal separation. Avoid stacked card shadows or glass effects that compete with scores and names.
@@ -156,13 +162,21 @@ Use 8px for controls and compact score elements, 12px for panels, and 16px for m
 - **Player scores:** Show formation rows, player name, manager-specific points, captain or vice-captain label, and a visually quieter bench. Expansion controls must expose `aria-expanded` and `aria-controls`.
 - **Error and empty states:** Use plain, actionable language inside the content region. Never leave a blank panel when live FPL data is unavailable.
 
+- **Live provenance:** Distinguish fresh, stale, degraded, loading and unavailable data with explicit labels. Keep historical statistics useful during upstream outages; never visually present missing scores as zero or provisional data as confirmed.
+- **Comparison and ownership:** Use consistent labels, scoring units and alignment; distinguish starters, bench, captaincy and chip state without relying solely on hue.
+- **Archive lightbox:** Preserve authentic season screenshots, visible close controls, keyboard navigation and focus return. Use the existing unavailable state for missing images.
+- **Motion:** Keep feedback short and functional; respect reduced-motion preferences. Do not add autoplay or continuous decorative animation that interrupts reading scores.
+
 ## Do's and Don'ts
 
 - Do prioritize scores, rankings, and manager names over decoration.
 - Do preserve readable contrast and visible focus states.
-- Do validate the interface at 320px, 768px, 1024px, and wide desktop widths.
+- Do validate the existing regression viewports (320, 390, 768 and 1440px), plus 1024px when layout changes warrant it. Check readable contrast, keyboard focus, reduced motion and horizontal overflow against the rendered result; use the existing Playwright/axe gates.
 - Do use icons, arrows, or text alongside status colors.
 - Don't introduce unrelated gradients, purple action buttons, or oversized rounded cards.
 - Don't expose raw third-party API objects directly to rendering code; normalize optional fields at the API boundary.
 - Don't let one unavailable manager squad prevent the league standings from rendering.
 - Don't compress touch targets below 40px merely to reduce visual height.
+
+- Do inspect the actual target and existing visual system before editing; compare rendered changes with the established baselines. Treat automated accessibility checks as regression evidence, not a compliance certificate.
+- Don't change brand tokens, historical records, data semantics or navigation merely to satisfy a design detector. Resolve real user-facing defects within the requested scope.

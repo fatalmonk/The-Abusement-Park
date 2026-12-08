@@ -28,3 +28,6 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+
+# Machine-local Impeccable skill installation
+/.agents/skills/impeccable
