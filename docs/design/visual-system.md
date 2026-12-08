@@ -31,10 +31,10 @@ Decorative brass is not text-safe. Brand vermilion is not the danger semantic. S
 
 Typography scale (desktop / mobile):
 
-- `display-xl`: 56px / 40px — Newsreader masthead feature
-- `display-lg`: 40px / 32px — Newsreader Archive hero
-- `heading-1`: 32px / 28px — Newsreader mode title
-- `heading-2`: 24px / 22px — Newsreader section title
+- Site masthead: Barlow Condensed 900, `clamp(32px, 4.2vw, 50px)`.
+- Publication headline: Barlow Condensed 900, `clamp(42px, 7vw, 98px)`; up to 700px, `clamp(31px, 9vw, 60px)`.
+- Archive hero: Barlow Condensed 900, `clamp(36px, 6vw, 64px)`; up to 640px, 40px.
+- Matchday and Archive section titles use Barlow Condensed.
 - `heading-3`: 18px / 18px — Inter component heading
 - `body-lg`: 18px / 17px — Inter introduction
 - `body`: 16px / 16px — Inter body copy
@@ -44,10 +44,11 @@ Typography scale (desktop / mobile):
 - `data`: 14px / 13px — IBM Plex Mono table data
 - `data-sm`: 12px / 12px — IBM Plex Mono metadata
 
-- Newsreader: editorial headlines, Archive section titles and season features.
+- Barlow Condensed: the shared display face for masthead, publication headline, Archive hero, and section titles.
+- Newsreader: supporting editorial copy and the annual cover monogram.
 - Inter: body, navigation, manager/team names, controls and descriptions.
 - IBM Plex Mono: numeric data only.
-- Fallbacks: Georgia/Times, system UI and system monospace.
+- Fallbacks: Impact/Arial Narrow for display; Georgia/Times for editorial copy; system UI and monospace for their roles.
 - No network font request is required. Use local fonts only after version, license, source and attribution are verified.
 - No content may render below **12 CSS px**. Numeric values use tabular and lining figures.
 

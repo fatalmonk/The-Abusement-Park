@@ -600,3 +600,136 @@ describe('live standings DOM behavior', () => {
       .toContain('Live standings are temporarily unavailable');
   });
 });
+
+describe('Chronicle review regressions', () => {
+  const basicRow = (entry, playerName) => ({
+    entry, playerName, teamName: playerName + ' FC', rank: entry === 101 ? 1 : 2,
+    lastRank: entry === 101 ? 1 : 2, season: 100,
+  });
+
+  it('dismisses an open Archive lightbox on mode change and focuses the new mode', () => {
+    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive');
+    app.setupModeNavigation();
+    app.buildHistory();
+    const card = document.querySelector('.history-card');
+    card.focus();
+    app.openLightboxAt(0);
+    expect(document.querySelector('#lightbox').hidden).toBe(false);
+    window.history.pushState({}, '', '/#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#lightbox').hidden).toBe(true);
+    expect(document.querySelector('#archive-view').hidden).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
+  });
+
+  it('preserves the actual backward search selection on input and enrichment', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = [basicRow(101, 'Alpha')];
+    const list = app.renderLiveStandings(container, rows);
+    const input = container.querySelector('input');
+    input.focus();
+    input.value = 'Alph';
+    input.setSelectionRange(1, 3, 'backward');
+    input.dispatchEvent(new window.Event('input'));
+    const check = () => {
+      const fresh = container.querySelector('input');
+      expect(document.activeElement).toBe(fresh);
+      expect([fresh.selectionStart, fresh.selectionEnd, fresh.selectionDirection]).toEqual([1, 3, 'backward']);
+    };
+    check();
+    list.update(rows);
+    check();
+    const outside = document.querySelector('[data-view="matchday"]');
+    outside.focus();
+    list.update(rows);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('restores a focused row action after the standings are enriched', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = [{ ...basicRow(101, 'Alpha'), squad: [{ id: 1, name: 'Keeper', slot: 1, position: 1 }] }];
+    const list = app.renderLiveStandings(container, rows);
+    container.querySelector('[data-squad-toggle="101"]').focus();
+    list.update(rows);
+    expect(document.activeElement).toBe(container.querySelector('[data-squad-toggle="101"]'));
+  });
+
+  it('keeps an unpositioned Bench Boost scorer visible', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    app.renderLiveStandings(container, [{
+      ...basicRow(101, 'Alpha'), chip: 'bboost',
+      squad: [
+        { id: 1, name: 'Known Defender', slot: 13, position: 2, points: 5 },
+        { id: 2, name: 'Position Unknown', slot: 14, position: null, points: 4 },
+      ],
+    }]);
+    container.querySelector('[data-squad-toggle="101"]').click();
+    expect(container.querySelector('.live-squad-pitch').textContent).toContain('Known Defender');
+    expect(container.querySelector('.live-squad').textContent).toContain('Position Unknown');
+    expect([...container.querySelectorAll('.live-player-name')].filter(p => p.textContent === 'Position Unknown')).toHaveLength(1);
+  });
+
+  function deferredManagerLoad({ freshness = 'fresh' } = {}) {
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    const entries = [101, 202];
+    const fetchImpl = vi.fn(async url => {
+      if (url.endsWith('/api/standings')) return { ok: true, async json() {
+        return {
+          standings: { results: entries.map((entry, i) => ({
+            entry, entry_name: ['Alpha FC', 'Beta FC'][i], player_name: ['Alpha', 'Beta'][i],
+            rank: i + 1, last_rank: i + 1, total: 100,
+          })) },
+          new_entries: { results: [] },
+          meta: { currentEvent: 2, freshness, fetchedAt: '2025-08-20T12:00:00.000Z' },
+        };
+      } };
+      await wait;
+      const degraded = url.includes('/202?');
+      return { ok: true, async json() {
+        return { metrics: { picksKnown: true, squad: [] }, meta: { freshness: degraded ? 'degraded' : 'fresh' } };
+      } };
+    });
+    const { app } = setupDom(fetchImpl);
+    return { pending: app.loadLiveStandings(), release };
+  }
+
+  it('keeps manager freshness independent of fresh standings', async () => {
+    const { pending, release } = deferredManagerLoad();
+    release();
+    await pending;
+    const compare = document.querySelector('#live-compare-result').textContent;
+    expect(compare).toContain('Alpha — loaded (fresh)');
+    expect(compare).toContain('Beta — loaded (degraded)');
+    expect(document.querySelector('#live-widget-content').textContent).toContain('Some live details are unavailable.');
+  });
+
+  it('preserves both comparison entries when enrichment redraws the panel', async () => {
+    const { pending, release } = deferredManagerLoad();
+    await vi.waitFor(() => expect(document.querySelector('#compare-b')).not.toBeNull());
+    document.querySelector('#compare-a').value = '202';
+    document.querySelector('#compare-b').value = '101';
+    document.querySelector('#compare-b').focus();
+    document.querySelector('#compare-b').dispatchEvent(new window.Event('change'));
+    release();
+    await pending;
+    expect([document.querySelector('#compare-a').value, document.querySelector('#compare-b').value]).toEqual(['202', '101']);
+    expect(document.activeElement).toBe(document.querySelector('#compare-b'));
+  });
+
+  it('keeps the degraded freshness warning after searching', async () => {
+    const { pending, release } = deferredManagerLoad({ freshness: 'degraded' });
+    release();
+    await pending;
+    const container = document.querySelector('#live-widget-content');
+    expect(container.textContent).toContain('Some live details are unavailable.');
+    const search = container.querySelector('input');
+    search.focus();
+    search.value = 'Alph';
+    search.dispatchEvent(new window.Event('input'));
+    expect(container.textContent).toContain('Some live details are unavailable.');
+  });
+});

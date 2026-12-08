@@ -65,7 +65,7 @@ async function mockStandings(page) {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry) })
+      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry), meta: { freshness: 'fresh', degraded: false } })
     });
   });
 }
@@ -443,4 +443,47 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   expect(archive.mastheadTitle).toBe('rgb(23, 25, 22)');
   expect(archive.mastheadSubtitle).toBe('rgb(98, 102, 95)');
   expect(archive.mastheadPublication).toBe('rgb(98, 102, 95)');
+});
+
+test('selected mode buttons keep their keyboard focus ring', async ({ page }) => {
+  for (const [view, archive] of [['Matchday', false], ['Archive', true]]) {
+    await page.goto(archive ? '/?view=archive' : '/');
+    const button = page.getByRole('button', { name: view });
+    await page.keyboard.press('Tab');
+    await button.focus();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const focus = await button.evaluate(element => {
+      const style = window.getComputedStyle(element);
+      return { visible: element.matches(':focus-visible'), shadow: style.boxShadow, outline: style.outlineStyle };
+    });
+    expect(focus.visible).toBe(true);
+    expect(focus.shadow).toContain('inset');
+    expect(focus.outline !== 'none' || focus.shadow.split(/,\s*(?![^()]*\))/).length > 1).toBe(true);
+  }
+});
+
+test('the sticky Archive filter stays reachable beneath mobile navigation', async ({ page }) => {
+  await page.goto('/?view=archive');
+  const filter = page.locator('#filter-sticky');
+  const mobile = page.viewportSize().width <= 640;
+  if (!mobile) {
+    await expect(filter).toHaveCSS('top', '0px');
+    return;
+  }
+  await filter.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY + 160));
+  const geometry = await filter.evaluate(element => {
+    const nav = document.querySelector('.mode-nav').getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const tab = element.querySelector('#tab-last5');
+    const t = tab.getBoundingClientRect();
+    return {
+      top: box.top,
+      navBottom: nav.bottom,
+      hit: tab.contains(document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)),
+    };
+  });
+  expect(geometry.top).toBeGreaterThanOrEqual(geometry.navBottom - 1);
+  expect(geometry.hit).toBe(true);
+  await page.getByRole('tab', { name: 'Last 5' }).click();
+  await expect(page.getByRole('tab', { name: 'Last 5' })).toHaveAttribute('aria-selected', 'true');
 });

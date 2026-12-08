@@ -74,11 +74,14 @@ function setupModeNavigation() {
   const applyLocation = ({ restoreFocus = false } = {}) => {
     const mode = modeFromLocation();
     const archive = mode === 'archive';
+    const leavingDialog = !archive && !document.getElementById('lightbox').hidden;
+    if (leavingDialog) closeLightbox({ restoreFocus: false });
     document.body.classList.toggle('is-archive', archive);
     document.getElementById('matchday-view').hidden = archive;
     document.getElementById('archive-view').hidden = !archive;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
-    if (restoreFocus) focusLocationTarget();
+    if (leavingDialog) buttons.find(button => button.dataset.view === mode)?.focus({ preventScroll: true });
+    else if (restoreFocus) focusLocationTarget();
   };
 
   buttons.forEach(button => button.addEventListener('click', () => {
@@ -205,7 +208,7 @@ function openLightboxAt(index) {
   document.addEventListener('keydown', handleLightboxKeydown);
 }
 
-function closeLightbox() {
+function closeLightbox({ restoreFocus = true } = {}) {
   const modal = document.getElementById('lightbox');
   const img = document.getElementById('lightbox-img');
   modal.classList.remove('active');
@@ -214,7 +217,7 @@ function closeLightbox() {
   img.onload = null;
   img.onerror = null;
   document.removeEventListener('keydown', handleLightboxKeydown);
-  lightboxReturnFocus?.focus?.();
+  if (restoreFocus) lightboxReturnFocus?.focus?.();
   lightboxReturnFocus = null;
 }
 
