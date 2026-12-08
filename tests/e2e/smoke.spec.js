@@ -203,7 +203,8 @@ test('bundled typefaces and publication photography load locally', async ({ page
   const assets = await page.evaluate(async () => {
     await document.fonts.ready;
     const checks = {
-      barlowCondensed: document.fonts.check('900 80px "Barlow Condensed"'),
+      barlowCondensed: (await document.fonts.load('900 80px "Barlow Condensed"'))
+        .some((face) => face.status === 'loaded'),
       newsreader: document.fonts.check('700 40px Newsreader'),
       inter: document.fonts.check('500 16px Inter'),
       plexMono: document.fonts.check('600 12px "IBM Plex Mono"')
@@ -232,6 +233,44 @@ test('bundled typefaces and publication photography load locally', async ({ page
     expect(asset.status, asset.path).toBe(200);
     expect(asset.type, asset.path).toMatch(/^image\/(webp|png)$/);
   });
+});
+
+test('the Chronicle displays printed spreads without clipping at the current viewport', async ({ page }) => {
+  const spread = page.locator('.publication-spread');
+  const cover = spread.locator('.spread-cover');
+  const portrait = cover.locator('.portrait-leaf img');
+  const feature = spread.locator('.spread-action');
+  const record = spread.locator('.record-open-book');
+  await expect(cover.locator('.cover-leaf')).toBeVisible();
+  await expect(portrait).toBeVisible();
+  await expect(feature.locator('.action-leaf')).toBeVisible();
+  await expect(record.locator('img')).toBeVisible();
+  await portrait.evaluate((image) => image.decode());
+  await page.evaluate(() => document.fonts.ready);
+  for (const mode of ['Matchday', 'Archive']) {
+    await page.getByRole('button', { name: mode }).click();
+    await expect(spread).toBeVisible();
+    const geometry = await spread.evaluate((element) => {
+      const rect = (selector) => element.querySelector(selector).getBoundingClientRect();
+      const text = [...element.querySelectorAll('.cover-leaf span:not([aria-hidden]), .action-leaf strong, .record-leaf b')];
+      return {
+        leftBeforeRight: rect('.spread-cover').right < rect('.spread-side').left,
+        actionAboveRecord: rect('.spread-action').bottom < rect('.spread-record').top,
+        leafBeforePortrait: rect('.cover-leaf').right <= rect('.portrait-leaf').left + 1,
+        imageBeforeCopy: rect('.spread-action img').right <= rect('.action-leaf').left + 1,
+        clipped: text.filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent.trim()),
+        documentFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth
+      };
+    });
+    expect(geometry).toEqual({
+      leftBeforeRight: true,
+      actionAboveRecord: true,
+      leafBeforePortrait: true,
+      imageBeforeCopy: true,
+      clipped: [],
+      documentFits: true
+    });
+  }
 });
 
 test('Archive visual baseline matches', async ({ page }) => {
