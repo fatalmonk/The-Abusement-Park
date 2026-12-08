@@ -25,6 +25,8 @@ Founded in 2008, this league has hosted 18 seasons of high-stakes FPL management
 
 ## Setup for Contributors
 
+See [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributor credits and how to update them.
+
 Edit the reviewed configuration and archive data in `public/scripts/data.js`:
 
 | Field | Purpose |
