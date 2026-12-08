@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { checkEditorialLayout, checkModeAssets } from '../fixtures/static-asset-checks.js';
 import {
   bootstrapFixture,
   managerHistories,
@@ -72,6 +73,14 @@ async function mockStandings(page) {
 test.beforeEach(async ({ page }) => {
   await mockStandings(page);
   await page.goto('/');
+});
+
+test('editorial lead, responsive layout and local images work', async ({ page }) => {
+  await checkModeAssets(page, page.url());
+  await checkEditorialLayout(page);
+  await page.getByRole('button', { name: 'Matchday' }).click();
+  await expect(page.locator('#live-deadline')).toHaveText(/Gameweek 2 .* 17:30 UTC/);
+  await expect(page.locator('#live-widget-content')).toContainText('Last updated 12:00 UTC');
 });
 
 test('homepage visual baseline matches', async ({ page }) => {

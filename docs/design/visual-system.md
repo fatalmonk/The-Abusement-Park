@@ -45,7 +45,7 @@ Typography scale (desktop / mobile):
 - `data-sm`: 12px / 12px — IBM Plex Mono metadata
 
 - Barlow Condensed: the shared display face for masthead, publication headline, Archive hero, and section titles.
-- Newsreader: supporting editorial copy and the annual cover monogram.
+- Newsreader: the Matchday editorial lead, supporting editorial copy and the annual cover monogram.
 - Inter: body, navigation, manager/team names, controls and descriptions.
 - IBM Plex Mono: numeric data only.
 - Fallbacks: Impact/Arial Narrow for display; Georgia/Times for editorial copy; system UI and monospace for their roles.
@@ -64,4 +64,4 @@ Typography scale (desktop / mobile):
 - Focus-visible uses a dual ring on both surfaces.
 - Status is conveyed with text/icon/shape as well as color.
 - Respect `prefers-reduced-motion`; no ambient loops, parallax or continuous score animation.
-- Mobile Matchday rows reflow, Archive plates form a two-column yearbook grid, and comparisons stack. Known missing scans use labeled placeholders; no substitute records are fabricated.
+- Mobile Matchday rows reflow, Archive plates, the podium and awards stack in one column up to 640px, and comparisons stack. Known missing scans use labeled placeholders; no substitute records are fabricated.

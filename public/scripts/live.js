@@ -2,6 +2,17 @@ import { LEAGUE_ID, OWNER_ENTRY } from './data.js';
 import { currentPlayerByEntry, escapeHtml, fplProfileUrl } from './domain.js';
 import { archiveIdentity, chipBadge, formatHitScore, leagueOwnership, rankMovement, rivalryRecord } from './league.js';
 
+// One reference timezone for both live clocks, independent of the viewer's device.
+const clockOptions = { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+const deadlineFormat = new Intl.DateTimeFormat('en-GB', {
+  ...clockOptions, weekday: 'short', day: 'numeric', month: 'short',
+});
+const updatedFormat = new Intl.DateTimeFormat('en-GB', clockOptions);
+
+function displayTeamName(name) {
+  return String(name).replace(/\u2B50\uFE0F?/gu, '★');
+}
+
 // --- FEATURE: Live FPL Standings ---
 export function liveScore(value) {
   return value === null || value === undefined ? '—' : escapeHtml(value);
@@ -16,14 +27,8 @@ export function renderNextDeadline(nextDeadline) {
     return;
   }
 
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat(undefined, {
-      weekday: 'short', day: 'numeric', month: 'short',
-      hour: '2-digit', minute: '2-digit', hour12: false,
-    }).formatToParts(deadline).map(part => [part.type, part.value])
-  );
   const eventName = nextDeadline.name || `Gameweek ${nextDeadline.event}`;
-  deadlineEl.textContent = `${eventName} • Deadline: ${parts.weekday} ${parts.day} ${parts.month}, ${parts.hour}:${parts.minute}`;
+  deadlineEl.textContent = `${eventName} • Deadline: ${deadlineFormat.format(deadline)} UTC`;
   deadlineEl.hidden = false;
 }
 
@@ -182,7 +187,7 @@ function renderSquad(team) {
 }
 
 export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
-  const query = searchTerm.trim().toLocaleLowerCase();
+  const query = displayTeamName(searchTerm).trim().toLocaleLowerCase();
   const matches = query
     ? rows.filter(team => `${team.playerName} ${team.teamName}`.toLocaleLowerCase().includes(query))
     : rows;
@@ -519,7 +524,7 @@ function standingsStatus(meta, managerDetailsUnavailable = false) {
   const stale = meta?.stale === true || meta?.freshness === 'stale';
   const degraded = meta?.degraded === true || meta?.freshness === 'degraded';
   const updated = new Date(meta?.fetchedAt ?? NaN);
-  const time = Number.isNaN(updated.getTime()) ? '' : updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = Number.isNaN(updated.getTime()) ? '' : `${updatedFormat.format(updated)} UTC`;
   const warning = degraded || managerDetailsUnavailable ? 'Some live details are unavailable.' : '';
   if (stale) return [time ? `Stale standings from ${time}. These are not live results.` : 'Stale standings. These are not live results.', warning].filter(Boolean).join(' ');
   return [time ? `Last updated ${time}${warning ? '.' : ''}` : '', warning].filter(Boolean).join(' ');
@@ -543,7 +548,7 @@ export async function loadLiveStandings() {
         entry: team.entry,
         playerName: label.playerName,
         fplName: label.fplName,
-        teamName: team.entry_name || 'Unknown team',
+        teamName: displayTeamName(team.entry_name || 'Unknown team'),
         rank: team.rank,
         lastRank: team.last_rank,
         ...metricFields({}, team.total, career),
@@ -557,7 +562,7 @@ export async function loadLiveStandings() {
         entry: team.entry,
         playerName: label.playerName,
         fplName: label.fplName,
-        teamName: team.entry_name || 'Unknown team',
+        teamName: displayTeamName(team.entry_name || 'Unknown team'),
         rank: index + 1,
         lastRank: 0,
         ...metricFields({}, 'New', career),
@@ -570,7 +575,7 @@ export async function loadLiveStandings() {
     const heading = document.querySelector('#live-widget-section .section-label');
     if (heading) {
       const eventLabel = Number.isInteger(currentEvent) && currentEvent > 0 ? ` · GW ${currentEvent}` : '';
-      heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'THE MATCHDAY'}${eventLabel}`;
+      heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'LEAGUE STANDINGS'}${eventLabel}`;
     }
     if (Number.isInteger(currentEvent) && currentEvent > 0) {
       const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));

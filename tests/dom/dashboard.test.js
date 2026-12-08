@@ -64,6 +64,10 @@ describe('historical dashboard DOM behavior', () => {
     expect(document.querySelectorAll('#standings .row')).toHaveLength(9);
     expect(document.querySelectorAll('#stats-bar .stat')).toHaveLength(6);
     expect(document.querySelectorAll('#history .history-card')).toHaveLength(18);
+    expect(document.querySelectorAll('#history img')).toHaveLength(8);
+    expect(document.querySelectorAll('#history .history-plate-missing')).toHaveLength(10);
+    expect(document.querySelector('#history img').getAttribute('src')).toBe('/images/2026.png');
+    expect(document.querySelector('#podium .podium-card').classList.contains('place-1')).toBe(true);
     expect(document.querySelector('#stats-bar').textContent).toContain('18');
     expect(document.querySelector('#archive-title').textContent).toBe('18 Seasons. A Permanent Record.');
     expect(document.querySelector('#archive-range').textContent).toBe('Archive coverage · 2008/09 — 2025/26');
@@ -114,10 +118,10 @@ describe('historical dashboard DOM behavior', () => {
 
   it('uses the image error handler when an unlisted screenshot fails to load', () => {
     const { app } = setupDom();
-    app.seasons[1].img = 'images/not-in-the-archive.png';
+    app.seasons[1].img = '/images/not-in-the-archive.png';
     app.openLightboxAt(1);
     const image = document.querySelector('#lightbox-img');
-    expect(image.getAttribute('src')).toBe('images/not-in-the-archive.png');
+    expect(image.getAttribute('src')).toBe('/images/not-in-the-archive.png');
     image.onerror();
     expect(image.hidden).toBe(true);
     expect(document.querySelector('#lightbox-error').hidden).toBe(false);

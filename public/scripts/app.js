@@ -9,16 +9,14 @@ let lightboxReturnFocus = null;
 
 function renderPodium(sorted, data = seasons) {
   const el = document.getElementById('podium');
-  const medals = ['🥈', '🥇', '🥉'];
-  const places = ['place-2', 'place-1', 'place-3'];
-  const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+  const places = ['1st', '2nd', '3rd'];
+  const top3 = sorted.slice(0, 3);
 
   el.innerHTML = top3.map((entry, i) => {
     const [name, wins] = entry;
     const years = data.filter(season => season.winner === name).map(season => season.year).join(' · ');
-    const place = places[i];
-    return `<div class="podium-card ${place}">
-      <div class="podium-medal">${medals[i]}</div>
+    return `<div class="podium-card place-${i + 1}">
+      <div class="podium-medal">${places[i]} place</div>
       <div class="podium-name">${renderManagerName(name)}</div>
       <div class="podium-titles">${wins}</div>
       <div class="podium-lbl">${wins === 1 ? 'title' : 'titles'}</div>
@@ -28,9 +26,9 @@ function renderPodium(sorted, data = seasons) {
 }
 
 function renderAwards(shame) {
-  document.getElementById('awards-shame').innerHTML = shame.map(a => `
+  document.getElementById('awards-shame').innerHTML = shame.map((a, i) => `
     <div class="award-card shame">
-      <div class="award-emoji">${a.emoji}</div>
+      <div class="award-index" aria-hidden="true">No. 0${i + 1}</div>
       <div class="award-title">${escapeHtml(a.title)}</div>
       <div class="award-winner">${escapeHtml(a.winner)}</div>
       <div class="award-detail">${escapeHtml(a.detail)}</div>
@@ -146,7 +144,7 @@ function updateView(mode, btn) {
     const wonYears = stats.data.filter(s => s.winner === name).map(s => s.year.slice(-2));
     const streak = trailingStreak(stats.data, name);
     const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
-    const streakTag = streak >= 2 ? `<span class="streak-badge" title="${streak} in a row">🔥 ×${streak}</span>` : '';
+    const streakTag = streak >= 2 ? `<span class="streak-badge" title="${streak} in a row">${streak} in a row</span>` : '';
 
     const row = document.createElement('div');
     row.className = `row ${rankClass}`;
@@ -158,7 +156,6 @@ function updateView(mode, btn) {
                   </div>
                 </div>
                 <div class="wins-col">
-                            <div class="wins-trophies">${wonYears.map(year => `<span title="Won '${escapeHtml(year)}'">🏆</span>`).join('')}</div>
                             <div class="wins-years">${wonYears.map(y => `<span class="season-badge">${escapeHtml(y)}</span>`).join('')}</div>
                           </div>`;
     standingsEl.appendChild(row);
@@ -213,9 +210,10 @@ function closeLightbox({ restoreFocus = true } = {}) {
   const img = document.getElementById('lightbox-img');
   modal.classList.remove('active');
   modal.hidden = true;
-  img.src = '';
   img.onload = null;
   img.onerror = null;
+  img.hidden = true;
+  img.removeAttribute('src');
   document.removeEventListener('keydown', handleLightboxKeydown);
   if (restoreFocus) lightboxReturnFocus?.focus?.();
   lightboxReturnFocus = null;
@@ -288,10 +286,11 @@ function buildHistory() {
       `View season details ${s.year} ${s.winner}${isCurrent ? ' Latest' : ''}`
     );
     card.innerHTML = `
-      <div class="trophy-icon" aria-hidden="true">🏆</div>
-      <div class="history-season">${escapeHtml(s.year)}</div>
-      <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
-      ${isCurrent ? '<div class="current-label">Latest</div>' : ''}`;
+      <div class="history-caption">
+        <div class="history-season">${escapeHtml(s.year)}</div>
+        <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
+        ${isCurrent ? '<div class="current-label">Latest</div>' : ''}
+      </div>`;
     const plate = document.createElement('div');
     plate.className = 'history-plate';
     plate.setAttribute('aria-hidden', 'true');
@@ -338,13 +337,13 @@ function setupBraggingRights() {
 
     if (typeof html2canvas !== 'function') {
       btn.textContent = '❌ Failed';
-      setTimeout(() => { btn.textContent = '📸 Share Podium to WhatsApp'; }, 2000);
+      setTimeout(() => { btn.textContent = 'Share Podium to WhatsApp'; }, 2000);
       return;
     }
 
     const exportSurface = getComputedStyle(document.body).backgroundColor;
     target.style.background = exportSurface;
-    btn.textContent = '📸 Generating...';
+    btn.textContent = 'Generating…';
 
     html2canvas(target, {
       backgroundColor: getComputedStyle(target).backgroundColor,
@@ -352,7 +351,7 @@ function setupBraggingRights() {
       useCORS: true
     }).then(canvas => {
       target.style.background = originalBg;
-      btn.textContent = '📸 Share Podium to WhatsApp';
+      btn.textContent = 'Share Podium to WhatsApp';
 
       const link = document.createElement('a');
       link.download = 'abusement-park-podium.png';
@@ -362,7 +361,7 @@ function setupBraggingRights() {
       console.error("Screenshot failed:", err);
       btn.textContent = '❌ Failed';
       target.style.background = originalBg;
-      setTimeout(() => btn.textContent = '📸 Share Podium to WhatsApp', 2000);
+      setTimeout(() => btn.textContent = 'Share Podium to WhatsApp', 2000);
     });
   });
 }
