@@ -110,11 +110,11 @@ components:
 
 ## Overview
 
-The Abusement Park is an editorial archive and live scoreboard for a long-running Fantasy Premier League community. It balances historical gravitas with match-day energy: large condensed headlines, dense mono labels, clear rankings, and small flashes of vivid green. The interface should feel competitive and sharp, never like a generic sports dashboard.
+The Abusement Park is an editorial archive and live scoreboard for a long-running Fantasy Premier League community. Its current direction balances historical gravitas with match-day energy through large condensed headlines, dense mono labels, clear rankings, and flashes of vivid green. These conventions guide current work while leaving room for well-supported improvements to the visual direction.
 
-**Creative north star: The editorial match-day scoreboard.** The live league is an Operate surface: managers scan rank, points, movement, squads and comparison tools. The historical archive is a Read surface: members explore champions, streaks, records and community history. Familiar controls and quick comprehension outrank ornamental expression.
+**Current creative direction: The editorial match-day scoreboard.** The live league is an Operate surface: managers scan rank, points, movement, squads and comparison tools. The historical archive is a Read surface: members explore champions, streaks, records and community history. This direction is a useful starting point, not a restriction on qualified proposals to evolve the visual identity.
 
-The existing signature is oversized condensed score typography against compact mono metadata, with restrained match-day green for meaningful live emphasis. Preserve this identity during refinement; a replacement visual direction requires an explicit redesign brief. Do not turn the archive into a generic SaaS dashboard, a football broadcast imitation, or a promotional landing page.
+The established signature is oversized condensed score typography against compact mono metadata, with restrained match-day green for meaningful live emphasis. Contributors may propose a different visual direction when it improves usability, visual quality, accessibility or performance. Document the rationale and include rendered screenshots and relevant verification evidence with the change.
 
 ## Colors
 
@@ -143,7 +143,7 @@ Use the 4px spacing base consistently. Data-dense rows should prefer 8px and 16p
 
 Live standings use progressive disclosure. Manager summaries stay compact; detailed player scores expand within their manager row. The pitch must fit without horizontal page scrolling from 320px upward.
 
-Keep the live scoreboard, podium, cabinet, awards and champions archive visually distinct. Let users scan standings before expanding squads or opening comparisons; preserve the current section order unless the brief explicitly changes it. On smaller screens, wrap secondary metadata and stack detail regions rather than shrink primary scores or names. The current stylesheet has responsive rules at 640px and 760px; test behavior rather than introducing a competing breakpoint system.
+Keep the live scoreboard, podium, cabinet, awards and champions archive easy to understand. Let users scan standings before expanding squads or opening comparisons. Section order and responsive breakpoints may evolve when changes improve navigation or comprehension. On smaller screens, keep content readable and avoid horizontal page scrolling; verify the actual behavior across supported widths.
 
 ## Elevation & Depth
 
@@ -181,8 +181,8 @@ Use 8px for controls and compact score elements, 12px for panels, and 16px for m
 - Do inspect the actual target and existing visual system before editing; compare rendered changes with the established baselines. Treat automated accessibility checks as regression evidence, not a compliance certificate.
 - Don't change brand tokens, historical records, data semantics or navigation merely to satisfy a design detector. Resolve real user-facing defects within the requested scope.
 
-## Design skill collaboration
+## Design guidance
 
-Use Impeccable and the Taste plugin (`engineering-suite-taste`) as complementary guidance, following the routing in `AGENTS.md`. Impeccable supplies project-aware critique and polish; Taste adds contextual typography, hierarchy and composition guidance where appropriate. Read Taste's installed entry workflow before using its bundled skills.
+Impeccable and Taste may offer complementary critique and refinement guidance. Use either or other tools when useful; they are optional and their generic defaults need not be followed wholesale.
 
-This document remains the visual contract. Taste's landing-page defaults do not apply wholesale to live standings, dense score tables or manager comparisons. Preserve the editorial match-day identity, existing fonts and tokens, native HTML/CSS/JavaScript stack, authentic archive imagery and explicit live-data states. Do not add decorative motion, marketing sections or framework dependencies solely to follow a generic preset. Verify actual rendered UI changes with the repository's responsive and accessibility checks.
+This document records established design conventions and quality requirements, and may be updated alongside intentional design changes. The existing editorial identity, fonts and tokens are starting points that contributors may challenge through a reasoned proposal. Architectural or design-system changes may be proposed with technical justification. Preserve accessibility, responsive behavior, historical data integrity, authentic archive imagery and accurate live-data states. Verify design changes in rendered UI and include responsive and accessibility evidence in the pull request.

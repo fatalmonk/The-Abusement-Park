@@ -25,7 +25,9 @@ Founded in 2008, this league has hosted 18 seasons of high-stakes FPL management
 
 ## Setup for Contributors
 
-See [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributor credits and how to update them.
+Contributions are welcome. Create a branch, make a focused change, run the relevant checks below, then push your branch and open a pull request with the rationale, verification results, known limitations and screenshots for visual changes. Maintainers review and approve merges and production deployments.
+
+See [AGENTS.md](AGENTS.md) for repository architecture, safety and verification guidance, [DESIGN.md](DESIGN.md) for current design conventions, and [CONTRIBUTORS.md](CONTRIBUTORS.md) for optional contributor credits. Optional frontend design guides are available for [Impeccable](docs/skills/impeccable/SKILL.md) and [Taste](docs/skills/design-taste-frontend/SKILL.md).
 
 Edit the reviewed configuration and archive data in `public/scripts/data.js`:
 

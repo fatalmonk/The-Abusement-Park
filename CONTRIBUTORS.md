@@ -6,8 +6,8 @@ Thank you to everyone who helps build and improve The Abusement Park.
 
 Contributors identified from the repository's Git authors and co-author trailers, listed alphabetically by GitHub username:
 
-- [@fatalmonk](https://github.com/fatalmonk) — also appears in commit history as `mac.alvi`.
-- [@saaedimam](https://github.com/saaedimam) — Saaed Imam; also appears as `!or! Nexus`.
+- [@fatalmonk](https://github.com/fatalmonk)
+- [@saaedimam](https://github.com/saaedimam) — Saaed Imam.
 
 ## AI-assisted contributions
 
