@@ -180,3 +180,9 @@ Use 8px for controls and compact score elements, 12px for panels, and 16px for m
 
 - Do inspect the actual target and existing visual system before editing; compare rendered changes with the established baselines. Treat automated accessibility checks as regression evidence, not a compliance certificate.
 - Don't change brand tokens, historical records, data semantics or navigation merely to satisfy a design detector. Resolve real user-facing defects within the requested scope.
+
+## Design skill collaboration
+
+Use Impeccable and the Taste plugin (`engineering-suite-taste`) as complementary guidance, following the routing in `AGENTS.md`. Impeccable supplies project-aware critique and polish; Taste adds contextual typography, hierarchy and composition guidance where appropriate. Read Taste's installed entry workflow before using its bundled skills.
+
+This document remains the visual contract. Taste's landing-page defaults do not apply wholesale to live standings, dense score tables or manager comparisons. Preserve the editorial match-day identity, existing fonts and tokens, native HTML/CSS/JavaScript stack, authentic archive imagery and explicit live-data states. Do not add decorative motion, marketing sections or framework dependencies solely to follow a generic preset. Verify actual rendered UI changes with the repository's responsive and accessibility checks.
