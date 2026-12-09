@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # Pull requests still cancel a stale run on the same ref. Pushes do not share
 # that group. Two squash-merges about 20 seconds apart put both main runs in

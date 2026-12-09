@@ -83,6 +83,7 @@ function setupModeNavigation() {
 
   buttons.forEach(button => button.addEventListener('click', () => {
     const url = new URL(window.location.href);
+    url.hash = '';
     if (button.dataset.view === 'archive') url.searchParams.set('view', 'archive');
     else url.searchParams.delete('view');
     window.history.pushState({ view: button.dataset.view }, '', url);

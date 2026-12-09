@@ -275,7 +275,7 @@ function contrastRatio(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test('all 31 v4 contrast pairs pass against computed tokens and rendered roles', async ({ page }, testInfo) => {
+test('legacy contrast tokens and Quiet Luxury rendered roles remain accessible', async ({ page }, testInfo) => {
   const matchday = await page.evaluate((tokens) => {
     const resolve = (token) => {
       const probe = document.createElement('span');
@@ -291,7 +291,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
       const node = document.createElement('span');
       node.className = `live-trend ${className}`;
       node.textContent = '−2 ↓';
-      document.querySelector('#matchday-view').append(node);
+      document.querySelector('.live-section').append(node);
       const rgb = window.getComputedStyle(node).color;
       node.remove();
       const channels = rgb.match(/[\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
@@ -318,9 +318,9 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
       bodyClass: document.body.classList.contains('is-archive'),
       secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
       brass: window.getComputedStyle(document.querySelector('.podium-medal')).color,
-      mastheadTitle: window.getComputedStyle(document.querySelector('.title')).color,
-      mastheadSubtitle: window.getComputedStyle(document.querySelector('.subtitle')).color,
-      mastheadPublication: window.getComputedStyle(document.querySelector('.masthead-publication')).color
+      mastheadTitle: window.getComputedStyle(document.querySelector('.crystal-brand-copy .title')).color,
+      mastheadSubtitle: window.getComputedStyle(document.querySelector('.crystal-brand-copy small')).color,
+      mastheadPublication: window.getComputedStyle(document.querySelector('.crystal-header-est')).color
     };
   });
 
@@ -348,14 +348,18 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
   expect(report).toHaveLength(31);
   expect(report.filter((pair) => !pair.pass)).toEqual([]);
   expect(matchday.resolved).toMatchObject(expectedTokens);
-  expect(matchday.matchdayBackground).toBe('rgb(23, 25, 22)');
-  expect(matchday.negativeMovement).toBe('#FBBF24');
-  expect(matchday.positiveMovement).toBe('#66D19E');
+  expect(matchday.matchdayBackground).toBe('rgb(246, 245, 241)');
+  expect(matchday.negativeMovement).toBe('#9A3412');
+  expect(matchday.positiveMovement).toBe('#236B4F');
   expect(archive.background).toBe('rgb(243, 240, 232)');
   expect(archive.bodyClass).toBe(true);
   expect(archive.secondary).toBe('rgb(98, 102, 95)');
   expect(archive.brass).toBe('rgb(115, 90, 40)');
-  expect(archive.mastheadTitle).toBe('rgb(23, 25, 22)');
-  expect(archive.mastheadSubtitle).toBe('rgb(98, 102, 95)');
-  expect(archive.mastheadPublication).toBe('rgb(98, 102, 95)');
+  expect(archive.mastheadTitle).toBe('rgb(23, 25, 23)');
+  expect(archive.mastheadSubtitle).toBe('rgb(128, 107, 69)');
+  expect(archive.mastheadPublication).toBe('rgb(128, 107, 69)');
+  // Additional theme checks use the final light surface, not retired dark-role mappings.
+  expect(contrastRatio('#171917', '#F6F5F1')).toBeGreaterThan(7);
+  expect(contrastRatio('#806B45', '#F6F5F1')).toBeGreaterThan(4.5);
+  expect(contrastRatio('#4B217B', '#F6F5F1')).toBeGreaterThan(7);
 });

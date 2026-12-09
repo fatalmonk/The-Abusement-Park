@@ -17,13 +17,14 @@ export function renderNextDeadline(nextDeadline) {
   }
 
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat(undefined, {
+    new Intl.DateTimeFormat('en-GB', {
       weekday: 'short', day: 'numeric', month: 'short',
       hour: '2-digit', minute: '2-digit', hour12: false,
+      timeZone: 'Europe/London',
     }).formatToParts(deadline).map(part => [part.type, part.value])
   );
   const eventName = nextDeadline.name || `Gameweek ${nextDeadline.event}`;
-  deadlineEl.textContent = `${eventName} • Deadline: ${parts.weekday} ${parts.day} ${parts.month}, ${parts.hour}:${parts.minute}`;
+  deadlineEl.textContent = `${eventName} • Deadline: ${parts.weekday} ${parts.day} ${parts.month}, ${parts.hour}:${parts.minute} (Europe/London)`;
   deadlineEl.hidden = false;
 }
 
@@ -515,6 +516,9 @@ export async function loadLiveStandings() {
     rows.forEach(row => { row.freshness = data.meta?.freshness || (data.meta?.stale ? 'stale' : 'unknown freshness'); });
     const liveView = renderLiveStandings(container, rows);
     showLivePanels(rows);
+    if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+      detail: { currentEvent, rows, freshness: data.meta?.freshness }
+    }));
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
     const degraded = !stale && (data.meta?.degraded === true || data.meta?.freshness === 'degraded');
     const heading = document.querySelector('#live-widget-section .section-label');
@@ -530,6 +534,9 @@ export async function loadLiveStandings() {
       });
       liveView.update(rows);
       showLivePanels(rows);
+      if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+        detail: { currentEvent, rows, freshness: data.meta?.freshness }
+      }));
     }
     if (data.meta?.fetchedAt) {
       const updated = new Date(data.meta.fetchedAt);
