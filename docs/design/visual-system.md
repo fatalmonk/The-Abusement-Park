@@ -3,7 +3,7 @@
 **Design authority:** The League Chronicle / Modern Football Heritage.
 
 ## Mode surfaces
-- Matchday: Ink canvas and raised Ink surfaces; dense live data, freshness and projections.
+- Matchday: shared Ivory publication canvas with an Ink live terminal; dense live data, freshness and projections.
 - Archive: Paper canvas and White raised surfaces; editorial season history, winners and records.
 - Both modes share masthead, typography roles, navigation, vermilion identity mark, grid and focus system.
 - Matchday is the default. Archive is a separate mode, not a second page stacked beneath Matchday.
@@ -31,10 +31,10 @@ Decorative brass is not text-safe. Brand vermilion is not the danger semantic. S
 
 Typography scale (desktop / mobile):
 
-- `display-xl`: 56px / 40px — Newsreader masthead feature
-- `display-lg`: 40px / 32px — Newsreader Archive hero
-- `heading-1`: 32px / 28px — Newsreader mode title
-- `heading-2`: 24px / 22px — Newsreader section title
+- Site masthead: Barlow Condensed 900, `clamp(32px, 4.2vw, 50px)`.
+- Publication headline: Barlow Condensed 900, `clamp(42px, 7vw, 98px)`; up to 700px, `clamp(40px, 12vw, 60px)`.
+- Archive hero: Barlow Condensed 900, `clamp(36px, 6vw, 64px)`; up to 640px, 40px.
+- Matchday and Archive section titles use Barlow Condensed.
 - `heading-3`: 18px / 18px — Inter component heading
 - `body-lg`: 18px / 17px — Inter introduction
 - `body`: 16px / 16px — Inter body copy
@@ -44,10 +44,11 @@ Typography scale (desktop / mobile):
 - `data`: 14px / 13px — IBM Plex Mono table data
 - `data-sm`: 12px / 12px — IBM Plex Mono metadata
 
-- Newsreader: editorial headlines, Archive section titles and season features.
+- Barlow Condensed: the shared display face for masthead, publication headline, Archive hero, and section titles.
+- Newsreader: the Matchday editorial lead, supporting editorial copy and the annual cover monogram.
 - Inter: body, navigation, manager/team names, controls and descriptions.
 - IBM Plex Mono: numeric data only.
-- Fallbacks: Georgia/Times, system UI and system monospace.
+- Fallbacks: Impact/Arial Narrow for display; Georgia/Times for editorial copy; system UI and monospace for their roles.
 - No network font request is required. Use local fonts only after version, license, source and attribution are verified.
 - No content may render below **12 CSS px**. Numeric values use tabular and lining figures.
 
@@ -63,4 +64,4 @@ Typography scale (desktop / mobile):
 - Focus-visible uses a dual ring on both surfaces.
 - Status is conveyed with text/icon/shape as well as color.
 - Respect `prefers-reduced-motion`; no ambient loops, parallax or continuous score animation.
-- Mobile Matchday rows reflow, Archive timeline becomes vertical and comparisons stack.
+- Mobile Matchday rows reflow, Archive plates, the podium and awards stack in one column up to 640px, and comparisons stack. Known missing scans use labeled placeholders; no substitute records are fabricated.

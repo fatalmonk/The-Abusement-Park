@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'design/**']
+    # The isolated Chronicle remediation branch also runs intentional baseline updates.
+    branches: [main, 'design/**', review/chronicle-remediation-20261208]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,6 @@ concurrency:
 
 jobs:
   validate:
-    if: ${{ !startsWith(github.event.head_commit.message || '', 'snapshot:update') }}
     name: Lint, test, and coverage
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -53,7 +53,8 @@ jobs:
           retention-days: 14
 
   browser:
-    if: ${{ !startsWith(github.event.head_commit.message || '', 'snapshot:update') }}
+    if: >-
+      ${{ !(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update '))) }}
     name: Browser regression (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -118,7 +119,9 @@ jobs:
 
   update-visual-baselines:
     name: Refresh reviewed Linux visual baselines
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/design/') && startsWith(github.event.head_commit.message || '', 'snapshot:update') }}
+    if: >-
+      ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update ')) }}
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
