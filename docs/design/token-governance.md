@@ -1,4 +1,8 @@
-# Token governance and implementation acceptance contract (v4)
+# Crystal token extension — 2026-12-09
+
+The Crystal layer adds `--font-crystal-editorial`, `--font-crystal-ui`, and the `--cm-ref-*` semantic visual tokens to the root token layer. Component selectors may consume these tokens but must not declare replacement token values. The token audit enforces that boundary.
+
+## Token governance and implementation acceptance contract (v4)
 
 **Authority:** Normative companion to the League Chronicle visual system.
 **Applies to:** Global styles, component styles, page styles, state selectors, inline styles and design-system-related SVG/CSS.
