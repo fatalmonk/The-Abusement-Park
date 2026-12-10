@@ -1,0 +1,551 @@
+/* Crystal Matchday 03 — source-reference layout pass, 2026-12-09.
+   Narrow override of previously approved Crystal theme. All real FPL views retained. */
+body:not(.is-archive) .container{max-width:1240px}
+body:not(.is-archive) .crystal-header{
+  position:relative;z-index:8;min-height:74px;
+  margin:2px 0 -76px;padding:11px clamp(22px,3vw,42px);
+  border:1px solid var(--crystal-panel-edge);border-bottom:1px solid var(--crystal-panel-edge);
+  border-radius:19px 19px 13px 13px;
+  background:var(--crystal-panel);
+  box-shadow:var(--crystal-chip-shadow);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+.crystal-wordmark .quiet-brand-mark{
+  width:auto;height:auto;min-width:49px;padding:0 10px 0 0;
+  background:transparent;border:0;border-right:1px solid var(--gallery-accent);
+  border-radius:0;font:500 38px/.95 var(--font-crystal-editorial);
+  letter-spacing:-.11em;
+}
+.heritage-crest{
+  position:relative;display:grid;place-items:center;width:49px;height:52px;
+  color:var(--gallery-ink);background:linear-gradient(155deg,var(--gallery-accent),var(--gallery-bronze));
+  border:1px solid var(--gallery-bronze);border-radius:12px 12px 15px 15px;
+  clip-path:polygon(8% 0,92% 0,100% 72%,50% 100%,0 72%);
+  font:600 22px/.9 var(--font-crystal-editorial);letter-spacing:-.12em;
+  text-indent:-2px;box-shadow:inset 0 0 0 3px var(--crystal-panel-edge);
+}
+.crystal-brand-copy h1{
+  font:600 clamp(16px,1.4vw,21px)/1.13 var(--font-crystal-editorial);
+  letter-spacing:.13em;text-transform:uppercase;
+}
+.crystal-brand-copy small{display:none}
+.crystal-header-est{font-size:12px}
+body:not(.is-archive) .crystal-hero{
+  display:grid;
+  grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);
+  margin:0 0 32px;min-height:660px;
+  padding:119px clamp(38px,5vw,72px) 104px;
+  align-items:center;overflow:hidden;position:relative;
+  background:
+    radial-gradient(ellipse at 80% 23%,var(--crystal-luminous),transparent 55%),
+    radial-gradient(ellipse at 77% 72%,var(--crystal-glow),transparent 57%),
+    linear-gradient(120deg,var(--crystal-panel),var(--gallery-paper));
+  border:1px solid var(--crystal-panel-edge);
+  border-radius:24px;
+  box-shadow:var(--crystal-shadow);
+}
+body:not(.is-archive) .crystal-hero::before{
+  content:"";position:absolute;inset:-45% -24% -35% 20%;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 25%,var(--crystal-luminous),transparent 37%),
+    linear-gradient(135deg,transparent 32%,var(--crystal-glow) 42%,transparent 50%,var(--crystal-luminous) 60%,transparent 68%);
+  transform:rotate(-9deg);
+  opacity:.8;z-index:0;
+}
+.crystal-hero-copy{position:relative;z-index:4;padding:0 0 24px;margin-top:-18px}
+.crystal-season{
+  color:var(--gallery-bronze);font:700 12px/1.4 var(--font-crystal-ui);
+  letter-spacing:.15em;text-transform:uppercase;margin:0 0 23px;
+}
+.crystal-season span{margin:0 8px;color:var(--gallery-accent)}
+.crystal-eyebrow{
+  font-size:12px;letter-spacing:.13em;margin-bottom:24px;color:var(--gallery-bronze)
+}
+.crystal-hero-copy h2{
+  font:500 clamp(55px,5.8vw,78px)/.95 var(--font-crystal-editorial);
+  color:var(--gallery-ink);letter-spacing:-.055em;margin:0 0 9px
+}
+.crystal-tagline{
+  color:var(--gallery-ink);
+  font:italic 400 clamp(28px,3.2vw,41px)/1.13 var(--font-crystal-editorial);
+  letter-spacing:-.055em;margin:0 0 23px
+}
+.crystal-intro{
+  color:var(--gallery-muted);max-width:405px;
+  font:400 17px/1.43 var(--font-crystal-editorial)
+}
+.crystal-actions{gap:16px;margin-top:31px}
+.crystal-button{
+  min-height:46px;padding:12px 24px;border-radius:13px;
+  font:600 13px/1.2 var(--font-crystal-ui)
+}
+.crystal-button-outline{background:var(--crystal-panel)}
+.crystal-stage{
+  z-index:2;width:calc(100% + 42px);height:510px;
+  margin:0 -30px 0 -18px;position:relative;
+  align-self:center;isolation:isolate;
+}
+.crystal-stage::before{
+  content:"";position:absolute;inset:12% 1% 6%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 60%,var(--crystal-luminous),transparent 68%);
+  filter:blur(30px);opacity:.75;pointer-events:none;
+}
+.crystal-stage .crystal-still{opacity:1;filter:none;border-radius:18px;overflow:hidden}
+.crystal-stage .crystal-still img{object-fit:cover;object-position:right center}
+.crystal-ball-emblem{
+  position:absolute;z-index:4;left:44%;top:35%;width:52px;height:68px;
+  object-fit:contain;transform:translate(-50%,-50%);
+  filter:drop-shadow(0 2px 3px var(--crystal-chip-shadow));pointer-events:none;
+}
+.crystal-plinth-engraving{
+  position:absolute;z-index:4;left:50%;top:75%;transform:translate(-50%,-50%);
+  display:grid;gap:2px;text-align:center;white-space:nowrap;pointer-events:none;
+  color:var(--gallery-ink);text-shadow:0 1px var(--crystal-panel-edge);
+}
+.crystal-plinth-engraving span{font:700 12px/1 var(--font-crystal-ui);letter-spacing:.14em}
+.crystal-plinth-engraving strong{font:600 15px/1 var(--font-crystal-editorial);letter-spacing:.28em}
+.crystal-chip{
+  z-index:5;
+  background:var(--crystal-panel);
+  border:1px solid var(--crystal-panel-edge);
+  box-shadow:var(--crystal-chip-shadow);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  padding:17px 18px;border-radius:17px;max-width:185px;
+}
+.crystal-chip-left{left:-5%;top:18%;min-width:150px}
+.crystal-chip-left img{display:block;width:105px;height:auto;max-width:100%}
+.crystal-chip-right{right:-2%;top:8%;bottom:auto;text-align:center;min-width:105px}
+.crystal-chip-right strong{font:500 28px/1 var(--font-crystal-editorial)}
+.crystal-chip span{font-size:12px;line-height:1.35}
+.crystal-chip strong{font-size:16px}
+.crystal-chip small{font-size:12px}
+.crystal-mobile-stats{display:none}
+.crystal-feature-nav{
+  position:absolute;z-index:6;left:6%;right:6%;bottom:54px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:var(--crystal-panel);border:1px solid var(--crystal-panel-edge);
+  border-radius:15px;box-shadow:var(--crystal-chip-shadow);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.crystal-feature-nav a{
+  display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;
+  align-items:center;column-gap:9px;min-height:68px;padding:10px 14px;
+  color:var(--gallery-ink);text-decoration:none;
+}
+.crystal-feature-nav a+a{border-left:1px solid var(--quiet-panel-border)}
+.crystal-feature-nav svg{grid-row:1/3;width:27px;height:27px;fill:none;stroke:var(--gallery-bronze);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.crystal-feature-nav strong{font:650 13px/1.2 var(--font-crystal-editorial)}
+.crystal-feature-nav span{font:400 12px/1.25 var(--font-crystal-ui);color:var(--gallery-muted)}
+.crystal-feature-nav a:hover{background:var(--crystal-luminous)}
+.crystal-feature-nav a:focus-visible{outline:3px solid var(--gallery-ink);outline-offset:-4px}
+.crystal-hero-meta{
+  position:absolute;z-index:5;left:0;right:0;bottom:20px;
+  display:flex;justify-content:center;border:0;
+  min-height:45px;font:600 12px/1.3 var(--font-crystal-ui);
+  letter-spacing:.04em;
+}
+.crystal-hero-meta span:first-child{display:none}
+.crystal-hero-meta a{color:var(--gallery-ink)}
+.crystal-hero-meta a:hover{text-decoration:underline}
+@media(min-width:768px) and (max-width:1020px){
+  body:not(.is-archive) .crystal-hero{min-height:560px;padding:98px 30px 110px}
+  .crystal-stage{height:410px;width:105%;margin:0}
+  .crystal-chip{padding:10px;max-width:132px}
+  .crystal-chip-left{left:-8%}.crystal-chip-right{right:-5%}
+}
+@media(max-width:767px){
+  body:not(.is-archive) .container{max-width:none}
+  body:not(.is-archive) .crystal-header{
+    position:relative;z-index:8;min-height:62px;
+    margin:0 0 -8px;padding:9px 8px;
+    border:0;border-bottom:1px solid var(--crystal-panel-edge);
+    border-radius:0;box-shadow:none;background:transparent;
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .crystal-wordmark .quiet-brand-mark{
+    min-width:40px;width:40px;height:33px;
+    font-size:31px;padding:0 7px 0 0;
+  }
+  .crystal-brand-copy h1{font-size:15px;letter-spacing:.08em;white-space:nowrap}
+  body:not(.is-archive) .crystal-hero{
+    display:flex;flex-direction:column;align-items:stretch;
+    min-height:0;margin:0 0 17px;padding:22px 12px 14px;
+    border:0;border-radius:18px;box-shadow:none;
+  }
+  body:not(.is-archive) .crystal-hero::before{inset:29% -26% 3% -20%;opacity:.65}
+  .crystal-hero-copy{margin:0;padding:0 8px}
+  .crystal-season{font-size:12px;letter-spacing:.08em;margin:0 0 13px}
+  .crystal-eyebrow{font-size:12px;letter-spacing:.04em;margin:0 0 13px}
+  .crystal-hero-copy h2{
+    font-size:clamp(42px,10.5vw,52px);margin:0 0 3px;line-height:.98;
+  }
+  .crystal-tagline{
+    font-size:clamp(25px,7.7vw,33px);margin:0 0 15px;
+    white-space:nowrap;letter-spacing:-.05em;
+  }
+  .crystal-intro{font:400 15px/1.43 var(--font-crystal-editorial);max-width:320px}
+  .crystal-actions{margin-top:17px;gap:10px}
+  .crystal-button{padding:10px 17px;min-height:43px;border-radius:12px}
+  .crystal-stage{
+    width:100%;height:clamp(210px,65vw,275px);max-height:none;
+    margin:14px 0 0;z-index:2;
+  }
+  .crystal-stage .crystal-still img{object-fit:cover;object-position:center 68%}
+  .crystal-ball-emblem{left:50%;top:42%;width:32px;height:42px}
+  .crystal-plinth-engraving{left:50%;top:78%;gap:1px}
+  .crystal-plinth-engraving span{display:none}
+  .crystal-plinth-engraving strong{font-size:12px}
+  .crystal-chip{display:none!important}
+  .crystal-mobile-stats{display:none}
+  .crystal-mobile-stats>div{
+    display:flex;flex-direction:column;gap:4px;text-align:center;
+    padding:2px 5px;min-width:0;
+  }
+  .crystal-mobile-stats>div+div{border-left:1px solid var(--quiet-panel-border)}
+  .crystal-mobile-stats strong{
+    font:700 17px/1.3 var(--font-crystal-ui);color:var(--gallery-ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .crystal-mobile-stats span{color:var(--gallery-muted);font:600 12px/1.25 var(--font-crystal-ui)}
+  .crystal-feature-nav{
+    position:relative;left:auto;right:auto;bottom:auto;
+    width:100%;margin:-2px 0 0;border-radius:12px;
+  }
+  .crystal-feature-nav a{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:72px;padding:8px 2px;text-align:center}
+  .crystal-feature-nav svg{width:22px;height:22px}
+  .crystal-feature-nav strong{font:650 12px/1.1 var(--font-crystal-ui)}
+  .crystal-feature-nav span{display:none}
+  .crystal-hero-meta{
+    position:relative;bottom:auto;left:auto;right:auto;
+    width:100%;margin:0;padding:11px 0 0;min-height:27px;
+    display:flex;justify-content:center;
+  }
+  .crystal-hero-meta a{width:auto;text-align:center;font-size:12px}
+  .crystal-bottom-nav{
+    left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));
+    padding:4px;background:var(--crystal-panel);border:1px solid var(--crystal-panel-edge);
+    border-radius:18px;box-shadow:var(--crystal-mobile-shadow);
+  }
+  .crystal-bottom-nav button{min-height:44px;border-radius:14px;color:var(--gallery-ink);font-size:13px}
+  .crystal-bottom-nav button[aria-pressed=true]{background:var(--crystal-plum);color:var(--gallery-on-ink)}
+}
+@media(prefers-reduced-motion:reduce){
+  .crystal-button:hover{transform:none}
+  body:not(.is-archive) .crystal-hero::before{transform:none}
+}
+
+/* NEXUS exact-lion overlay alignment · 2026-12-09
+   Source lion + full lockup PNGs are intentionally UNMODIFIED. */
+body:not(.is-archive) .container{max-width:1460px;padding-left:clamp(12px,1.6vw,24px);padding-right:clamp(12px,1.6vw,24px)}
+body:not(.is-archive) .crystal-header{background:var(--cm-ref-ivory-glass-62);border-color:var(--cm-ref-snow-glass-88)}
+.crystal-wordmark .heritage-crest{
+  clip-path:none;background:none;border:0;border-right:1px solid var(--cm-ref-champagne);
+  border-radius:0;box-shadow:none;min-width:53px;width:53px;height:39px;
+  color:var(--cm-ref-obsidian);font:500 38px/.98 var(--font-crystal-editorial);letter-spacing:-.11em;
+  padding:0 13px 0 0;text-indent:0;
+}
+.crystal-brand-copy h1{font-size:16px;letter-spacing:.07em;text-transform:uppercase}
+.crystal-season{display:none}
+.crystal-hero-copy h2{text-transform:uppercase;color:var(--cm-ref-obsidian)}
+.crystal-tagline{color:var(--cm-ref-charcoal)}
+.crystal-intro{display:none}
+.crystal-actions .crystal-button-primary{background:var(--cm-ref-obsidian);border-color:var(--cm-ref-obsidian)}
+.crystal-chip-left{
+  background:var(--cm-ref-deep-glass);border-color:var(--cm-ref-snow-glass-74);
+  box-shadow:0 8px 26px var(--cm-ref-shadow-glass-15),inset 0 1px var(--cm-ref-snow-glass-35);
+  color:var(--cm-ref-snow);text-shadow:0 1px 5px var(--cm-ref-shadow-ink-75);
+  transform:rotate(3deg);
+}
+.crystal-chip-left img{filter:brightness(0) invert(1);width:111px;height:auto}
+.crystal-chip-left small{color:var(--cm-ref-snow)}
+.crystal-chip-right{
+  background:var(--cm-ref-snow-glass-30);border:1px solid var(--cm-ref-snow-glass-70);
+  transform:rotate(-5deg);box-shadow:0 9px 26px var(--cm-ref-shadow-glass-16);
+}
+.crystal-floating-analytics{
+  position:absolute;z-index:5;display:grid;place-items:center;
+  pointer-events:none;border:1px solid var(--cm-ref-snow-glass-72);
+  background:var(--cm-ref-violet-wash);backdrop-filter:blur(16px) saturate(1.3);
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);
+  border-radius:12px;box-shadow:0 8px 24px var(--cm-ref-shadow-amethyst-10),inset 0 1px var(--cm-ref-snow-glass-42);
+  color:var(--cm-ref-snow);text-shadow:0 1px 6px var(--cm-ref-shadow-ink-60)
+}
+.crystal-floating-analytics svg{width:75%;height:75%;fill:none;stroke:currentColor;stroke-width:1.5}
+.crystal-floating-bars{left:34%;top:42%;width:91px;height:82px;transform:rotate(-4deg)}
+.crystal-floating-pitch{right:5.7%;top:39%;width:131px;height:104px;transform:rotate(4deg)}
+.crystal-preview-panels{
+  position:relative;z-index:7;display:grid;grid-template-columns:1fr 1fr;
+  gap:20px;margin:-14px 40px 28px;
+}
+.crystal-preview-panel{
+  display:block;min-height:132px;padding:22px 26px;color:var(--cm-ref-obsidian);text-decoration:none;
+  border:1px solid var(--cm-ref-snow-glass-92);border-radius:17px;
+  background:var(--cm-ref-ivory-glass-83);backdrop-filter:blur(15px);
+  box-shadow:0 8px 25px var(--cm-ref-shadow-panel-055)
+}
+.crystal-preview-panel h3{margin:0 0 6px;font:600 26px/1.2 var(--font-crystal-editorial)}
+.crystal-preview-panel p{margin:0;color:var(--cm-ref-slate);font:400 13px/1.5 var(--font-crystal-ui)}
+.crystal-preview-panel:hover{background:var(--cm-ref-snow)}
+.crystal-preview-panel:focus-visible{outline:3px solid var(--cm-ref-violet);outline-offset:3px}
+@media (min-width:768px){
+ body:not(.is-archive) .crystal-hero{
+   min-height:795px;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
+   padding:118px clamp(28px,4.2vw,60px) 110px;
+   background:radial-gradient(ellipse at 72% 32%,var(--cm-ref-orbital-glow),transparent 54%),
+    linear-gradient(120deg,var(--cm-ref-ivory),var(--cm-ref-violet-mist));
+ }
+ .crystal-hero-copy{margin-top:-20px;max-width:600px}
+ .crystal-eyebrow{font-size:12px;letter-spacing:.13em;margin-bottom:23px}
+ .crystal-hero-copy h2{font-size:clamp(65px,5.7vw,87px);line-height:.96;margin:0 0 18px}
+ .crystal-tagline{max-width:430px;font-size:24px;line-height:1.23;letter-spacing:-.02em;margin:0 0 21px}
+ .crystal-actions{margin-top:29px}
+ .crystal-stage{width:calc(100% + 55px);height:540px;margin:0 -27px 0 -30px}
+ .crystal-stage .crystal-still{border-radius:0;overflow:visible}
+ .crystal-stage .crystal-still img{object-position:center;mask-image:linear-gradient(90deg,transparent 0%,var(--cm-ref-carbon) 15%,var(--cm-ref-carbon) 100%)}
+ .crystal-chip-left{left:-13%;top:18%}
+ .crystal-chip-right{right:1%;top:9%}
+ .crystal-feature-nav{left:6%;right:6%;bottom:66px}
+ .crystal-feature-nav a{min-height:77px}
+}
+@media(max-width:767px){
+ body:not(.is-archive) .container{padding-left:0;padding-right:0}
+ body:not(.is-archive) .crystal-header{
+   min-height:65px;padding:9px 20px; margin:0 0 -6px;
+   background:var(--cm-ref-ivory-glass-80);border-color:var(--cm-ref-champagne-edge)
+ }
+ .crystal-wordmark .heritage-crest{
+   width:39px;min-width:39px;height:29px;padding:0 7px 0 0;
+   font-size:29px;letter-spacing:-.1em
+ }
+ .crystal-brand-copy h1{font-size:12px;letter-spacing:.035em;white-space:nowrap}
+ body:not(.is-archive) .crystal-hero{padding:21px 13px 14px;border-radius:0;margin-bottom:9px}
+ .crystal-hero-copy{padding:28px 10px 0;min-height:290px}
+ .crystal-eyebrow{font-size:12px;letter-spacing:.06em;margin-bottom:17px}
+ .crystal-hero-copy h2{font-size:clamp(43px,12.8vw,54px);line-height:.94;margin-bottom:12px}
+ .crystal-tagline{max-width:320px;font-size:18px;line-height:1.2;white-space:normal;letter-spacing:-.015em;margin:0 0 7px}
+ .crystal-actions{margin-top:35px;gap:11px}
+ .crystal-button{font-size:12px;min-height:43px;padding:10px 13px;border-radius:9px}
+ .crystal-floating-analytics{display:none}
+ .crystal-stage{height:clamp(248px,68vw,280px);margin-top:9px}
+ .crystal-stage .crystal-still img{object-position:center 65%}
+ .crystal-feature-nav{margin-top:-4px;min-height:75px}
+ .crystal-feature-nav a{min-height:74px}
+ .crystal-preview-panels{grid-template-columns:1fr;gap:10px;margin:16px 14px 28px}
+ .crystal-preview-panel{min-height:95px;padding:15px 20px}
+ .crystal-preview-panel h3{font-size:22px}
+ .crystal-hero-meta{display:none}
+}
+@media(prefers-reduced-motion:reduce){.crystal-floating-analytics,.crystal-chip-left,.crystal-chip-right{transform:none}}
+
+/* Verified browser QA correction: preserve lion's exact on-ball registration,
+   prevent HUD/headline collisions, expand 1440px canvas and guard 320px. */
+body:not(.is-archive) .container{
+  width:min(calc(100% - 32px),1440px);max-width:1440px;
+  padding-left:0;padding-right:0;
+}
+@media(min-width:768px){
+ .crystal-hero-copy h2{font-size:clamp(63px,5vw,73px)}
+ .crystal-stage .crystal-still img{
+   object-position:right center;
+   mask-image:linear-gradient(90deg,transparent 0%,var(--cm-ref-carbon) 12%,var(--cm-ref-carbon) 100%)
+ }
+ .crystal-chip-left{left:-4%;top:17%}
+ .crystal-chip-right{right:9%;top:9%}
+ .crystal-stage .crystal-ball-emblem{left:44%;top:35%}
+}
+@media(max-width:767px){
+ .crystal-preview-panels{margin-top:105px}
+}
+@media(max-width:359px){
+ .crystal-hero-copy h2{font-size:39px;line-height:.95}
+ .crystal-actions{display:flex;flex-wrap:nowrap;gap:8px}
+ .crystal-button{padding:9px 8px;font-size:12px;white-space:nowrap}
+ .crystal-hero-copy{min-height:275px}
+ .crystal-stage{height:clamp(225px,68vw,248px)}
+}
+
+@media(max-width:359px){.crystal-brand-copy h1{letter-spacing:-.07em}.crystal-eyebrow{letter-spacing:-.03em}}
+
+
+/* Stable art registration: picture, lion and plinth use the *image* ratio
+   instead of unrelated crop-dependent stage percentages. Floating HUD uses
+   a second identically-sized coordinate frame, so resize preserves geometry. */
+.crystal-stage { isolation:isolate; }
+.crystal-artwork-mask {
+  position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;
+  mask-image:radial-gradient(ellipse 98% 96% at 63% 51%,var(--cm-ref-carbon) 54%,transparent 100%);
+}
+.crystal-artwork-content,.crystal-floating-frame {
+  position:absolute;left:-3%;top:50%;width:106%;aspect-ratio:16 / 9;
+  transform:translateY(-50%);container-type:inline-size;
+}
+.crystal-artwork-content .crystal-still{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  border:0;border-radius:0;overflow:visible;opacity:1!important;filter:none;
+}
+.crystal-stage .crystal-artwork-content .crystal-still img {
+  display:block;width:100%;height:100%;object-fit:fill;object-position:center;
+  mask-image:none;
+}
+.crystal-artwork-content .crystal-ball-emblem {
+  left:62%;top:36%;width:7cqi;height:auto;max-width:60px;
+  aspect-ratio:310 / 403;pointer-events:none;z-index:4;
+}
+.crystal-artwork-content .crystal-plinth-engraving {
+  left:70%;top:76%;width:max-content;z-index:4;
+}
+.crystal-floating-frame {z-index:5;pointer-events:none;overflow:visible;}
+.crystal-floating-frame .crystal-chip-left {
+  left:12%;top:1%;width:clamp(105px,20cqi,155px);min-width:0;max-width:none;
+}
+.crystal-floating-frame .crystal-chip-right {
+  right:6%;top:-4%;bottom:auto;width:clamp(94px,17cqi,136px);min-width:0;max-width:none;
+}
+.crystal-floating-frame .crystal-floating-bars {
+  left:18%;top:40%;width:clamp(55px,12cqi,91px);height:auto;aspect-ratio:91 / 82;
+}
+.crystal-floating-frame .crystal-floating-pitch {
+  right:0;top:32%;width:clamp(75px,16cqi,125px);height:auto;aspect-ratio:131 / 104;
+}
+.crystal-wordmark {gap:10px}
+.crystal-wordmark .heritage-crest {
+  min-width:71px;width:71px;height:39px;padding-right:9px;
+  font-size:34px;letter-spacing:-.12em;white-space:nowrap;
+}
+.crystal-footer-lockup span{letter-spacing:-.09em;font-size:37px}
+@media(max-width:767px) {
+  .crystal-artwork-mask{mask-image:none;border-radius:17px}
+  .crystal-artwork-content {
+    left:0;top:50%;width:100%;aspect-ratio:4 / 5;
+    transform:translateY(-55%);
+  }
+  .crystal-artwork-content .crystal-ball-emblem{
+    left:50%;top:51%;width:8cqi;max-width:none;height:auto;
+  }
+  .crystal-artwork-content .crystal-plinth-engraving {
+    left:50%;top:78%;
+  }
+  .crystal-floating-frame{display:none}
+  .crystal-wordmark{gap:7px}
+  .crystal-wordmark .heritage-crest{
+    min-width:53px;width:53px;height:29px;padding:0 7px 0 0;
+    font-size:26px;letter-spacing:-.115em;
+  }
+  .crystal-brand-copy h1{font-size:12px;letter-spacing:-.01em}
+  .crystal-footer-lockup span{font-size:32px}
+}
+@media(max-width:359px) {
+  body:not(.is-archive) .crystal-header{padding-left:10px;padding-right:10px}
+  .crystal-wordmark .heritage-crest{
+    width:48px;min-width:48px;font-size:23px;padding-right:5px
+  }
+}
+
+/* Superpowers regression follow-up: responsive overlay clearance and soft image edges. */
+@media(min-width:768px) {
+ .crystal-artwork-mask {
+   mask-image:linear-gradient(to right,transparent 0%,var(--cm-ref-carbon) 14%,var(--cm-ref-carbon) 100%);
+ }
+ .crystal-artwork-content .crystal-still {
+   mask-image:linear-gradient(to bottom,transparent 0%,var(--cm-ref-carbon) 13%,var(--cm-ref-carbon) 87%,transparent 100%);
+ }
+}
+@media(min-width:768px) and (max-width:950px) {
+ .crystal-floating-frame .crystal-floating-bars {top:53%}
+ .crystal-header-est {display:none}
+ .crystal-brand-copy h1 {font-size:14px;white-space:nowrap}
+ .crystal-wordmark .heritage-crest {font-size:30px;min-width:63px;width:63px}
+}
+
+/* Correct legacy .masthead .title specificity; the brand is deliberately
+   a compact wordmark at every viewport, including when Archive is selected. */
+.crystal-header .crystal-brand-copy h1.title{
+ font-size:16px;line-height:1.12;letter-spacing:.045em;white-space:nowrap
+}
+@media(max-width:767px){
+ .crystal-header .crystal-brand-copy h1.title{
+   font-size:12px;letter-spacing:-.015em
+ }
+}
+@media(min-width:768px) and (max-width:950px){
+ .crystal-header .crystal-brand-copy h1.title{
+   font-size:14px;letter-spacing:-.025em
+ }
+}
+
+/* Browser annotation: APC trophy and restored AP header. */
+.crystal-artwork-content .crystal-plinth-engraving {
+  gap:2px;white-space:nowrap;
+}
+.crystal-artwork-content .crystal-plinth-engraving span {
+  display:block;font-size:12px;letter-spacing:.2em;
+}
+.crystal-artwork-content .crystal-plinth-engraving strong {
+  display:block;font-size:13px;letter-spacing:.24em;
+}
+@media(max-width:767px) {
+  .crystal-artwork-content .crystal-plinth-engraving {
+    gap:1px;top:78%;
+  }
+  .crystal-artwork-content .crystal-plinth-engraving span,
+  .crystal-artwork-content .crystal-plinth-engraving strong {
+    display:block;font-size:12px;line-height:1.05;
+  }
+}
+
+/* APC 26/27: single-line engraving registered to the golden trophy plinth. */
+.crystal-artwork-content .crystal-plinth-engraving {
+  left:70%;
+  top:calc(76% - clamp(5px,.8vw,12px));
+  display:block;
+  width:max-content;
+  padding:0;
+  transform:translate(-50%,-50%);
+  white-space:nowrap;
+  pointer-events:none;
+}
+.crystal-artwork-content .crystal-plinth-engraving span {
+  display:block;
+  color:var(--brass-text);
+  font:700 clamp(12px,1vw,15px)/1.1 var(--font-crystal-ui);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  text-shadow:0 1px 0 var(--cm-ref-snow-glass-92),0 -1px 1px var(--cm-ref-shadow-ink-60);
+  mix-blend-mode:multiply;
+  opacity:.94;
+}
+@media(max-width:767px) {
+  .crystal-artwork-content .crystal-plinth-engraving {
+    left:50%;
+    top:78%;
+  }
+  .crystal-artwork-content .crystal-plinth-engraving span {
+    font-size:12px;
+    letter-spacing:.07em;
+    line-height:1.1;
+  }
+}
+
+/* Crystal Matchday hero typography. Font licenses accompany the assets. */
+@font-face {
+  font-family: "Crystal Display";
+  src: url("/assets/crystal-matchday/fonts/playfair-display-latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Crystal Display";
+  src: url("/assets/crystal-matchday/fonts/playfair-display-latin-italic-variable.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Crystal UI";
+  src: url("/assets/crystal-matchday/fonts/inter-latin-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}

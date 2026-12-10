@@ -571,6 +571,9 @@ export async function loadLiveStandings() {
     const rows = standingsRows.length ? standingsRows : newEntryRows;
     const liveView = renderLiveStandings(container, rows, false, new Set(), '', standingsStatus(data.meta));
     showLivePanels(rows);
+    if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+      detail: { currentEvent, rows, freshness: data.meta?.freshness }
+    }));
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
     const heading = document.querySelector('#live-widget-section .section-label');
     if (heading) {
@@ -586,6 +589,9 @@ export async function loadLiveStandings() {
       });
       liveView.update(rows, standingsStatus(data.meta, metricsList.some(result => result.unavailable)));
       showLivePanels(rows);
+      if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+        detail: { currentEvent, rows, freshness: data.meta?.freshness }
+      }));
     }
   } catch (error) {
     console.error("Error fetching live FPL data:", error);

@@ -1,4 +1,12 @@
-# Chronicle visual assets and provenance
+# Crystal Matchday asset register — 2026-12-09
+
+Crystal hero artwork and responsive sources live under `public/assets/crystal-matchday/`. Heritage gallery sources live under `public/assets/heritage-gallery/`. Local font files include their OFL licenses.
+
+The static Crystal artwork is the required render path. `public/scripts/crystal-scene.bundle.js` is progressive enhancement. Do not remove the static sources when changing the scene.
+
+The project is independent and not affiliated with the Premier League. Third-party football marks need owner review before production deployment.
+
+## Chronicle visual assets and provenance
 
 ## Design direction
 

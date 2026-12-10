@@ -48,6 +48,14 @@ function updateArchiveHero() {
 
 function setupModeNavigation() {
   const buttons = [...document.querySelectorAll('[data-view]')];
+  const visibleModeButton = mode => buttons.find(button => {
+    if (button.dataset.view !== mode) return false;
+    for (let element = button; element; element = element.parentElement) {
+      const style = window.getComputedStyle(element);
+      if (element.hidden || style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
+  });
   const modeFromLocation = () => new URLSearchParams(window.location.search).get('view') === 'archive'
     ? 'archive'
     : 'matchday';
@@ -66,7 +74,7 @@ function setupModeNavigation() {
         return;
       }
     }
-    buttons.find(button => button.dataset.view === modeFromLocation())?.focus({ preventScroll: true });
+    visibleModeButton(modeFromLocation())?.focus({ preventScroll: true });
   };
 
   const applyLocation = ({ restoreFocus = false } = {}) => {
@@ -78,12 +86,13 @@ function setupModeNavigation() {
     document.getElementById('matchday-view').hidden = archive;
     document.getElementById('archive-view').hidden = !archive;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
-    if (leavingDialog) buttons.find(button => button.dataset.view === mode)?.focus({ preventScroll: true });
+    if (leavingDialog) visibleModeButton(mode)?.focus({ preventScroll: true });
     else if (restoreFocus && document.getElementById('lightbox').hidden) focusLocationTarget();
   };
 
   buttons.forEach(button => button.addEventListener('click', () => {
     const url = new URL(window.location.href);
+    url.hash = '';
     if (button.dataset.view === 'archive') url.searchParams.set('view', 'archive');
     else url.searchParams.delete('view');
     window.history.pushState({ view: button.dataset.view }, '', url);

@@ -1,4 +1,21 @@
-# League Chronicle v4 — implementation acceptance
+# Crystal Matchday integration acceptance — 2026-12-09
+
+- [x] Home, League, Compare, Archive, Insights, and Chronicle destinations exist in the coded interface.
+- [x] Archive-to-Compare deep linking waits for Matchday and asynchronous FPL hydration.
+- [x] Reduced-motion preferences disable smooth scrolling and long transitions.
+- [x] The header stays in normal flow; no sticky overlay covers standings.
+- [x] Static responsive artwork remains available without WebGL.
+- [x] AP monogram and APC 26/27 engraving remain registered at desktop and 390 pixels.
+- [x] Manager comparison labels partial and unavailable data.
+- [x] Crystal fonts are local, licensed, and declared through the token layer.
+- [x] Design-token audit reports zero violations.
+- [x] Unit/API/DOM suite: 101 tests passed.
+- [x] Full local Playwright matrix: 52 passed, 24 intentionally skipped.
+- [ ] Final Linux screenshot and full CI result: verify on the pushed `main` commit.
+- [ ] Immutable Cloudflare preview and deployed smoke: verify after deployment.
+- [ ] Third-party football-mark rights: owner review before production deployment.
+
+## League Chronicle v4 — implementation acceptance
 
 **Source authority:** Supplied League Chronicle design pack v4.
 **Implementation branch:** `design/league-chronicle-v4-20261206`.

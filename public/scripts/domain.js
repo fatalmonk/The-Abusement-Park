@@ -159,7 +159,6 @@ export function buildStats(mode) {
 
   const allTimeTally = {};
   seasons.forEach(s => { allTimeTally[s.winner] = (allTimeTally[s.winner] || 0) + 1; });
-  // Back-to-back champions
   // One & done (won exactly once, drought ≥ 5 seasons)
   const oneAndDone = Object.entries(allTimeTally)
     .filter(([n, w]) => w === 1 && seasonsSinceLastWin(n) >= 5)

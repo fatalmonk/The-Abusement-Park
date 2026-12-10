@@ -1,4 +1,17 @@
-# The League Chronicle — visual system v4
+# Crystal Matchday visual layer — 2026-12-09
+
+Crystal Matchday now sits above the Chronicle data system without replacing its live or historical semantics.
+
+- Playfair Display carries the Crystal hero.
+- Inter carries Crystal navigation and controls.
+- Newsreader and IBM Plex Mono remain available to the Chronicle and data surfaces.
+- Ivory, obsidian, champagne, violet, and aqua are expressed through semantic tokens in `public/styles/app.css`.
+- `crystal.css` contains the broad layout and component layer.
+- `crystal-reference.css` contains the final reference-fidelity adjustments.
+- Static WebP sources are the required artwork path; the bundled Three.js scene is optional enhancement.
+- Normal document scrolling, reduced-motion fallback, and non-sticky navigation are part of the design, not implementation accidents.
+
+## The League Chronicle — visual system v4
 
 **Design authority:** The League Chronicle / Modern Football Heritage.
 

@@ -1,9 +1,17 @@
-# Architecture Audit
+# Current architecture — 2026-12-09
+
+The maintained repository is `saaedimam/the-abusement-park`. Crystal Matchday is the active home surface. It is implemented as static HTML and CSS with two small navigation/context scripts and an optional bundled Three.js scene. The static responsive artwork is the functional fallback.
+
+Live standings still arrive through the Cloudflare Pages Functions. The browser renders standings before requesting optional War Room enrichment. Crystal reads the resulting `crystal:standings` event to update the hero; it does not create a second standings request.
+
+The canonical site is <https://the-abusement-park.pages.dev/>. The design reference is <https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2>.
+
+## Architecture Audit
 
 ## Scope and baseline
 
 Audit date: 2026-10-18
-Repository: `fatalmonk/The-Abusement-Park`
+Repository: `saaedimam/the-abusement-park`
 Branch audited: `main` at `c9b768d`
 Production: <https://the-abusement-park.pages.dev/>
 FPL league: `113546`
