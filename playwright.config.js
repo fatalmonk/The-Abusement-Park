@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const port = 8788;
+const port = Number(process.env.E2E_PORT || 8788);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -27,7 +27,8 @@ export default defineConfig({
   webServer: {
     command: `E2E_PORT=${port} node scripts/e2e-web-server.mjs`,
     url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env.CI,
+    // Reuse is opt-in only; otherwise stale servers can make tests exercise another checkout.
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === 'true' && !process.env.CI,
     timeout: 120_000
   }
 });

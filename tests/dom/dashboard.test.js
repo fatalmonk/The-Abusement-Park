@@ -5,8 +5,8 @@ import { loadHistoricalApp } from '../helpers/load-historical-app.js';
 
 const html = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
 
-function setupDom(fetchImpl = vi.fn()) {
-  const dom = new JSDOM(html, { url: 'https://example.test/' });
+function setupDom(fetchImpl = vi.fn(), url = 'https://example.test/') {
+  const dom = new JSDOM(html, { url });
   globalThis.document = dom.window.document;
   globalThis.window = dom.window;
   return { dom, app: loadHistoricalApp({ document: dom.window.document, fetch: fetchImpl }) };
@@ -14,6 +14,44 @@ function setupDom(fetchImpl = vi.fn()) {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+});
+
+describe('Chronicle mode navigation', () => {
+  it('routes ?view=archive#live-compare without dropping either URL component', () => {
+    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive#live-compare');
+    app.setupModeNavigation();
+
+    expect(document.querySelector('#matchday-view').hidden).toBe(true);
+    expect(document.querySelector('#archive-view').hidden).toBe(false);
+    expect(new URL(window.location.href).search).toBe('?view=archive');
+    expect(new URL(window.location.href).hash).toBe('#live-compare');
+    expect(document.querySelector('[data-view="archive"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps query and hash synchronized across tab clicks, popstate and hashchange', () => {
+    const { app } = setupDom();
+    app.setupModeNavigation();
+    const archive = document.querySelector('[data-view="archive"]');
+    archive.click();
+
+    expect(new URL(window.location.href).searchParams.get('view')).toBe('archive');
+    expect(document.activeElement).toBe(archive);
+    window.history.pushState({ view: 'matchday' }, '', '/#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#matchday-view').hidden).toBe(false);
+    expect(document.querySelector('#archive-view').hidden).toBe(true);
+    expect(new URL(window.location.href).hash).toBe('#live-compare');
+    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
+
+    window.history.pushState({ view: 'archive' }, '', '/?view=archive#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#archive-view').hidden).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector('[data-view="archive"]'));
+    window.history.pushState({}, '', '/?view=archive#archive-title');
+    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+    expect(document.querySelector('#archive-title').hasAttribute('tabindex')).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('#archive-title'));
+  });
 });
 
 describe('historical dashboard DOM behavior', () => {
@@ -26,7 +64,14 @@ describe('historical dashboard DOM behavior', () => {
     expect(document.querySelectorAll('#standings .row')).toHaveLength(9);
     expect(document.querySelectorAll('#stats-bar .stat')).toHaveLength(6);
     expect(document.querySelectorAll('#history .history-card')).toHaveLength(18);
+    expect(document.querySelectorAll('#history img')).toHaveLength(8);
+    expect(document.querySelectorAll('#history .history-plate-missing')).toHaveLength(10);
+    expect(document.querySelector('#history img').getAttribute('src')).toBe('/images/2026.png');
+    expect(document.querySelector('#podium .podium-card').classList.contains('place-1')).toBe(true);
     expect(document.querySelector('#stats-bar').textContent).toContain('18');
+    expect(document.querySelector('#archive-title').textContent).toBe('18 Seasons. A Permanent Record.');
+    expect(document.querySelector('#archive-range').textContent).toBe('Archive coverage · 2008/09 — 2025/26');
+    expect(document.querySelectorAll('#podium .podium-years').length).toBe(3);
     const mostTitles = document.querySelector('.stat-most-titles');
     expect(mostTitles.querySelector('.stat-val').textContent).toBe('5');
     expect(mostTitles.textContent).toContain('Mac Alvi');
@@ -73,10 +118,10 @@ describe('historical dashboard DOM behavior', () => {
 
   it('uses the image error handler when an unlisted screenshot fails to load', () => {
     const { app } = setupDom();
-    app.seasons[1].img = 'images/not-in-the-archive.png';
+    app.seasons[1].img = '/images/not-in-the-archive.png';
     app.openLightboxAt(1);
     const image = document.querySelector('#lightbox-img');
-    expect(image.getAttribute('src')).toBe('images/not-in-the-archive.png');
+    expect(image.getAttribute('src')).toBe('/images/not-in-the-archive.png');
     image.onerror();
     expect(image.hidden).toBe(true);
     expect(document.querySelector('#lightbox-error').hidden).toBe(false);
@@ -112,6 +157,51 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('[data-live-toggle]').getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('pins the configured owner outside the top five without changing rank order or duplicating rows', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = Array.from({ length: 7 }, (_, index) => ({
+      rank: index + 1, lastRank: index + 1, teamName: `Club ${index + 1}`,
+      playerName: `Manager ${index + 1}`, entry: index === 6 ? app.OWNER_ENTRY : 300 + index,
+      month: 10, gameweek: 5, season: 100
+    }));
+
+    app.renderLiveStandings(container, rows);
+    expect(container.querySelectorAll('.live-row')).toHaveLength(6);
+    expect([...container.querySelectorAll('.live-rank')].map(node => Number(node.textContent.match(/\d+/)?.[0])))
+      .toEqual([1, 2, 3, 4, 5, 7]);
+    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
+    expect(container.querySelector('.live-entry-owner').textContent).toContain('Your team');
+    expect(container.querySelector('[data-live-toggle]').textContent).toContain('Show all (7)');
+
+    container.querySelector('[data-live-toggle]').click();
+    expect(container.querySelectorAll('.live-row')).toHaveLength(7);
+    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
+    expect(container.querySelector('[data-live-toggle]').textContent).toContain('Show top 5');
+
+    container.querySelector('[data-live-toggle]').click();
+    expect(container.querySelectorAll('.live-row')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
+  });
+
+  it('searches the complete loaded manager set, including rows outside the top five', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = Array.from({ length: 7 }, (_, index) => ({
+      rank: index + 1, lastRank: index + 1, teamName: `Club ${index + 1}`,
+      playerName: `Manager ${index + 1}`, entry: 200 + index,
+      month: 10, gameweek: 5, season: 100
+    }));
+    app.renderLiveStandings(container, rows);
+    expect(container.querySelectorAll('.live-row')).toHaveLength(5);
+    const search = container.querySelector('#live-manager-search');
+    search.value = 'Manager 7';
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+    expect(container.querySelectorAll('.live-row')).toHaveLength(1);
+    expect(container.querySelector('.live-row').textContent).toContain('Manager 7');
+    expect(container.querySelector('.live-status').textContent).toContain('1 matching manager');
+  });
+
   it('expands a manager row into a formation with player scores', () => {
     const { app } = setupDom();
     const container = document.createElement('div');
@@ -140,6 +230,17 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('.live-squad-bench').textContent).toContain('Benched');
   });
 
+  it('uses singular grammar for a one-season career mark', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    app.renderLiveStandings(container, [{
+      entry: 100, playerName: 'One Season', teamName: 'New Club',
+      rank: 1, lastRank: 1, seasons: 1, month: 1, gameweek: 1, season: 1, squad: []
+    }]);
+    expect(container.textContent).toContain('1 season');
+    expect(container.textContent).not.toContain('1 seasons');
+  });
+
   it('labels projected outgoing and incoming players', () => {
     const { app } = setupDom();
     const container = document.createElement('div');
@@ -164,6 +265,31 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('[aria-label="Projected substitute in"] svg')).not.toBeNull();
   });
 
+  it('renders valid standings before optional War Room enrichment resolves', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Early FC', player_name: 'Early Manager', rank: 1, last_rank: 1, total: 50 }] },
+            new_entries: { results: [] },
+            meta: { currentEvent: 3, freshness: 'fresh', fetchedAt: '2025-08-20T12:00:00.000Z' }
+          })
+        });
+      }
+      return new Promise(() => {});
+    });
+    const { app } = setupDom(fetchImpl);
+    const pending = app.loadLiveStandings();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(document.querySelectorAll('#live-widget-content .live-row')).toHaveLength(1);
+    expect(document.querySelector('#live-widget-content').textContent).toContain('Early Manager');
+    expect(fetchImpl).toHaveBeenCalledWith('./api/war-room/manager/101?event=3', expect.anything());
+    void pending;
+  });
+
   it('labels stale standings instead of presenting them as live', async () => {
     const { app } = setupDom(vi.fn().mockResolvedValue({
       ok: true,
@@ -180,7 +306,7 @@ describe('live standings DOM behavior', () => {
     }));
     await app.loadLiveStandings();
     expect(document.querySelector('#live-widget-section .section-label').textContent)
-      .toBe('Last known standings (not live)');
+      .toBe('LAST KNOWN STANDINGS');
     expect(document.querySelector('#live-widget-content').textContent)
       .toContain('These are not live results.');
   });
@@ -428,6 +554,29 @@ describe('live standings DOM behavior', () => {
     expect(benchPick.starting).toBe(1);
     expect(benchPick.benched).toBe(1);
   });
+  it('renders active_chip Bench Boost slots 12–15 as active expanded-squad players', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    container.innerHTML = app.renderLiveRow({
+      entry: 777, playerName: 'Booster', teamName: 'Boost FC', rank: 1, lastRank: 1,
+      month: 1, gameweek: 20, season: 100, active_chip: 'bboost',
+      squad: [
+        { id: 1, name: 'Starting Keeper', slot: 1, position: 1, multiplier: 1, points: 5 },
+        { id: 12, name: 'Bench Boost Keeper', slot: 12, position: 1, multiplier: 1, points: 4 },
+        { id: 13, name: 'Bench Boost Defender', slot: 13, position: 2, multiplier: 1, points: 3 },
+        { id: 14, name: 'Bench Boost Midfielder', slot: 14, position: 3, multiplier: 1, points: 2 },
+        { id: 15, name: 'Bench Boost Forward', slot: 15, position: 4, multiplier: 1, points: 1 }
+      ]
+    }, true);
+    const pitch = container.querySelector('.live-squad-pitch');
+    expect(pitch.textContent).toContain('Bench Boost Keeper');
+    expect(pitch.textContent).toContain('Bench Boost Defender');
+    expect(pitch.textContent).toContain('Bench Boost Midfielder');
+    expect(pitch.textContent).toContain('Bench Boost Forward');
+    expect(container.querySelector('.live-squad-bench')).toBeNull();
+    expect(container.querySelectorAll('.live-player-benched')).toHaveLength(0);
+  });
+
   it('lists Bench Boost players as playing and keeps a projected-out player on the bench', () => {
     const { app } = setupDom();
     const container = document.createElement('div');
@@ -453,5 +602,138 @@ describe('live standings DOM behavior', () => {
     await app.loadLiveStandings();
     expect(document.querySelector('#live-widget-content').textContent)
       .toContain('Live standings are temporarily unavailable');
+  });
+});
+
+describe('Chronicle review regressions', () => {
+  const basicRow = (entry, playerName) => ({
+    entry, playerName, teamName: playerName + ' FC', rank: entry === 101 ? 1 : 2,
+    lastRank: entry === 101 ? 1 : 2, season: 100,
+  });
+
+  it('dismisses an open Archive lightbox on mode change and focuses the new mode', () => {
+    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive');
+    app.setupModeNavigation();
+    app.buildHistory();
+    const card = document.querySelector('.history-card');
+    card.focus();
+    app.openLightboxAt(0);
+    expect(document.querySelector('#lightbox').hidden).toBe(false);
+    window.history.pushState({}, '', '/#live-compare');
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    expect(document.querySelector('#lightbox').hidden).toBe(true);
+    expect(document.querySelector('#archive-view').hidden).toBe(true);
+    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
+  });
+
+  it('preserves the actual backward search selection on input and enrichment', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = [basicRow(101, 'Alpha')];
+    const list = app.renderLiveStandings(container, rows);
+    const input = container.querySelector('input');
+    input.focus();
+    input.value = 'Alph';
+    input.setSelectionRange(1, 3, 'backward');
+    input.dispatchEvent(new window.Event('input'));
+    const check = () => {
+      const fresh = container.querySelector('input');
+      expect(document.activeElement).toBe(fresh);
+      expect([fresh.selectionStart, fresh.selectionEnd, fresh.selectionDirection]).toEqual([1, 3, 'backward']);
+    };
+    check();
+    list.update(rows);
+    check();
+    const outside = document.querySelector('[data-view="matchday"]');
+    outside.focus();
+    list.update(rows);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('restores a focused row action after the standings are enriched', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    const rows = [{ ...basicRow(101, 'Alpha'), squad: [{ id: 1, name: 'Keeper', slot: 1, position: 1 }] }];
+    const list = app.renderLiveStandings(container, rows);
+    container.querySelector('[data-squad-toggle="101"]').focus();
+    list.update(rows);
+    expect(document.activeElement).toBe(container.querySelector('[data-squad-toggle="101"]'));
+  });
+
+  it('keeps an unpositioned Bench Boost scorer visible', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    app.renderLiveStandings(container, [{
+      ...basicRow(101, 'Alpha'), chip: 'bboost',
+      squad: [
+        { id: 1, name: 'Known Defender', slot: 13, position: 2, points: 5 },
+        { id: 2, name: 'Position Unknown', slot: 14, position: null, points: 4 },
+      ],
+    }]);
+    container.querySelector('[data-squad-toggle="101"]').click();
+    expect(container.querySelector('.live-squad-pitch').textContent).toContain('Known Defender');
+    expect(container.querySelector('.live-squad').textContent).toContain('Position Unknown');
+    expect([...container.querySelectorAll('.live-player-name')].filter(p => p.textContent === 'Position Unknown')).toHaveLength(1);
+  });
+
+  function deferredManagerLoad({ freshness = 'fresh' } = {}) {
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    const entries = [101, 202];
+    const fetchImpl = vi.fn(async url => {
+      if (url.endsWith('/api/standings')) return { ok: true, async json() {
+        return {
+          standings: { results: entries.map((entry, i) => ({
+            entry, entry_name: ['Alpha FC', 'Beta FC'][i], player_name: ['Alpha', 'Beta'][i],
+            rank: i + 1, last_rank: i + 1, total: 100,
+          })) },
+          new_entries: { results: [] },
+          meta: { currentEvent: 2, freshness, fetchedAt: '2025-08-20T12:00:00.000Z' },
+        };
+      } };
+      await wait;
+      const degraded = url.includes('/202?');
+      return { ok: true, async json() {
+        return { metrics: { picksKnown: true, squad: [] }, meta: { freshness: degraded ? 'degraded' : 'fresh' } };
+      } };
+    });
+    const { app } = setupDom(fetchImpl);
+    return { pending: app.loadLiveStandings(), release };
+  }
+
+  it('keeps manager freshness independent of fresh standings', async () => {
+    const { pending, release } = deferredManagerLoad();
+    release();
+    await pending;
+    const compare = document.querySelector('#live-compare-result').textContent;
+    expect(compare).toContain('Alpha — loaded (fresh)');
+    expect(compare).toContain('Beta — loaded (degraded)');
+    expect(document.querySelector('#live-widget-content').textContent).toContain('Some live details are unavailable.');
+  });
+
+  it('preserves both comparison entries when enrichment redraws the panel', async () => {
+    const { pending, release } = deferredManagerLoad();
+    await vi.waitFor(() => expect(document.querySelector('#compare-b')).not.toBeNull());
+    document.querySelector('#compare-a').value = '202';
+    document.querySelector('#compare-b').value = '101';
+    document.querySelector('#compare-b').focus();
+    document.querySelector('#compare-b').dispatchEvent(new window.Event('change'));
+    release();
+    await pending;
+    expect([document.querySelector('#compare-a').value, document.querySelector('#compare-b').value]).toEqual(['202', '101']);
+    expect(document.activeElement).toBe(document.querySelector('#compare-b'));
+  });
+
+  it('keeps the degraded freshness warning after searching', async () => {
+    const { pending, release } = deferredManagerLoad({ freshness: 'degraded' });
+    release();
+    await pending;
+    const container = document.querySelector('#live-widget-content');
+    expect(container.textContent).toContain('Some live details are unavailable.');
+    const search = container.querySelector('input');
+    search.focus();
+    search.value = 'Alph';
+    search.dispatchEvent(new window.Event('input'));
+    expect(container.textContent).toContain('Some live details are unavailable.');
   });
 });

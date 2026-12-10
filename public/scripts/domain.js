@@ -172,17 +172,17 @@ export function buildStats(mode) {
   const awardsShame = [];
   // Chief Bottler
   if (bottleWinner) {
-    awardsShame.push({ emoji: '🍾', title: 'Chief Bottler', winner: bottleWinner[0], detail: `${bottleWinner[1]}× runner-up, couldn\'t finish the job` });
+    awardsShame.push({ title: 'Chief Bottler', winner: bottleWinner[0], detail: `${bottleWinner[1]}× runner-up, couldn\'t finish the job` });
   }
 
   // Jawadur — special shame card
   if (managers.find(m => m.name === 'Jawadur Rahman')) {
-    awardsShame.push({ emoji: '🕸️', title: '18 Years, 0 Crowns', winner: 'Jawadur Rahman', detail: 'Founding member. Witnessed every title. Won none.' });
+    awardsShame.push({ title: '18 Years, 0 Crowns', winner: 'Jawadur Rahman', detail: 'Founding member. Witnessed every title. Won none.' });
   }
 
   // Wooden Spoon Club
   if (neverWon.length) {
-    awardsShame.push({ emoji: '🥄', title: 'Wooden Spoon Club', winner: neverWon.map(m => m.name.split(' ')[0]).slice(0, 3).join(', '), detail: `${neverWon.length} manager${neverWon.length !== 1 ? 's' : ''} still titleless` });
+    awardsShame.push({ title: 'Wooden Spoon Club', winner: neverWon.map(m => m.name.split(' ')[0]).slice(0, 3).join(', '), detail: `${neverWon.length} manager${neverWon.length !== 1 ? 's' : ''} still titleless` });
   }
 
   // One & Done
