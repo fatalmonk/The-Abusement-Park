@@ -2,14 +2,14 @@
 
 ## Verdict
 
-The Crystal Matchday experience is ready to integrate. The current build keeps the existing FPL data path and archive while adding the quiet-luxury home surface, responsive artwork, AP/AFC annotation fixes, navigation, and a tested path into the live league tools.
+The Crystal Matchday experience is ready to integrate. The current build keeps the existing FPL data path and archive while adding the quiet-luxury home surface, responsive artwork, AP/APC annotation fixes, navigation, and a tested path into the live league tools.
 
 ## Visual review
 
 - The home surface establishes the intended hierarchy: AP identity, editorial headline, season context, hero artwork, then league shortcuts.
 - The desktop navigation exposes Home, League, Compare, and Archive without making the header sticky. This keeps the hero clean and avoids a persistent bar covering dense standings.
 - Mobile uses a compact Matchday/Archive bar and retains direct shortcuts to league and comparison content.
-- The AP monogram and AFC 2026/27 plinth engraving stay registered across the tested desktop and 390px layouts.
+- The AP monogram and APC 26/27 plinth engraving stay registered across the tested desktop and 390px layouts.
 - Local font files are licensed in the asset folder. The Crystal display and UI families are now declared as design tokens rather than component-scoped variables.
 - The project identifies itself as an independent fan project. Rights for third-party football marks still need owner review before a production deployment.
 

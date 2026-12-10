@@ -473,7 +473,7 @@ body:not(.is-archive) .container{
  }
 }
 
-/* Browser annotation: AFC trophy and restored AP header. */
+/* Browser annotation: APC trophy and restored AP header. */
 .crystal-artwork-content .crystal-plinth-engraving {
   gap:2px;white-space:nowrap;
 }
@@ -493,7 +493,7 @@ body:not(.is-archive) .container{
   }
 }
 
-/* AFC 2026/27: single-line engraving registered to the golden trophy plinth. */
+/* APC 26/27: single-line engraving registered to the golden trophy plinth. */
 .crystal-artwork-content .crystal-plinth-engraving {
   left:70%;
   top:calc(76% - clamp(5px,.8vw,12px));

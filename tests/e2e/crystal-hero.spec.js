@@ -36,7 +36,7 @@ test('Crystal Matchday has responsive local artwork, navigation and footer', asy
   const emblem = hero.locator('.crystal-ball-emblem');
   await emblem.evaluate(async element => element.decode());
   expect(await emblem.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
-  await expect(hero.locator('.crystal-plinth-engraving')).toHaveText('AFC 2026/27');
+  await expect(hero.locator('.crystal-plinth-engraving')).toHaveText('APC 26/27');
   await expect(hero.getByRole('navigation', { name: 'Explore the league' }).getByRole('link')).toHaveCount(4);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -50,7 +50,7 @@ Escape untrusted text, validate links and IDs, preserve keyboard and focus behav
 - Archive-to-Matchday deep links must wait for the destination view and asynchronous live content before scrolling.
 - Manager comparison must label unavailable or partial squad coverage.
 - WebGL is progressive enhancement. Navigation, text, artwork, and live data must work without it.
-- Keep the AP monogram and AFC 2026/27 engraving registered at supported widths.
+- Keep the AP monogram and APC 26/27 engraving registered at supported widths.
 - Do not state or imply official Premier League affiliation. Verify asset rights before production deployment.
 
 ## Development and verification

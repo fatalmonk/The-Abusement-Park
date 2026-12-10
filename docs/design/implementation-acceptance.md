@@ -5,7 +5,7 @@
 - [x] Reduced-motion preferences disable smooth scrolling and long transitions.
 - [x] The header stays in normal flow; no sticky overlay covers standings.
 - [x] Static responsive artwork remains available without WebGL.
-- [x] AP monogram and AFC 2026/27 engraving remain registered at desktop and 390 pixels.
+- [x] AP monogram and APC 26/27 engraving remain registered at desktop and 390 pixels.
 - [x] Manager comparison labels partial and unavailable data.
 - [x] Crystal fonts are local, licensed, and declared through the token layer.
 - [x] Design-token audit reports zero violations.

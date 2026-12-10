@@ -7,7 +7,7 @@ Completed in the Crystal Matchday integration:
 - reduced-motion scroll behavior and view-changing deep links;
 - live hero context from the existing standings request;
 - static fallback for the optional WebGL scene;
-- AP monogram and AFC 2026/27 annotation corrections;
+- AP monogram and APC 26/27 annotation corrections;
 - focused navigation, responsive, accessibility, and comparison tests;
 - CodeQL workflow and current CI fixes from the Chronicle branch.
 

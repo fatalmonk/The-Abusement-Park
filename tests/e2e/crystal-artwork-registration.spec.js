@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Root-cause regression: image cropping and independently positioned overlays
 // previously drifted apart when the viewport changed.
-test('AP heritage mark and AFC trophy engraving stay registered on resize', async ({ page }) => {
+test('AP heritage mark and APC trophy engraving stay registered on resize', async ({ page }) => {
   const sizes = [320, 390, 768, 1024, 1280, 1440, 1920, 390, 1440];
   const registrations = { mobile: [], desktop: [] };
   for (const width of sizes) {
@@ -22,7 +22,7 @@ test('AP heritage mark and AFC trophy engraving stay registered on resize', asyn
     await expect.poll(() => image.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
     await expect(emblem).toBeVisible();
     await expect(engraving).toBeVisible();
-    await expect(engraving).toHaveText('AFC 2026/27');
+    await expect(engraving).toHaveText('APC 26/27');
     await expect(engraving.locator('span')).toHaveCount(1);
     await expect(engraving.locator('strong')).toHaveCount(0);
     await expect(engraving.locator('span')).toBeVisible();

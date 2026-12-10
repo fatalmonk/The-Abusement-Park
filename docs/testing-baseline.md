@@ -1,6 +1,6 @@
 # Current verification baseline — 2026-12-09
 
-Crystal Matchday adds focused Playwright coverage for desktop and 390-pixel layouts. The suite checks AP/AFC artwork registration, Home and Archive view changes, Archive-to-Compare deep linking after asynchronous hydration, mobile shortcuts, reduced-motion fallback, progressive WebGL, league picks, and manager comparison.
+Crystal Matchday adds focused Playwright coverage for desktop and 390-pixel layouts. The suite checks AP/APC artwork registration, Home and Archive view changes, Archive-to-Compare deep linking after asynchronous hydration, mobile shortcuts, reduced-motion fallback, progressive WebGL, league picks, and manager comparison.
 
 The integration run completed static validation, repository lint, the design-token audit, and 101 unit/API/DOM tests. The full local browser matrix completed with 52 passes and 24 intentional skips across 320px, 390px, tablet, and desktop. GitHub Actions remains the authority for fresh Linux screenshots and the final `main` result.
 
