@@ -2,10 +2,10 @@
 
 ## Scope and baseline
 
-Audit date: 2026-10-18  
-Repository: `fatalmonk/The-Abusement-Park`  
-Branch audited: `main` at `c9b768d`  
-Production: <https://the-abusement-park.pages.dev/>  
+Audit date: 2026-10-18
+Repository: `fatalmonk/The-Abusement-Park`
+Branch audited: `main` at `c9b768d`
+Production: <https://the-abusement-park.pages.dev/>
 FPL league: `113546`
 
 This is a Phase 0, read-only assessment of the tracked repository and the live Cloudflare Pages deployment. No application behavior was changed.

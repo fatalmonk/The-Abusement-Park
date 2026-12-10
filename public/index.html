@@ -3,38 +3,94 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Abusement Park | Winning is everything.</title>
-  <meta name="description" content="Hall of Fame for The Abusement Park FPL mini-league — 18 seasons of winners, stats, and season archives since 2008/09.">
-  <meta property="og:title" content="The Abusement Park | Winning is everything.">
-  <meta property="og:description" content="18 seasons of suffering &amp; glory. All-time champions, filters, and season-by-season archive.">
+  <title>The Abusement Park — The League Chronicle</title>
+  <meta name="description" content="The Abusement Park — The League Chronicle. Live matchday standings and the permanent record of the FPL mini-league.">
+  <meta property="og:title" content="The Abusement Park — The League Chronicle">
+  <meta property="og:description" content="Live matchday standings and the permanent record of the league.">
   <meta property="og:type" content="website">
+  <link rel="canonical" href="https://the-abusement-park.pages.dev/">
   <meta property="og:url" content="https://the-abusement-park.pages.dev/">
   <meta property="og:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <meta property="og:image:alt" content="The Abusement Park">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The Abusement Park | Winning is everything.">
-  <meta name="twitter:description" content="18 seasons of suffering &amp; glory. All-time champions, filters, and season-by-season archive.">
+  <meta name="twitter:title" content="The Abusement Park — The League Chronicle">
+  <meta name="twitter:description" content="Live matchday standings and the permanent record of the league.">
   <meta name="twitter:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
-  <link rel="icon" href="images/fpllogo.png" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <script src="vendor/html2canvas.min.js" defer></script>
-  <link rel="stylesheet" href="styles/app.css">
+  <link rel="icon" href="/images/fpllogo.png" type="image/png">
+  <script src="/vendor/html2canvas.min.js" defer></script>
+  <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles/app.css">
   <script type="application/ld+json" id="json-ld"></script>
 </head>
 <body>
   <div class="container">
-    <header class="header">
-      <h1 class="title">The Abusement Park</h1>
-      <p class="subtitle">18 seasons of abuse, banter &amp; glory</p>
+    <header class="masthead">
+      <div class="masthead-brand">
+        <h1 class="title">The Abusement Park</h1>
+        <p class="subtitle">The League Chronicle · Modern Football Heritage</p>
+      </div>
+      <p class="masthead-publication">A private football annual</p>
     </header>
+    <nav class="mode-nav" aria-label="Primary view">
+      <button type="button" class="mode-tab" data-view="matchday" aria-pressed="true">Matchday</button>
+      <button type="button" class="mode-tab" data-view="archive" aria-pressed="false">Archive</button>
+    </nav>
+    <section class="publication-hero" aria-labelledby="publication-title">
+      <div class="publication-heading">
+        <p class="publication-kicker">THE ABUSEMENT PARK PRESENTS / EST. 2008–09</p>
+        <h2 id="publication-title">The League Chronicle</h2>
+        <p class="publication-deck">A private football institution. Since 2008/09.</p>
+      </div>
+      <div class="publication-spread" aria-label="Football heritage and league history">
+        <figure class="spread-cover">
+          <figcaption class="cover-leaf">
+            <span class="leaf-imprint">THE ANNUAL</span>
+            <span class="cover-mark" aria-hidden="true">C</span>
+            <span class="leaf-edition">VOL. 01</span>
+          </figcaption>
+          <div class="portrait-leaf">
+            <img src="/images/chronicle-player-field.webp" alt="A footballer in a striped shirt photographed on the pitch" width="2200" height="3449" fetchpriority="high" decoding="async">
+          </div>
+        </figure>
+        <div class="spread-side">
+          <figure class="spread-action">
+            <img src="/images/chronicle-match-action.webp" alt="Close-up of a footballer controlling the ball during play" width="2200" height="2199" decoding="async">
+            <figcaption class="action-leaf">
+              <span class="leaf-imprint">MATCHDAY FILES</span>
+              <strong>THE<br>GAME.</strong>
+              <span class="action-deck">On the pitch, in print.</span>
+            </figcaption>
+          </figure>
+          <figure class="spread-record">
+            <div class="record-open-book">
+              <div class="record-leaf" aria-hidden="true">
+                <span class="leaf-imprint">THE RECORD</span>
+                <b>15/16</b>
+              </div>
+              <img src="/images/2016.png" alt="Original standings from the 2015/16 league season" width="962" height="694" decoding="async">
+            </div>
+            <figcaption class="sr-only">From the archive: the 2015/16 season.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="publication-note"><span>01 — THE LEAGUE ANNUAL</span><span>NEWSPAPER / YEARBOOK / LIVE TERMINAL</span></div>
+    </section>
 
-    <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
-
+    <main id="matchday-view" class="mode-view">
+      <header class="matchday-lead">
+        <div class="matchday-lead-copy">
+          <p class="matchday-kicker">The League Chronicle / Live edition</p>
+          <h2 id="matchday-title">Matchday</h2>
+          <p class="matchday-deck">The gameweek as it stands. Every point, every place.</p>
+        </div>
+      </header>
     <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
       <div class="section-header">
-        <h2 class="section-label">🔴 The Abusement Park 26/27 IS LIVE</h2>
+        <h3 class="section-label">League standings</h3>
         <div class="section-line"></div>
         <p class="live-deadline" id="live-deadline" hidden></p>
         <nav class="live-jump" id="live-jump" aria-label="Live league tools" hidden>
@@ -48,6 +104,16 @@
       <div id="live-ownership" hidden></div>
       <div id="live-compare" hidden></div>
     </section>
+    </main>
+
+    <main id="archive-view" class="mode-view" hidden>
+      <section class="archive-hero" aria-labelledby="archive-title">
+        <img class="archive-hero-image" src="/images/chronicle-vintage-ball.webp" alt="" aria-hidden="true" width="600" height="800" decoding="async">
+        <p class="archive-kicker">The permanent record</p>
+        <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
+        <p class="archive-range" id="archive-range"></p>
+      </section>
+      <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
 
     <div class="filter-sticky-wrap" id="filter-sticky">
       <div class="filter-bar" role="tablist" aria-label="Filter standings">
@@ -68,14 +134,14 @@
 
       <div class="share-actions">
         <button type="button" class="action-btn" id="btn-share-podium">
-          📸 Share Podium to WhatsApp
+          Share Podium to WhatsApp
         </button>
       </div>
     </section>
 
-    <section class="history-section">
+    <section class="history-section" aria-labelledby="cabinet-title">
       <div class="section-header">
-        <h2 class="section-label">The Cabinet</h2>
+        <h2 class="section-label" id="cabinet-title">Roll of Honour</h2>
         <div class="section-line"></div>
       </div>
       <div class="history-grid" id="history"></div>
@@ -103,10 +169,12 @@
       <div id="standings"></div>
     </div>
 
+    </main>
+
     <footer class="site-footer">
       <p class="footer-slogan">Winning is everything</p>
       <a id="fpl-link" class="fpl-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        <img src="images/fpllogo.png" alt="" width="20" height="20">
+        <img src="/images/fpllogo.png" alt="" width="20" height="20">
         View league on FPL
       </a>
     </footer>
@@ -118,12 +186,12 @@
     <button type="button" class="modal-nav modal-next" id="lightbox-next" aria-label="Next season">&rsaquo;</button>
     <div class="modal-content">
       <p id="lightbox-title" class="sr-only">Season screenshot</p>
-      <img id="lightbox-img" src="" alt="">
+      <img id="lightbox-img" alt="">
       <p id="lightbox-caption" class="modal-caption"></p>
       <p id="lightbox-error" class="modal-error" hidden>Screenshot not available for this season yet.</p>
     </div>
   </div>
 
-  <script type="module" src="scripts/app.js"></script>
+  <script type="module" src="/scripts/app.js"></script>
 </body>
 </html>

@@ -47,7 +47,6 @@ describe('approved historical dataset regression', () => {
     const stats = app.buildStats('all');
     expect(stats.bottleLeader).toEqual({ name: 'Irfan Ahmed', count: 3 });
     expect(stats.awardsShame.find((award) => award.title === 'Chief Bottler')).toEqual({
-      emoji: '🍾',
       title: 'Chief Bottler',
       winner: 'Irfan Ahmed',
       detail: "3× runner-up, couldn't finish the job"
