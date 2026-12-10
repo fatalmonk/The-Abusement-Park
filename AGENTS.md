@@ -34,7 +34,7 @@ npm run check
 npm run test:e2e
 ```
 
-- `npm run build` is static validation, not compilation. `npm run check` runs lint, syntax/static checks and Vitest coverage. For frontend changes also run `./node_modules/.bin/eslint public/scripts` because the current lint script omits that directory. For API/shared-helper changes add targeted contract and negative tests; configured coverage thresholds apply only to standings (85% lines/functions/statements, 70% branches), not the entire API.
+- `npm run build` is static validation, not compilation. `npm run check` runs lint, syntax/static checks and Vitest coverage. The standard lint command now includes frontend scripts; run the full check for frontend changes. For API/shared-helper changes add targeted contract and negative tests; configured coverage thresholds apply only to standings (85% lines/functions/statements, 70% branches), not the entire API.
 - Browser regression uses local Wrangler and deterministic FPL stubs; cover Chromium 320, 390, 768 and 1440 px, keyboard/focus, no overflow, error/loading/empty states, reduced motion and axe. Do not accept serious/critical axe violations; automated results alone do not establish WCAG compliance. Keep Linux and Darwin visual baselines distinct; update snapshots only for reviewed intentional changes, never to hide a regression.
 - Design changes should be supported by rendered screenshots and relevant responsive, accessibility, usability and performance evidence in the pull request. Update design documentation and tokens alongside intentional changes where appropriate.
 - For documentation-only edits, inspect Markdown, links and diff; do not install a full test environment solely to validate prose. Report actual tests, skipped checks and limitations.

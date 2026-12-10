@@ -189,7 +189,7 @@ function renderSquad(team) {
 export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
   const query = displayTeamName(searchTerm).trim().toLocaleLowerCase();
   const matches = query
-    ? rows.filter(team => `${team.playerName} ${team.teamName}`.toLocaleLowerCase().includes(query))
+    ? rows.filter(team => displayTeamName(`${team.playerName} ${team.teamName}`).toLocaleLowerCase().includes(query))
     : rows;
   const visibleRows = expanded || query ? matches : matches.slice(0, 5);
   if (!expanded && !query) {

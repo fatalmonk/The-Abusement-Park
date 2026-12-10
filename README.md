@@ -28,6 +28,7 @@ Create a branch, make a focused change and run the checks relevant to it. Push y
 
 - [Agent and repository guidance](AGENTS.md)
 - [Design conventions](DESIGN.md)
+- [Chronicle v4 design authority and implementation notes](docs/design/README.md)
 - [Contributor credits](CONTRIBUTORS.md)
 
 ### Update league data
@@ -51,10 +52,10 @@ Run the full non-browser check with:
 npm run check
 ```
 
-For frontend changes, also lint the scripts directory, which the current standard lint command omits:
+Frontend scripts are included in the standard lint command. To lint them separately:
 
 ```sh
-./node_modules/.bin/eslint public/scripts
+npx --no-install eslint public/scripts
 ```
 
 Browser regression uses deterministic FPL fixtures. Install Chromium once with `npm run test:e2e:install`, then run:

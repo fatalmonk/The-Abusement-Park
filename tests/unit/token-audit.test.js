@@ -66,4 +66,17 @@ describe('design token audit', () => {
     expect(result.status).toBe(1);
     for (const failure of ['.75rem', '.75em', '--unresolved', '8pt', '10px']) expect(result.stderr).toContain(failure);
   });
+  it('rejects undersized text following a quoted closing brace', () => {
+    const result = runAudit({ css: '.x { content: "}"; font-size: 8px; }' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('font-size: 8px');
+  });
+
+  it('rejects color literals in JavaScript conditional style assignments', () => {
+    const result = runAudit({ js: 'node.style.color = failed ? "#f00" : "#fff";' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('#f00');
+    expect(result.stderr).toContain('#fff');
+  });
+
 });

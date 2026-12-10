@@ -97,7 +97,7 @@ test('homepage, historical filters, and deterministic live standings work', asyn
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
   await expect(page.locator('.publication-hero')).toBeVisible();
-  const canonical = 'https://the-abusement-park-361.pages.dev/';
+  const canonical = 'https://the-abusement-park.pages.dev/';
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
   await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.locator('meta[property="og:title"]').getAttribute('content'));

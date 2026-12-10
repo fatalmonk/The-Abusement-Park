@@ -79,7 +79,7 @@ function setupModeNavigation() {
     document.getElementById('archive-view').hidden = !archive;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
     if (leavingDialog) buttons.find(button => button.dataset.view === mode)?.focus({ preventScroll: true });
-    else if (restoreFocus) focusLocationTarget();
+    else if (restoreFocus && document.getElementById('lightbox').hidden) focusLocationTarget();
   };
 
   buttons.forEach(button => button.addEventListener('click', () => {
@@ -233,7 +233,7 @@ function injectJsonLd() {
       {
         '@type': 'SportsOrganization',
         name: 'The Abusement Park',
-        url: 'https://the-abusement-park-361.pages.dev/',
+        url: 'https://the-abusement-park.pages.dev/',
         description: 'Fantasy Premier League mini-league since 2008/09',
       },
       {

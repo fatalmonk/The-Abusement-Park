@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const siteRoot = join(root, 'public');
 const html = readFileSync(join(siteRoot, 'index.html'), 'utf8');
 const stylesheet = readFileSync(join(siteRoot, 'styles/app.css'), 'utf8');
-const canonical = 'https://the-abusement-park-361.pages.dev';
+const canonical = 'https://the-abusement-park.pages.dev';
 const required = ['<!DOCTYPE html>', '<title>', 'id="history"', 'id="standings"', 'id="live-widget-content"', 'role="dialog"'];
 const failures = required.filter(needle => !html.includes(needle)).map(needle => `index.html missing ${needle}`);
 const absent = new Set(MISSING_ARCHIVE_IMAGES);
