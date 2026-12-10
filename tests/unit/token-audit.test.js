@@ -79,4 +79,16 @@ describe('design token audit', () => {
     expect(result.stderr).toContain('#fff');
   });
 
+  it('audits color literals in JavaScript-generated inline markup', () => {
+    const result = runAudit({ js: 'const card = `<span style="color:#f00;background:var(--surface-archive)">x</span>`;' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('#f00');
+    expect(result.stderr).toContain('raw color literal');
+  });
+
+  it('ignores style-like markup in JavaScript comments and accepts tokenized markup', () => {
+    const result = runAudit({ js: '// <span style="color:#f00">comment</span>\nconst text = \'style="color:#f00"\';\nconst card = `<span style="color:var(--text-primary-light)">x</span>`;' });
+    expect(result.status).toBe(0);
+  });
+
 });
