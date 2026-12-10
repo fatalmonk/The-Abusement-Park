@@ -87,7 +87,7 @@ function setupModeNavigation() {
     document.getElementById('archive-view').hidden = !archive;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
     if (leavingDialog) visibleModeButton(mode)?.focus({ preventScroll: true });
-    else if (restoreFocus) focusLocationTarget();
+    else if (restoreFocus && document.getElementById('lightbox').hidden) focusLocationTarget();
   };
 
   buttons.forEach(button => button.addEventListener('click', () => {

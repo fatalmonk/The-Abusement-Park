@@ -71,6 +71,7 @@ npm run test:e2e
 - Reject serious or critical axe violations. Automated checks do not establish complete WCAG conformance.
 - For API changes, add contract, failure, timeout, malformed-data, cache, and budget tests.
 - For documentation-only changes, lint Markdown and review links and diffs; do not claim unrelated tests.
+- Cover keyboard focus, overflow, and error, loading, and empty states in browser regression. Configured coverage thresholds apply to the standings module.
 
 ## CI and deployment
 

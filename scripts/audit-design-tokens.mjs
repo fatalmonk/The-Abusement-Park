@@ -165,10 +165,23 @@ function inspectDeclarations(rel, line, selector, source, isTokenDefinition = fa
 
 function inspectCss(rel, source, lineOffset = 0) {
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\r\n]/g, ' '));
-  for (const rule of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selector = rule[1].trim();
+  // Mask braces inside quoted strings for structural matching, retaining original offsets and values.
+  const structure = withoutComments.split('');
+  let quote = '';
+  for (let i = 0; i < structure.length; i++) {
+    const char = withoutComments[i];
+    if (quote) {
+      if (char === '\\') { i++; continue; }
+      if (char === quote) quote = '';
+      else if (char === '{' || char === '}') structure[i] = ' ';
+    } else if (char === '"' || char === "'") quote = char;
+  }
+  for (const rule of structure.join('').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = withoutComments.slice(rule.index, rule.index + rule[1].length).trim();
     const line = lineOffset + lineAt(withoutComments, rule.index + rule[1].search(/\S|$/));
-    inspectDeclarations(rel, line, selector, rule[2], rel === tokenFile && selector === ':root');
+    const start = rule.index + rule[1].length + 1;
+    const declarations = withoutComments.slice(start, start + rule[2].length);
+    inspectDeclarations(rel, line, selector, declarations, rel === tokenFile && selector === ':root');
   }
 }
 
@@ -178,7 +191,23 @@ function inspectJs(rel, source) {
     const property = match[1].replace(/[A-Z]/g, char => '-' + char.toLowerCase());
     if (!colorProperties.test(property) && property !== 'font-size' && property !== 'font') continue;
     const value = match[2].trim().replace(/^(['"`])([\s\S]*)\1$/, '$2');
-    inspectDeclaration(rel, lineAt(source, match.index), 'inline style assignment', property, value);
+    // Expressions can contain multiple CSS literal branches, e.g. ternary outcomes.
+    const strings = [];
+    let quote = '';
+    let start = 0;
+    for (let i = 0; i < value.length; i++) {
+      const char = value[i];
+      if (quote) {
+        if (char === '\\') { i++; continue; }
+        if (char === quote) { strings.push(value.slice(start, i)); quote = ''; }
+      } else if (char === '"' || char === "'" || char.charCodeAt(0) === 96) {
+        quote = char;
+        start = i + 1;
+      }
+    }
+    for (const candidate of strings.length ? strings : [value]) {
+      inspectDeclaration(rel, lineAt(source, match.index), 'inline style assignment', property, candidate);
+    }
   }
   const cssText = /\.style\.cssText\s*=\s*(['"`])([\s\S]*?)\1/g;
   for (const match of source.matchAll(cssText)) {

@@ -65,7 +65,7 @@ async function mockStandings(page) {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry) })
+      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry), meta: { freshness: 'fresh', degraded: false } })
     });
   });
 }
@@ -96,6 +96,12 @@ test('homepage, historical filters, and deterministic live standings work', asyn
   await expect(page.locator('#history .history-card')).toHaveCount(18);
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
+  const canonical = 'https://the-abusement-park.pages.dev/';
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.locator('meta[property="og:title"]').getAttribute('content'));
+  const jsonLd = await page.locator('#json-ld').textContent();
+  expect(JSON.parse(jsonLd)['@graph'][0].url).toBe(canonical);
 
   await page.getByRole('button', { name: 'Archive' }).click();
   await expect(page.locator('body')).toHaveClass(/is-archive/);

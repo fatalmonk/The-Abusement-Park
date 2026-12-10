@@ -71,7 +71,29 @@ Open the local URL printed by Wrangler.
 
 ## Verification
 
-Run the non-browser quality gates:
+Create a branch, make a focused change and run the checks relevant to it. Push your branch and open a pull request with the rationale, verification results, limitations and screenshots for visual changes. Maintainers review and approve merges and production deployments.
+
+- [Agent and repository guidance](AGENTS.md)
+- [Design conventions](DESIGN.md)
+- [Chronicle v4 design authority and implementation notes](docs/design/README.md)
+- [Contributor credits](CONTRIBUTORS.md)
+
+### Update league data
+
+The reviewed archive and manager configuration live in [`public/scripts/data.js`](public/scripts/data.js).
+
+| Field | Purpose |
+| --- | --- |
+| `LEAGUE_ID` | FPL mini-league ID used by the “View league on FPL” link. |
+| `seasons[]` | Season records: `{ year, winner, runnerUp?, img }`. |
+| `MANAGERS_EXTRA` | Managers who have never won and are not already listed among season winners. |
+| `managers` | Built from winners and `MANAGERS_EXTRA`; add `avatarUrl` to an applicable entry for a photo. |
+
+Add `runnerUp` to a season to include it in the “Bottle” award. Save archive screenshots under `public/images/` at the path in that season’s `img` field. See [`docs/missing-archive-images.md`](docs/missing-archive-images.md) for missing files; do not add placeholders.
+
+### Verification commands
+
+Run the full non-browser check with:
 
 ```sh
 npm run check
@@ -81,6 +103,12 @@ Build the Crystal scene and validate the static application:
 
 ```sh
 npm run build
+```
+
+Frontend scripts are included in the standard lint command. To lint them separately:
+
+```sh
+npx --no-install eslint public/scripts
 ```
 
 Run browser regression tests:
