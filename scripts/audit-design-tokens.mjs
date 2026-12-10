@@ -185,6 +185,38 @@ function inspectCss(rel, source, lineOffset = 0) {
   }
 }
 
+
+function maskJsComments(source) {
+  const chars = source.split('');
+  let quote = '';
+  for (let i = 0; i < chars.length; i++) {
+    const char = chars[i];
+    if (quote) {
+      if (char === '\\') { i++; continue; }
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (char === '"' || char === "'" || char.charCodeAt(0) === 96) {
+      quote = char;
+      continue;
+    }
+    if (char === '/' && chars[i + 1] === '/') {
+      while (i < chars.length && chars[i] !== '\n') chars[i++] = ' ';
+      continue;
+    }
+    if (char === '/' && chars[i + 1] === '*') {
+      chars[i++] = ' ';
+      chars[i++] = ' ';
+      while (i < chars.length && !(chars[i] === '*' && chars[i + 1] === '/')) {
+        if (chars[i] !== '\n') chars[i] = ' ';
+        i++;
+      }
+      if (i < chars.length) { chars[i++] = ' '; chars[i] = ' '; }
+    }
+  }
+  return chars.join('');
+}
+
 function inspectJs(rel, source) {
   const assignment = /\.style\.(\w+)\s*=\s*([^;\n]+)/g;
   for (const match of source.matchAll(assignment)) {
@@ -212,6 +244,11 @@ function inspectJs(rel, source) {
   const cssText = /\.style\.cssText\s*=\s*(['"`])([\s\S]*?)\1/g;
   for (const match of source.matchAll(cssText)) {
     inspectDeclarations(rel, lineAt(source, match.index), 'inline cssText', match[2]);
+  }
+  const uncommented = maskJsComments(source);
+  const markupStyle = /<[a-z][\w:-]*\b[^>]*?\bstyle\s*=\s*\\?(['"])([\s\S]*?)\\?\1[^>]*>/gi;
+  for (const match of uncommented.matchAll(markupStyle)) {
+    inspectDeclarations(rel, lineAt(source, match.index), 'inline JavaScript markup', match[2]);
   }
 }
 

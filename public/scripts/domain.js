@@ -3,10 +3,10 @@ import { CURRENT_LEAGUE_PLAYERS, FPL_PROFILE_BASE, MANAGERS_EXTRA, seasons } fro
 export const currentPlayerByEntry = new Map(CURRENT_LEAGUE_PLAYERS.map(player => [player.entry, player]));
 
 const AVATAR_COLORS = [
-  ["#00e676","#0a0c10"], ["#ffd740","#0a0c10"], ["#ff6b6b","#fff"],
-  ["#818cf8","#fff"],    ["#fb923c","#0a0c10"], ["#34d399","#0a0c10"],
-  ["#e879f9","#fff"],    ["#60a5fa","#0a0c10"], ["#f87171","#fff"],
-  ["#a78bfa","#fff"],    ["#64ffda","#0a0c10"], ["#fbbf24","#0a0c10"],
+  ["var(--avatar-01-background)","var(--avatar-ink)"], ["var(--avatar-02-background)","var(--avatar-ink)"], ["var(--avatar-03-background)","var(--avatar-white)"],
+  ["var(--avatar-04-background)","var(--avatar-white)"], ["var(--avatar-05-background)","var(--avatar-ink)"], ["var(--avatar-06-background)","var(--avatar-ink)"],
+  ["var(--avatar-07-background)","var(--avatar-white)"], ["var(--avatar-08-background)","var(--avatar-ink)"], ["var(--avatar-09-background)","var(--avatar-white)"],
+  ["var(--avatar-10-background)","var(--avatar-white)"], ["var(--avatar-11-background)","var(--avatar-ink)"], ["var(--avatar-12-background)","var(--avatar-ink)"],
 ];
 
 const colorMap = {};
