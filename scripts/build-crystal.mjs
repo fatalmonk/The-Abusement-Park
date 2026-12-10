@@ -22,6 +22,8 @@ const secureThreeUUID = {
     });
   },
 };
+const threeLicense = readFileSync(new URL('../node_modules/three/LICENSE', import.meta.url), 'utf8').trim();
+
 await build({
   entryPoints: ['scripts/crystal-scene.js'],
   outfile: 'public/scripts/crystal-scene.bundle.js',
@@ -32,6 +34,9 @@ await build({
   platform: 'browser',
   target: ['chrome109', 'safari16.4', 'firefox115'],
   legalComments: 'inline',
+  banner: { js: `/*! Three.js
+${threeLicense}
+*/` },
 });
 // Bundled Three.js shader chunks include trailing tabs/spaces. Normalize only
 // insignificant whitespace so signed source diffs pass Git whitespace checks.
