@@ -55,7 +55,7 @@ jobs:
 
   browser:
     if: >-
-      ${{ !(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update '))) }}
+      ${{ !(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208' || github.ref == 'refs/heads/review/crystal-matchday-upstream') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update '))) }}
     name: Browser regression (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -121,7 +121,7 @@ jobs:
   update-visual-baselines:
     name: Refresh reviewed Linux visual baselines
     if: >-
-      ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update ')) }}
+      ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208' || github.ref == 'refs/heads/review/crystal-matchday-upstream') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update ')) }}
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
