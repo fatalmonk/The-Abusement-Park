@@ -1,4 +1,17 @@
-# Feature Inventory
+# Crystal Matchday feature update — 2026-12-09
+
+| Feature | Current implementation |
+| --- | --- |
+| Home identity | AP wordmark, editorial headline, season context, responsive Crystal artwork |
+| Primary navigation | Home, League, Compare, Archive; Chronicle and Insights shortcuts |
+| Scroll behavior | Native anchors, smooth scrolling, reduced-motion fallback, delayed view-changing deep links |
+| Live hero context | Current gameweek, manager count, leader points, and freshness from the existing standings response |
+| Resilience | Static artwork and full navigation remain usable without WebGL |
+| Mobile | Compact mode bar, responsive artwork, manager/gameweek/leader summary |
+| Manager comparison | Explicit loaded, partial, stale, degraded, and unavailable coverage |
+| Archive | Historical view, Chronicle anchor, authentic images, named missing-image state |
+
+## Feature Inventory
 
 ## Purpose
 
@@ -51,7 +64,7 @@ This inventory records behavior present on `main` at `c9b768d`. “Implemented�
 
 | Capability | Status | Evidence |
 | --- | --- | --- |
-| Cloudflare Pages static hosting | Live at <https://the-abusement-park.pages.dev/> | `wrangler.jsonc:1-6` |
+| Cloudflare Pages static hosting | Live at <https://the-abusement-park-361.pages.dev/> | `wrangler.jsonc:1-6` |
 | Pages Function routing restricted to `/api/*` | Configured | `_routes.json:1-5` |
 | Server-side FPL requests | Implemented | `functions/api/standings.js:18-23,133-177` |
 | Edge cache | Implemented with 120-second aggregate TTL | `functions/api/standings.js:5,122-131,188-195` |

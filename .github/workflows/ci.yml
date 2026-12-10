@@ -4,11 +4,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    # The isolated Chronicle remediation branch also runs intentional baseline updates.
+    branches: [main, 'design/**', review/chronicle-remediation-20261208]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # Pull requests still cancel a stale run on the same ref. Pushes do not share
 # that group. Two squash-merges about 20 seconds apart put both main runs in
@@ -52,6 +53,8 @@ jobs:
           retention-days: 14
 
   browser:
+    if: >-
+      ${{ !(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update '))) }}
     name: Browser regression (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -113,3 +116,43 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  update-visual-baselines:
+    name: Refresh reviewed Linux visual baselines
+    if: >-
+      ${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/design/') || github.ref == 'refs/heads/review/chronicle-remediation-20261208') && (github.event.head_commit.message == 'snapshot:update' || startsWith(github.event.head_commit.message || '', 'snapshot:update ')) }}
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Check out design branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Refresh Linux screenshots
+        run: npx playwright test tests/e2e/smoke.spec.js --update-snapshots
+
+      - name: Commit refreshed baselines to this design branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/smoke.spec.js-snapshots/*-linux.png
+          if git diff --cached --quiet; then
+            echo "No Linux visual baseline changes."
+          else
+            git commit -m "test: refresh Chronicle Linux visual baselines"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

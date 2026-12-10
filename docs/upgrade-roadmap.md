@@ -1,9 +1,30 @@
-# Upgrade Roadmap
+# Roadmap status — 2026-12-09
+
+Completed in the Crystal Matchday integration:
+
+- premium responsive home surface with local artwork;
+- Home, League, Compare, Archive, Insights, and Chronicle navigation;
+- reduced-motion scroll behavior and view-changing deep links;
+- live hero context from the existing standings request;
+- static fallback for the optional WebGL scene;
+- AP monogram and AFC 2026/27 annotation corrections;
+- focused navigation, responsive, accessibility, and comparison tests;
+- CodeQL workflow and current CI fixes from the Chronicle branch.
+
+Remaining release work:
+
+- review rights for third-party football marks before production deployment;
+- require green GitHub Actions on the final `main` commit;
+- verify an immutable Cloudflare deployment for that commit;
+- run the deployed smoke test against that immutable URL;
+- decide when the report-only CSP can be enforced without breaking required assets.
+
+## Upgrade Roadmap
 
 ## Principles
 
 1. Keep Cloudflare Pages and Pages Functions.
-2. Preserve the existing URL (<https://the-abusement-park.pages.dev/>), historical archive, live standings payload, and competitive tone.
+2. Preserve the existing URL (<https://the-abusement-park-361.pages.dev/>), historical archive, live standings payload, and competitive tone.
 3. Add regression protection before structural refactors.
 4. Separate data types by freshness and failure mode.
 5. Treat FPL entry IDs and reviewed internal manager IDs as identities; names are labels and aliases.

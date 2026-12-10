@@ -7,33 +7,101 @@ const missingArchiveImages = new Set(MISSING_ARCHIVE_IMAGES);
 let lightboxIndex = 0;
 let lightboxReturnFocus = null;
 
-function renderPodium(sorted) {
+function renderPodium(sorted, data = seasons) {
   const el = document.getElementById('podium');
-  const medals = ['🥈', '🥇', '🥉'];
-  const places = ['place-2', 'place-1', 'place-3'];
-  const top3 = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+  const places = ['1st', '2nd', '3rd'];
+  const top3 = sorted.slice(0, 3);
 
   el.innerHTML = top3.map((entry, i) => {
     const [name, wins] = entry;
-    const place = places[i];
-    return `<div class="podium-card ${place}">
-      <div class="podium-medal">${medals[i]}</div>
+    const years = data.filter(season => season.winner === name).map(season => season.year).join(' · ');
+    return `<div class="podium-card place-${i + 1}">
+      <div class="podium-medal">${places[i]} place</div>
       <div class="podium-name">${renderManagerName(name)}</div>
       <div class="podium-titles">${wins}</div>
       <div class="podium-lbl">${wins === 1 ? 'title' : 'titles'}</div>
+      <div class="podium-years">${escapeHtml(years)}</div>
     </div>`;
   }).join('');
 }
 
 function renderAwards(shame) {
-  document.getElementById('awards-shame').innerHTML = shame.map(a => `
+  document.getElementById('awards-shame').innerHTML = shame.map((a, i) => `
     <div class="award-card shame">
-      <div class="award-emoji">${a.emoji}</div>
+      <div class="award-index" aria-hidden="true">No. 0${i + 1}</div>
       <div class="award-title">${escapeHtml(a.title)}</div>
       <div class="award-winner">${escapeHtml(a.winner)}</div>
       <div class="award-detail">${escapeHtml(a.detail)}</div>
     </div>
   `).join('');
+}
+
+function updateArchiveHero() {
+  const title = document.getElementById('archive-title');
+  const range = document.getElementById('archive-range');
+  if (!title || !range) return;
+  title.textContent = `${seasons.length} Seasons. A Permanent Record.`;
+  const archiveFirst = seasons[0]?.year;
+  const archiveLast = seasons[seasons.length - 1]?.year;
+  range.textContent = archiveFirst && archiveLast ? `Archive coverage · ${archiveFirst} — ${archiveLast}` : 'Archive coverage unavailable';
+}
+
+function setupModeNavigation() {
+  const buttons = [...document.querySelectorAll('[data-view]')];
+  const visibleModeButton = mode => buttons.find(button => {
+    if (button.dataset.view !== mode) return false;
+    for (let element = button; element; element = element.parentElement) {
+      const style = window.getComputedStyle(element);
+      if (element.hidden || style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
+  });
+  const modeFromLocation = () => new URLSearchParams(window.location.search).get('view') === 'archive'
+    ? 'archive'
+    : 'matchday';
+
+  const focusLocationTarget = () => {
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      let targetId = hash;
+      try { targetId = decodeURIComponent(hash); } catch {}
+      const target = document.getElementById(targetId);
+      const hiddenView = target?.closest('.mode-view[hidden]');
+      if (target && !hiddenView && !target.hidden) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        target.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+        return;
+      }
+    }
+    visibleModeButton(modeFromLocation())?.focus({ preventScroll: true });
+  };
+
+  const applyLocation = ({ restoreFocus = false } = {}) => {
+    const mode = modeFromLocation();
+    const archive = mode === 'archive';
+    const leavingDialog = !archive && !document.getElementById('lightbox').hidden;
+    if (leavingDialog) closeLightbox({ restoreFocus: false });
+    document.body.classList.toggle('is-archive', archive);
+    document.getElementById('matchday-view').hidden = archive;
+    document.getElementById('archive-view').hidden = !archive;
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === mode)));
+    if (leavingDialog) visibleModeButton(mode)?.focus({ preventScroll: true });
+    else if (restoreFocus) focusLocationTarget();
+  };
+
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.hash = '';
+    if (button.dataset.view === 'archive') url.searchParams.set('view', 'archive');
+    else url.searchParams.delete('view');
+    window.history.pushState({ view: button.dataset.view }, '', url);
+    applyLocation({ restoreFocus: true });
+  }));
+
+  window.addEventListener('popstate', () => applyLocation({ restoreFocus: true }));
+  window.addEventListener('hashchange', () => applyLocation({ restoreFocus: true }));
+  applyLocation();
 }
 
 function updateView(mode, btn) {
@@ -45,6 +113,7 @@ function updateView(mode, btn) {
   btn.setAttribute('aria-selected', 'true');
 
   const stats = buildStats(mode);
+  updateArchiveHero();
   document.getElementById('standings-panel').setAttribute('aria-labelledby', btn.id);
 
   const bottleName = stats.bottleLeader?.name || '—';
@@ -75,7 +144,7 @@ function updateView(mode, btn) {
     </div>
   `;
 
-  renderPodium(stats.sorted);
+  renderPodium(stats.sorted, stats.data);
 
   const standingsEl = document.getElementById('standings');
   standingsEl.innerHTML = '';
@@ -84,7 +153,7 @@ function updateView(mode, btn) {
     const wonYears = stats.data.filter(s => s.winner === name).map(s => s.year.slice(-2));
     const streak = trailingStreak(stats.data, name);
     const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
-    const streakTag = streak >= 2 ? `<span class="streak-badge" title="${streak} in a row">🔥 ×${streak}</span>` : '';
+    const streakTag = streak >= 2 ? `<span class="streak-badge" title="${streak} in a row">${streak} in a row</span>` : '';
 
     const row = document.createElement('div');
     row.className = `row ${rankClass}`;
@@ -96,7 +165,6 @@ function updateView(mode, btn) {
                   </div>
                 </div>
                 <div class="wins-col">
-                            <div class="wins-trophies">${wonYears.map(year => `<span title="Won '${escapeHtml(year)}'">🏆</span>`).join('')}</div>
                             <div class="wins-years">${wonYears.map(y => `<span class="season-badge">${escapeHtml(y)}</span>`).join('')}</div>
                           </div>`;
     standingsEl.appendChild(row);
@@ -146,16 +214,17 @@ function openLightboxAt(index) {
   document.addEventListener('keydown', handleLightboxKeydown);
 }
 
-function closeLightbox() {
+function closeLightbox({ restoreFocus = true } = {}) {
   const modal = document.getElementById('lightbox');
   const img = document.getElementById('lightbox-img');
   modal.classList.remove('active');
   modal.hidden = true;
-  img.src = '';
   img.onload = null;
   img.onerror = null;
+  img.hidden = true;
+  img.removeAttribute('src');
   document.removeEventListener('keydown', handleLightboxKeydown);
-  lightboxReturnFocus?.focus?.();
+  if (restoreFocus) lightboxReturnFocus?.focus?.();
   lightboxReturnFocus = null;
 }
 
@@ -173,7 +242,7 @@ function injectJsonLd() {
       {
         '@type': 'SportsOrganization',
         name: 'The Abusement Park',
-        url: 'https://the-abusement-park.pages.dev/',
+        url: 'https://the-abusement-park-361.pages.dev/',
         description: 'Fantasy Premier League mini-league since 2008/09',
       },
       {
@@ -226,10 +295,32 @@ function buildHistory() {
       `View season details ${s.year} ${s.winner}${isCurrent ? ' Latest' : ''}`
     );
     card.innerHTML = `
-      <div class="trophy-icon" aria-hidden="true">🏆</div>
-      <div class="history-season">${escapeHtml(s.year)}</div>
-      <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
-      ${isCurrent ? '<div class="current-label">Latest</div>' : ''}`;
+      <div class="history-caption">
+        <div class="history-season">${escapeHtml(s.year)}</div>
+        <div class="history-winner">${escapeHtml(winnerFirstName)}</div>
+        ${isCurrent ? '<div class="current-label">Latest</div>' : ''}
+      </div>`;
+    const plate = document.createElement('div');
+    plate.className = 'history-plate';
+    plate.setAttribute('aria-hidden', 'true');
+    const showMissingPlate = () => {
+      plate.classList.add('history-plate-missing');
+      const year = document.createElement('b');
+      year.textContent = s.year;
+      plate.replaceChildren(year, document.createTextNode('Scan unavailable'));
+    };
+    if (missingArchiveImages.has(s.img)) {
+      showMissingPlate();
+    } else {
+      const scan = document.createElement('img');
+      scan.alt = '';
+      scan.loading = 'lazy';
+      scan.decoding = 'async';
+      scan.addEventListener('error', showMissingPlate, { once: true });
+      scan.src = s.img;
+      plate.append(scan);
+    }
+    card.prepend(plate);
     card.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightboxAt(idx); }
     });
@@ -241,7 +332,7 @@ document.addEventListener('error', e => {
   const img = e.target;
   if (!img?.classList?.contains('avatar-img')) return;
   const wrap = img.parentElement;
-  wrap.style.color = wrap.dataset.fg || '#fff';
+  wrap.style.color = wrap.dataset.fg || 'currentColor';
   wrap.textContent = wrap.dataset.initials || '?';
 }, true);
 
@@ -255,20 +346,21 @@ function setupBraggingRights() {
 
     if (typeof html2canvas !== 'function') {
       btn.textContent = '❌ Failed';
-      setTimeout(() => { btn.textContent = '📸 Share Podium to WhatsApp'; }, 2000);
+      setTimeout(() => { btn.textContent = 'Share Podium to WhatsApp'; }, 2000);
       return;
     }
 
-    target.style.background = '#0a0c10';
-    btn.textContent = '📸 Generating...';
+    const exportSurface = getComputedStyle(document.body).backgroundColor;
+    target.style.background = exportSurface;
+    btn.textContent = 'Generating…';
 
     html2canvas(target, {
-      backgroundColor: '#0a0c10',
+      backgroundColor: getComputedStyle(target).backgroundColor,
       scale: 2,
       useCORS: true
     }).then(canvas => {
       target.style.background = originalBg;
-      btn.textContent = '📸 Share Podium to WhatsApp';
+      btn.textContent = 'Share Podium to WhatsApp';
 
       const link = document.createElement('a');
       link.download = 'abusement-park-podium.png';
@@ -278,12 +370,13 @@ function setupBraggingRights() {
       console.error("Screenshot failed:", err);
       btn.textContent = '❌ Failed';
       target.style.background = originalBg;
-      setTimeout(() => btn.textContent = '📸 Share Podium to WhatsApp', 2000);
+      setTimeout(() => btn.textContent = 'Share Podium to WhatsApp', 2000);
     });
   });
 }
 
 function init() {
+  setupModeNavigation();
   setupFplLink();
   injectJsonLd();
   buildHistory();
