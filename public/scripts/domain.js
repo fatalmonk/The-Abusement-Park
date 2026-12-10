@@ -1,4 +1,4 @@
-import { CURRENT_LEAGUE_PLAYERS, FPL_PROFILE_BASE, MANAGERS_EXTRA, OLD_GUARDS, seasons } from './data.js';
+import { CURRENT_LEAGUE_PLAYERS, FPL_PROFILE_BASE, MANAGERS_EXTRA, seasons } from './data.js';
 
 export const currentPlayerByEntry = new Map(CURRENT_LEAGUE_PLAYERS.map(player => [player.entry, player]));
 
@@ -159,10 +159,6 @@ export function buildStats(mode) {
 
   const allTimeTally = {};
   seasons.forEach(s => { allTimeTally[s.winner] = (allTimeTally[s.winner] || 0) + 1; });
-  // Founding fathers — won in first 3 seasons (2008/09–2010/11)
-  const early3 = new Set(seasons.slice(0, 3).map(s => s.winner));
-  const foundingFathers = [...early3];
-
   // Back-to-back champions
   // One & done (won exactly once, drought ≥ 5 seasons)
   const oneAndDone = Object.entries(allTimeTally)
@@ -172,17 +168,17 @@ export function buildStats(mode) {
   const awardsShame = [];
   // Chief Bottler
   if (bottleWinner) {
-    awardsShame.push({ emoji: '🍾', title: 'Chief Bottler', winner: bottleWinner[0], detail: `${bottleWinner[1]}× runner-up, couldn\'t finish the job` });
+    awardsShame.push({ title: 'Chief Bottler', winner: bottleWinner[0], detail: `${bottleWinner[1]}× runner-up, couldn\'t finish the job` });
   }
 
   // Jawadur — special shame card
   if (managers.find(m => m.name === 'Jawadur Rahman')) {
-    awardsShame.push({ emoji: '🕸️', title: '18 Years, 0 Crowns', winner: 'Jawadur Rahman', detail: 'Founding member. Witnessed every title. Won none.' });
+    awardsShame.push({ title: '18 Years, 0 Crowns', winner: 'Jawadur Rahman', detail: 'Founding member. Witnessed every title. Won none.' });
   }
 
   // Wooden Spoon Club
   if (neverWon.length) {
-    awardsShame.push({ emoji: '🥄', title: 'Wooden Spoon Club', winner: neverWon.map(m => m.name.split(' ')[0]).slice(0, 3).join(', '), detail: `${neverWon.length} manager${neverWon.length !== 1 ? 's' : ''} still titleless` });
+    awardsShame.push({ title: 'Wooden Spoon Club', winner: neverWon.map(m => m.name.split(' ')[0]).slice(0, 3).join(', '), detail: `${neverWon.length} manager${neverWon.length !== 1 ? 's' : ''} still titleless` });
   }
 
   // One & Done

@@ -20,7 +20,7 @@ const source = `${dataSource}\n${domainSource}\n${leagueSource}\n${liveSource}\n
   /document\.addEventListener\('error',[\s\S]*?\n\}\);/,
   ''
 );
-const exportsSource = `${source}\n;globalThis.__app = { seasons, MANAGERS_EXTRA, getFilteredSeasons, trailingStreak, longestEverStreak, seasonsSinceLastWin, seasonsForManager, comebackKing, buildStats, normalizeName, updateView, buildHistory, renderLiveStandings, loadLiveStandings, openLightboxAt, closeLightbox };`;
+const exportsSource = `${source}\n;globalThis.__app = { OWNER_ENTRY, seasons, MANAGERS_EXTRA, getFilteredSeasons, trailingStreak, longestEverStreak, seasonsSinceLastWin, seasonsForManager, comebackKing, buildStats, normalizeName, updateView, setupModeNavigation, updateArchiveHero, buildHistory, renderLiveStandings, renderLiveRow, loadLiveStandings, openLightboxAt, closeLightbox, leagueOwnership, squadList };`;
 
 export function loadHistoricalApp({ document = globalThis.document, fetch = globalThis.fetch } = {}) {
   const documentStub = document ?? {
@@ -31,6 +31,8 @@ export function loadHistoricalApp({ document = globalThis.document, fetch = glob
     document: documentStub,
     fetch,
     URL,
+    URLSearchParams: globalThis.URLSearchParams,
+    window: globalThis.window,
     Date,
     console,
     navigator: globalThis.navigator,
