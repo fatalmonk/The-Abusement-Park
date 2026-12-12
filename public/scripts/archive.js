@@ -244,7 +244,7 @@ function setupBraggingRights() {
     const target = document.getElementById('brag-container');
     const originalBg = target.style.background;
 
-    if (typeof html2canvas !== 'function') {
+    if (typeof window.html2canvas !== 'function') {
       btn.textContent = '❌ Failed';
       setTimeout(() => { btn.textContent = 'Download podium image'; }, 2000);
       return;
@@ -254,7 +254,7 @@ function setupBraggingRights() {
     target.style.background = exportSurface;
     btn.textContent = 'Generating…';
 
-    html2canvas(target, {
+    window.html2canvas(target, {
       backgroundColor: getComputedStyle(target).backgroundColor,
       scale: 2,
       useCORS: true
