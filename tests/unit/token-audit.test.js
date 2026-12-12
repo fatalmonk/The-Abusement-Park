@@ -83,6 +83,13 @@ describe('design token audit', () => {
     expect(result.stderr).toContain('font-size: 8px');
   });
 
+  it('audits both rules after an escaped apostrophe in a CSS identifier', () => {
+    const result = runAudit({ css: ".a\\'b { color: red; } .c { color: blue; }" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('raw color literal in color: red');
+    expect(result.stderr).toContain('raw color literal in color: blue');
+  });
+
   it('rejects color literals in JavaScript conditional style assignments', () => {
     const result = runAudit({ js: 'node.style.color = failed ? "#f00" : "#fff";' });
     expect(result.status).toBe(1);

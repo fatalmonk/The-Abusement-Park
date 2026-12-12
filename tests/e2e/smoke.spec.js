@@ -327,6 +327,17 @@ test('Motion player deck uses manager scores without applying the multiplier twi
   await expect(page.locator('.crystal-bottom-nav a')).toHaveCount(5);
 });
 
+test('Motion labels a captaincy-only projection as projected', async ({ page }) => {
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[0].captaincyProjected = true;
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  await expect(page.locator('#motion-player-status')).toContainText('Projected contributions');
+  await expect(page.locator('#motion-deck .motion-player').first()).toContainText('Projected player contribution');
+});
+
 test('Motion honors reduced motion and chapter navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();

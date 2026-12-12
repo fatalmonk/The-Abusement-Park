@@ -174,8 +174,12 @@ function inspectCss(rel, source, lineOffset = 0) {
   let quote = '';
   for (let i = 0; i < structure.length; i++) {
     const char = withoutComments[i];
+    if (char === '\\') {
+      if (withoutComments[i + 1] === '{' || withoutComments[i + 1] === '}') structure[i + 1] = ' ';
+      i++;
+      continue;
+    }
     if (quote) {
-      if (char === '\\') { i++; continue; }
       if (char === quote) quote = '';
       else if (char === '{' || char === '}') structure[i] = ' ';
     } else if (char === '"' || char === "'") quote = char;

@@ -53,6 +53,7 @@ const normalizeLegacyArchive = () => {
     window.history.replaceState(window.history.state, '', url);
     return;
   }
+  if (url.hash === '#cabinet-title') url.hash = '#chronicle';
   url.pathname = '/archive/';
   url.searchParams.delete('view');
   window.location.replace(url);
