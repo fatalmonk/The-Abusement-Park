@@ -497,6 +497,17 @@ describe('Chronicle review regressions', () => {
     lastRank: entry === 101 ? 1 : 2, season: 100,
   });
 
+  it('matches normalized star-emoji manager names in live search', () => {
+    const { app } = setupDom();
+    const container = document.querySelector('#live-widget-content');
+    app.renderLiveStandings(container, [basicRow(101, '⭐ Alex'), basicRow(102, 'Other')]);
+    const input = container.querySelector('input');
+    input.value = '⭐ Alex';
+    input.dispatchEvent(new window.Event('input'));
+    expect(container.querySelectorAll('.live-row')).toHaveLength(1);
+    expect(container.textContent).toContain('⭐ Alex');
+  });
+
   it('preserves the actual backward search selection on input and enrichment', () => {
     const { app } = setupDom();
     const container = document.querySelector('#live-widget-content');

@@ -2,7 +2,7 @@
 
 The Abusement Park is a private Fantasy Premier League community founded in 2008. This repository contains its live matchday dashboard, manager comparison tools, and a text-first Crystal Matchday experience.
 
-[Open the live site](https://the-abusement-park-361.pages.dev/) · [Open the Crystal Matchday design](https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2)
+[Open the live site](https://the-abusement-park.pages.dev/) · [Open the Crystal Matchday design](https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2)
 
 ## Website screenshots
 
@@ -86,7 +86,7 @@ Run the non-browser quality gates:
 npm run check
 ```
 
-Build the Crystal scene, validate the static application, and run the design-token audit:
+Validate the static application and run the design-token audit:
 
 ```sh
 npm run build

@@ -9,7 +9,7 @@ function injectJsonLd() {
       {
         '@type': 'SportsOrganization',
         name: 'The Abusement Park',
-        url: 'https://the-abusement-park-361.pages.dev/',
+        url: 'https://the-abusement-park.pages.dev/',
         description: 'Fantasy Premier League mini-league since 2008/09',
       },
     ],

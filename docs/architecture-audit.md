@@ -4,7 +4,7 @@ The maintained repository is `saaedimam/the-abusement-park`. Crystal Matchday is
 
 Live standings still arrive through the Cloudflare Pages Functions. The browser renders standings before requesting optional War Room enrichment. Crystal reads the resulting `crystal:standings` event to update the hero; it does not create a second standings request.
 
-The canonical site is <https://the-abusement-park-361.pages.dev/>. The design reference is <https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2>.
+The canonical site is <https://the-abusement-park.pages.dev/>. The design reference is <https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2>.
 
 ## Architecture Audit
 
@@ -13,7 +13,7 @@ The canonical site is <https://the-abusement-park-361.pages.dev/>. The design re
 Audit date: 2026-10-18
 Repository: `saaedimam/the-abusement-park`
 Branch audited: `main` at `c9b768d`
-Production: <https://the-abusement-park-361.pages.dev/>
+Production: <https://the-abusement-park.pages.dev/>
 FPL league: `113546`
 
 This is a Phase 0, read-only assessment of the tracked repository and the live Cloudflare Pages deployment. No application behavior was changed.

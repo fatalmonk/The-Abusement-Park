@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const siteRoot = join(root, 'public');
 const html = readFileSync(join(siteRoot, 'index.html'), 'utf8');
 const stylesheet = readFileSync(join(siteRoot, 'styles/app.css'), 'utf8');
-const canonical = 'https://the-abusement-park-361.pages.dev';
+const canonical = 'https://the-abusement-park.pages.dev';
 const required = ['<!DOCTYPE html>', '<title>', 'id="crystal-hero-title"', 'id="live-widget-content"'];
 const failures = required.filter(needle => !html.includes(needle)).map(needle => `index.html missing ${needle}`);
 for (const removed of ['id="archive-view"', 'id="lightbox"', 'data-crystal-stage']) {

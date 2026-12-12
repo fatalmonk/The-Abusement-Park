@@ -96,6 +96,12 @@ test('Matchday stands alone with deterministic live standings', async ({ page })
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
   await expect(page.locator('#archive-view, #lightbox')).toHaveCount(0);
+  const canonical = 'https://the-abusement-park.pages.dev/';
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.locator('meta[property="og:title"]').getAttribute('content'));
+  const jsonLd = await page.locator('#json-ld').textContent();
+  expect(JSON.parse(jsonLd)['@graph'][0].url).toBe(canonical);
 });
 
 test('the show-more control does not clip its text', async ({ page }) => {
