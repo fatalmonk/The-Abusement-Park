@@ -4,6 +4,18 @@ The Abusement Park is a private Fantasy Premier League community founded in 2008
 
 [Open the live site](https://the-abusement-park-361.pages.dev/) · [Open the Crystal Matchday design](https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2)
 
+## Website screenshots
+
+Full-page Crystal Motion previews captured by the Playwright visual regression suite. League data shown is deterministic test data, not live standings.
+
+### Desktop (1440 × 900 viewport)
+
+![Full desktop website preview showing all five sections and the footer](tests/e2e/smoke.spec.js-snapshots/homepage-desktop-linux.png)
+
+### Mobile (390 × 844 viewport)
+
+![Full mobile website preview showing all five sections and the footer](tests/e2e/smoke.spec.js-snapshots/homepage-mobile-390-linux.png)
+
 ## What is included
 
 - **Crystal Matchday home:** quiet-luxury editorial hero, responsive local artwork, current gameweek context, and league shortcuts.
