@@ -21,6 +21,7 @@ Full-page Crystal Motion previews captured by the Playwright visual regression s
 - **Crystal Matchday home:** quiet-luxury editorial hero, text-first season leader board, current gameweek context, and league shortcuts.
 - **Live league:** standings, rank movement, chips, captain and vice-captain, players still to play, transfer hits, ownership, and squad details.
 - **Manager comparison:** side-by-side squad and season decisions, with explicit partial-data states when a manager squad is unavailable.
+- **Historical archive:** Archive and Chronicle (`/archive/`) expose all 18 completed seasons, title filters, podium, awards and authentic screenshots with explicit unavailable states.
 - **League insights:** mini-league captaincy and ownership drawn from loaded squads.
 - **Responsive experience:** desktop navigation, compact mobile navigation, reduced-motion support, and layouts tested at 320, 390, 768, and 1440 pixels.
 
@@ -32,8 +33,8 @@ The interface uses native document navigation.
 - League moves to the live standings.
 - Compare moves to the manager comparison panel.
 - Same-page links use smooth scrolling. Users who prefer reduced motion receive immediate scrolling and shortened transitions.
-- Matchday deep links wait for live data before scrolling. Old Archive links return to Matchday.
-- The current Motion masthead is fixed; its viewport impact is a pending review finding.
+- Matchday deep links wait for live data before scrolling. Legacy Archive links open `/archive/`; links targeting live sections retain Matchday.
+- The Motion masthead scrolls in normal document flow; bottom chapter navigation remains accessible.
 
 The Figma prototype mirrors the main navigation. Its Refresh control is a visual design control; it does not fetch live squad data. The coded site uses the existing FPL data flow and page refresh behavior.
 
@@ -43,7 +44,8 @@ The application uses static HTML, CSS, and native JavaScript modules. Cloudflare
 
 | Area | Source |
 | --- | --- |
-| Page structure | `public/index.html` |
+| Page structure | `public/index.html`, `public/archive/index.html` |
+| Archive rendering | `public/scripts/archive.js`, `public/styles/archive.css` |
 | Crystal Matchday styles | `public/styles/crystal.css`, `public/styles/crystal-reference.css` |
 | Crystal navigation and live hero context | `public/scripts/crystal-nav.js`, `public/scripts/crystal-reference.js` |
 | Motion chapters and player cards | `public/scripts/crystal-motion.js`, `public/scripts/motion-player-card.js` |
@@ -54,7 +56,7 @@ The application uses static HTML, CSS, and native JavaScript modules. Cloudflare
 | Live API | `functions/api/standings.js`, `functions/api/war-room/` |
 | Design tokens and rules | `tokens.json`, `tailwind.theme.json`, `DESIGN.md` |
 
-The text-first hero renders without WebGL or a scene bundle. Historical season records remain in the data module, but the standalone Archive and Chronicle views are not available in this revision.
+The text-first hero renders without WebGL or a scene bundle. Historical season records share the same data module with the separate `/archive/` page; the Chronicle anchors link to the Roll of Honour.
 
 ## Local development
 

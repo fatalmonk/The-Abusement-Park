@@ -110,7 +110,7 @@ components:
 
 ## Current Motion revision
 
-The current implementation is a five-chapter live Matchday page with a text-first season leader board, local fonts and no WebGL. The standalone Archive/Chronicle UI is absent; the historical guidance below remains a restoration requirement rather than a claim of current functionality. The fixed masthead is an outstanding review item.
+The current implementation is a five-chapter live Matchday page with a text-first season leader board, local fonts and no WebGL. Archive and Chronicle are restored as a separate `/archive/` page using the shared historical dataset. The Matchday masthead is in normal flow. Current visual and accessibility acceptance remains subject to verification.
 
 ## Overview
 

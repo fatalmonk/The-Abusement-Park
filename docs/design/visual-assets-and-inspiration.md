@@ -2,7 +2,7 @@
 
 The Motion points-board hero is rendered by `public/index.html` and `public/styles/crystal-reference.css`; Crystal assets contain local fonts and OFL licenses. Retained heritage gallery sources live under `public/assets/heritage-gallery/`.
 
-The current hero requires no artwork or WebGL scene. The following Chronicle asset register preserves historical provenance; it does not imply the Archive view is currently available.
+The current hero requires no artwork or WebGL scene. The following Chronicle asset register preserves historical provenance; the restored Archive uses the eight authentic season scans and explicit placeholders for the ten unavailable scans.
 
 The project is independent and not affiliated with the Premier League. Third-party football marks need owner review before production deployment.
 

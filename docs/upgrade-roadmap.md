@@ -3,7 +3,7 @@
 Completed in the Crystal Matchday integration:
 
 - premium responsive text-first home surface;
-- Home, League, Players, Compare and Insights navigation;
+- Home, League, Players, Compare and Insights navigation, plus a separate Archive and Chronicle destination;
 - reduced-motion scroll behavior and view-changing deep links;
 - live hero context from the existing standings request;
 - text-first points board without WebGL;
@@ -21,7 +21,7 @@ Remaining release work:
 
 ## Upgrade Roadmap
 
-Standalone Archive and Chronicle navigation remain outstanding in this Motion revision.
+Archive and Chronicle are restored as a separate historical destination; browser and visual acceptance remain pending.
 
 ## Principles
 

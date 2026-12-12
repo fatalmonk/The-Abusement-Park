@@ -1,10 +1,10 @@
 # Crystal Matchday integration acceptance — 2026-12-09
 
 - [x] Home, League, Players, Compare and Insights destinations exist.
-- [ ] Standalone Archive and Chronicle destinations: absent in the Motion revision; restoration requires review.
-- [x] Legacy Archive-to-Compare URLs redirect to Matchday and wait for hydration.
+- [ ] Archive and Chronicle destinations restored at `/archive/`; verify browser regression before acceptance.
+- [x] Legacy Archive-to-Compare URLs redirect to Matchday and wait for hydration; historical destinations route to `/archive/`.
 - [x] Reduced-motion preferences disable smooth scrolling and long transitions.
-- [ ] Normal-flow masthead: the current fixed header remains under review.
+- [ ] Normal-flow masthead implemented; verify scrolling across viewports.
 - [x] Text-first points board requires no WebGL or artwork.
 - [ ] Artwork and engraving acceptance: not applicable to the current text-first hero.
 - [x] Manager comparison labels partial and unavailable data.

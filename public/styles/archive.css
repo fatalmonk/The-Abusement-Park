@@ -1,0 +1,10 @@
+.archive-nav { display:flex; flex-wrap:wrap; gap:16px; align-items:center; }
+.archive-nav a, .is-archive .site-footer a { color:var(--brand-on-light); font:600 14px/1.5 var(--font-data); padding:8px 0; }
+.archive-nav a[aria-current] { text-decoration:underline; text-underline-offset:4px; }
+.is-archive .history-card { display:flex; flex-direction:column; gap:8px; padding:12px; }
+.is-archive .history-plate { display:grid; place-items:center; width:100%; min-height:92px; aspect-ratio:16/10; overflow:hidden; background:var(--surface-archive-raised); color:var(--text-secondary-light); font-size:12px; text-align:center; }
+.is-archive .history-plate img { display:block; width:100%; height:100%; object-fit:contain; }
+.is-archive .history-plate-missing { align-content:center; gap:4px; }
+.is-archive .modal-content img[hidden], .is-archive .modal[hidden] { display:none; }
+.is-archive .modal-content img { max-width:100%; }
+.is-archive .modal-caption { overflow-wrap:anywhere; }

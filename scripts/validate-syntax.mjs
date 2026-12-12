@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
-const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+const html = (await Promise.all(['index.html', 'archive/index.html'].map(path => readFile(new URL('../public/' + path, import.meta.url), 'utf8')))).join('\n');
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
   .filter((source) => source.trim());

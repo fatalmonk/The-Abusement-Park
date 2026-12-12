@@ -36,7 +36,7 @@ function revealHashDestination() {
       if (window.location.hash === originalHash) target.scrollIntoView({ block: 'start' });
     });
     pendingDestination?.disconnect();
-      pendingDestination = null;
+    pendingDestination = null;
   };
   pendingDestination = new MutationObserver(attempt);
   pendingDestination.observe(container, {
@@ -48,9 +48,14 @@ function revealHashDestination() {
 const normalizeLegacyArchive = () => {
   const url = new URL(window.location.href);
   if (url.searchParams.get('view') !== 'archive') return;
-  url.searchParams.set('view', 'matchday');
-  if (!['#live-widget-section', '#live-ownership', '#live-compare'].includes(url.hash)) url.hash = '';
-  window.history.replaceState(window.history.state, '', url);
+  if (['#live-widget-section', '#live-ownership', '#live-compare', '#motion-rivalry', '#motion-insights', '#motion-players', '#motion-home'].includes(url.hash)) {
+    url.searchParams.set('view', 'matchday');
+    window.history.replaceState(window.history.state, '', url);
+    return;
+  }
+  url.pathname = '/archive/';
+  url.searchParams.delete('view');
+  window.location.replace(url);
 };
 function refreshNavigation() {
   normalizeLegacyArchive();

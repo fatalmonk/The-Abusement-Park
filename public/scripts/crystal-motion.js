@@ -82,7 +82,7 @@ function update() {
   progress.style.transform = 'scaleX(' + (max > 0 ? Math.max(0, Math.min(1, window.scrollY/max)) : 0) + ')';
   const active = chapters.reduce((best, chapter) => {
     const rect = chapter.getBoundingClientRect();
-    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight - 76) - Math.max(rect.top, 64));
+    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight - 76) - Math.max(rect.top, 0));
     return visible > best.visible ? {id:chapter.id,visible} : best;
   },{id:'motion-home',visible:0});
   links.forEach(link => {

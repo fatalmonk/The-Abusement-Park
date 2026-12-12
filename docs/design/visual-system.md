@@ -1,6 +1,6 @@
 # Crystal Matchday visual layer — 2026-12-09
 
-Current Crystal Motion displays five chapters and uses the historical dataset for rivalry context; the standalone Chronicle UI is not present. The v4 section below documents the previous visual system.
+Current Crystal Motion displays five chapters and uses the historical dataset for rivalry context; the standalone historical Archive and Chronicle are available at `/archive/`. The v4 section below documents the previous visual system.
 
 - Playfair Display carries the Crystal hero.
 - Inter carries Crystal navigation and controls.
@@ -9,7 +9,7 @@ Current Crystal Motion displays five chapters and uses the historical dataset fo
 - `crystal.css` contains the broad layout and component layer.
 - `crystal-reference.css` contains the final reference-fidelity adjustments.
 - The current hero is a text-first points board; no WebGL scene or hero artwork is loaded.
-- Native scrolling and reduced-motion support remain design requirements; the current fixed masthead is under review.
+- Native scrolling and reduced-motion support remain design requirements; the masthead is in normal document flow.
 
 ## The League Chronicle — visual system v4
 

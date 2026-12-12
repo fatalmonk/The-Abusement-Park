@@ -155,7 +155,9 @@ describe('War Room resource contracts', () => {
     const response = await onRequestGet(context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' }));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect((await response.json()).meta.freshness).toBe('degraded');
+    const body = await response.json();
+    expect(body.meta.freshness).toBe('degraded');
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
     expect(writes.some(url => url.includes('manager-101-2'))).toBe(false);
   });
 });
