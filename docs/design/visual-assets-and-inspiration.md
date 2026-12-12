@@ -1,8 +1,8 @@
 # Crystal Matchday asset register — 2026-12-09
 
-Crystal hero artwork and responsive sources live under `public/assets/crystal-matchday/`. Heritage gallery sources live under `public/assets/heritage-gallery/`. Local font files include their OFL licenses.
+The Motion points-board hero is rendered by `public/index.html` and `public/styles/crystal-reference.css`; Crystal assets contain local fonts and OFL licenses. Retained heritage gallery sources live under `public/assets/heritage-gallery/`.
 
-The static Crystal artwork is the required render path. `public/scripts/crystal-scene.bundle.js` is progressive enhancement. Do not remove the static sources when changing the scene.
+The current hero requires no artwork or WebGL scene. The following Chronicle asset register preserves historical provenance; it does not imply the Archive view is currently available.
 
 The project is independent and not affiliated with the Premier League. Third-party football marks need owner review before production deployment.
 

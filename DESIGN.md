@@ -108,6 +108,10 @@ components:
 
 # The Abusement Park Design System
 
+## Current Motion revision
+
+The current implementation is a five-chapter live Matchday page with a text-first season leader board, local fonts and no WebGL. The standalone Archive/Chronicle UI is absent; the historical guidance below remains a restoration requirement rather than a claim of current functionality. The fixed masthead is an outstanding review item.
+
 ## Overview
 
 The Abusement Park is an editorial archive and live scoreboard for a long-running Fantasy Premier League community. Its current direction balances historical gravitas with match-day energy through large condensed headlines, dense mono labels, clear rankings, and flashes of vivid green. These conventions guide current work while leaving room for well-supported improvements to the visual direction.

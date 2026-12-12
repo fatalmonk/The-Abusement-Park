@@ -1,6 +1,6 @@
 # Crystal Matchday visual layer — 2026-12-09
 
-Crystal Matchday now sits above the Chronicle data system without replacing its live or historical semantics.
+Current Crystal Motion displays five chapters and uses the historical dataset for rivalry context; the standalone Chronicle UI is not present. The v4 section below documents the previous visual system.
 
 - Playfair Display carries the Crystal hero.
 - Inter carries Crystal navigation and controls.
@@ -8,8 +8,8 @@ Crystal Matchday now sits above the Chronicle data system without replacing its 
 - Ivory, obsidian, champagne, violet, and aqua are expressed through semantic tokens in `public/styles/app.css`.
 - `crystal.css` contains the broad layout and component layer.
 - `crystal-reference.css` contains the final reference-fidelity adjustments.
-- Static WebP sources are the required artwork path; the bundled Three.js scene is optional enhancement.
-- Normal document scrolling, reduced-motion fallback, and non-sticky navigation are part of the design, not implementation accidents.
+- The current hero is a text-first points board; no WebGL scene or hero artwork is loaded.
+- Native scrolling and reduced-motion support remain design requirements; the current fixed masthead is under review.
 
 ## The League Chronicle — visual system v4
 

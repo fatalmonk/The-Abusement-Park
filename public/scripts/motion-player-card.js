@@ -42,19 +42,21 @@ export function renderMotionPlayerCard(player, team) {
   const position = ['GK', 'DEF', 'MID', 'FWD'][player.position - 1] || 'Unknown position';
   const club = String(player.team ?? '').trim().toUpperCase();
   const boost = team.active_chip === 'bboost' || team.chip === 'bboost';
-  const role = player.projectedOut ? 'Projected OUT' : player.projectedIn ? 'Projected IN' : player.captain ? 'Captain' : player.viceCaptain ? 'Vice captain' : player.slot > 11 ? (boost ? 'Bench boost' : 'Bench') : 'Starter';
+  const role = player.captain ? 'Captain' : player.viceCaptain ? 'Vice captain' : player.slot > 11 ? (boost ? 'Bench boost' : 'Bench') : 'Starter';
+  const projection = player.projectedOut ? 'Projected OUT' : player.projectedIn ? 'Projected IN' : '';
+  const roleLabel = projection ? [role, projection].join(' · ') : role;
   const points = player.points == null || player.points === '' ? '—' : escapeHtml(player.points);
   const multiplier = player.multiplier == null ? 'Multiplier unavailable' : 'Multiplier ×' + escapeHtml(player.multiplier);
-  return `<article class="motion-player"${player.captain ? ' data-captain' : ''}${role === 'Bench' || role === 'Projected OUT' ? ' data-bench' : ''}>
+  return `<article class="motion-player"${player.captain ? ' data-captain' : ''}${player.projectedOut || (role === 'Bench' && !player.projectedIn) ? ' data-bench' : ''}>
     <div class="motion-player-art">
-      <span class="motion-player-position">${position}</span><span class="motion-player-role">${role}</span>
+      <span class="motion-player-position">${position}</span><span class="motion-player-role">${roleLabel}</span>
       ${renderKit(club)}
     </div>
     <div class="motion-player-body">
       <p class="motion-player-meta">${escapeHtml(club || position)}</p>
       <h3>${escapeHtml(player.name || 'Unknown player')}</h3>
       <strong class="motion-player-score">${points}</strong>
-      <p class="motion-player-meta">Reported player points</p>
+      <p class="motion-player-meta">${projection ? 'Projected player contribution' : 'Reported player points'}</p>
       <p class="motion-player-detail">${multiplier}</p>
     </div>
   </article>`;

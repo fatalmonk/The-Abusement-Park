@@ -114,6 +114,25 @@ describe('War Room resource contracts', () => {
     expect(body.metrics.scoreSource).toBe('pending');
   });
 
+  it('distinguishes unavailable event player points from a known zero', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async input => {
+      if (String(input).endsWith('/live/')) return jsonResponse({ elements: [
+        { id: 11, stats: { total_points: 0 } },
+        { id: 33, stats: { total_points: 4 } }
+      ] });
+      return original(input);
+    });
+    const body = await (await onRequestGet(context(
+      'https://example.test/api/war-room/manager/101?event=2', { entry: '101' }
+    ))).json();
+    expect(body.metrics.squad.find(p => p.id === 11).points).toBe(0);
+    expect(body.metrics.squad.find(p => p.id === 22).points).toBeNull();
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
+    expect(body.meta.freshness).toBe('degraded');
+  });
+
   it('rejects invalid entry and event IDs before any upstream request', async () => {
     const { onRequestGet: manager } = await import('../../functions/api/war-room/manager/[entry].js');
     const { onRequestGet: event } = await import('../../functions/api/war-room/event.js');

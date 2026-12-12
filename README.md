@@ -18,7 +18,7 @@ Full-page Crystal Motion previews captured by the Playwright visual regression s
 
 ## What is included
 
-- **Crystal Matchday home:** quiet-luxury editorial hero, responsive local artwork, current gameweek context, and league shortcuts.
+- **Crystal Matchday home:** quiet-luxury editorial hero, text-first season leader board, current gameweek context, and league shortcuts.
 - **Live league:** standings, rank movement, chips, captain and vice-captain, players still to play, transfer hits, ownership, and squad details.
 - **Manager comparison:** side-by-side squad and season decisions, with explicit partial-data states when a manager squad is unavailable.
 - **League insights:** mini-league captaincy and ownership drawn from loaded squads.
@@ -33,7 +33,7 @@ The interface uses native document navigation.
 - Compare moves to the manager comparison panel.
 - Same-page links use smooth scrolling. Users who prefer reduced motion receive immediate scrolling and shortened transitions.
 - Matchday deep links wait for live data before scrolling. Old Archive links return to Matchday.
-- The header is intentionally not sticky. Dense standings get the full viewport once the hero has passed.
+- The current Motion masthead is fixed; its viewport impact is a pending review finding.
 
 The Figma prototype mirrors the main navigation. Its Refresh control is a visual design control; it does not fetch live squad data. The coded site uses the existing FPL data flow and page refresh behavior.
 
@@ -46,7 +46,7 @@ The application uses static HTML, CSS, and native JavaScript modules. Cloudflare
 | Page structure | `public/index.html` |
 | Crystal Matchday styles | `public/styles/crystal.css`, `public/styles/crystal-reference.css` |
 | Crystal navigation and live hero context | `public/scripts/crystal-nav.js`, `public/scripts/crystal-reference.js` |
-| Progressive WebGL scene | `scripts/crystal-scene.js`, bundled to `public/scripts/crystal-scene.bundle.js` |
+| Motion chapters and player cards | `public/scripts/crystal-motion.js`, `public/scripts/motion-player-card.js` |
 | Historical data and manager mapping | `public/scripts/data.js` |
 | Historical calculations | `public/scripts/domain.js` |
 | Live league rendering | `public/scripts/live.js` |
@@ -54,7 +54,7 @@ The application uses static HTML, CSS, and native JavaScript modules. Cloudflare
 | Live API | `functions/api/standings.js`, `functions/api/war-room/` |
 | Design tokens and rules | `tokens.json`, `tailwind.theme.json`, `DESIGN.md` |
 
-The static hero remains usable when WebGL is unavailable. The 3D scene is progressive enhancement, not a dependency for navigation or live data.
+The text-first hero renders without WebGL or a scene bundle. Historical season records remain in the data module, but the standalone Archive and Chronicle views are not available in this revision.
 
 ## Local development
 
@@ -92,7 +92,7 @@ Validate the static application and run the design-token audit:
 npm run build
 ```
 
-The audit scans maintained CSS/JavaScript source and inline HTML. It excludes the generated `public/scripts/crystal-scene.bundle.js` bundle, which contains vendored Three.js internals.
+The audit scans maintained CSS/JavaScript source and inline HTML; no Crystal scene bundle is built.
 
 Run browser regression tests:
 
@@ -138,7 +138,7 @@ Edit the reviewed league records and manager configuration in `public/scripts/da
 | `LEAGUE_ID` | FPL mini-league ID used by the external league link. |
 | `seasons[]` | Season records: `{ year, winner, runnerUp?, img }`. |
 | `MANAGERS_EXTRA` | Managers who have never won and are not already season winners. |
-| `managers` | Built from winners and `MANAGERS_EXTRA`; optional avatars can be assigned here. |
+| `managers` | Derived in `domain.js` from season winners and `MANAGERS_EXTRA`. Configure extras as names or objects with `name` and `avatarUrl` in `data.js`; matching names override winner roster entries. |
 
 ## Documentation
 

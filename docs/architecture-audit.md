@@ -1,6 +1,6 @@
 # Current architecture — 2026-12-09
 
-The maintained repository is `saaedimam/the-abusement-park`. Crystal Matchday is the active home surface. It is implemented as static HTML and CSS with two small navigation/context scripts and an optional bundled Three.js scene. The static responsive artwork is the functional fallback.
+Current PR #18 context: Crystal Motion is a text-first Matchday surface implemented in static HTML, CSS and native JavaScript. The hero displays the season leader points; no WebGL scene is built or loaded. The historical audit below describes its original audited revision, not the current PR.
 
 Live standings still arrive through the Cloudflare Pages Functions. The browser renders standings before requesting optional War Room enrichment. Crystal reads the resulting `crystal:standings` event to update the hero; it does not create a second standings request.
 

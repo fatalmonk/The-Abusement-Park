@@ -8,7 +8,7 @@ npm run check
 npm run test:e2e
 ```
 
-The build bundles the Crystal scene, validates local assets, and runs the design-token audit. The audit covers maintained CSS/JavaScript and inline HTML, but excludes the generated `public/scripts/crystal-scene.bundle.js` artifact so third-party bundle internals are not mistaken for application-authored styles. `npm run check` runs lint, syntax validation, the full build gate, and Vitest coverage.
+The build validates local assets and runs the design-token audit over maintained CSS/JavaScript and inline HTML. No Crystal scene is compiled. `npm run check` runs lint, syntax validation, the full build gate, and Vitest coverage.
 
 The Crystal-specific browser files are:
 
@@ -17,7 +17,7 @@ The Crystal-specific browser files are:
 - `tests/e2e/crystal-mobile.spec.js`
 - `tests/e2e/quiet-live-panels.spec.js`
 
-Keep browser tests deterministic. Mock FPL responses, wait for asynchronous manager hydration where the behavior depends on it, and verify scroll destinations from geometry rather than arbitrary timeouts. WebGL tests must accept the static fallback.
+Keep browser tests deterministic. Mock FPL responses, wait for asynchronous manager hydration where the behavior depends on it, and verify scroll destinations from geometry rather than arbitrary timeouts. The text-first hero does not require WebGL. Historical archive cases below are future regression targets until its UI is restored.
 
 ## Testing Strategy
 

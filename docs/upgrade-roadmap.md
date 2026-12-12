@@ -2,11 +2,11 @@
 
 Completed in the Crystal Matchday integration:
 
-- premium responsive home surface with local artwork;
-- Home, League, Compare, Archive, Insights, and Chronicle navigation;
+- premium responsive text-first home surface;
+- Home, League, Players, Compare and Insights navigation;
 - reduced-motion scroll behavior and view-changing deep links;
 - live hero context from the existing standings request;
-- static fallback for the optional WebGL scene;
+- text-first points board without WebGL;
 - AP monogram and AFC 2026/27 annotation corrections;
 - focused navigation, responsive, accessibility, and comparison tests;
 - CodeQL workflow and current CI fixes from the Chronicle branch.
@@ -20,6 +20,8 @@ Remaining release work:
 - decide when the report-only CSP can be enforced without breaking required assets.
 
 ## Upgrade Roadmap
+
+Standalone Archive and Chronicle navigation remain outstanding in this Motion revision.
 
 ## Principles
 

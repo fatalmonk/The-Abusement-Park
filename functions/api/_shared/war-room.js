@@ -152,23 +152,23 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   const players = new Map((bootstrap?.elements || []).map(p => [p.id, p]));
   const teams = new Map((bootstrap?.teams || []).map(t => [t.id, t.short_name]));
   const live = new Map((eventData?.live?.elements || []).map(p => [p.id, {
-    points: p.stats?.total_points ?? 0,
+    points: Number.isFinite(p.stats?.total_points) ? p.stats.total_points : null,
     appeared: (p.stats?.minutes ?? 0) > 0 || (p.stats?.yellow_cards ?? 0) > 0 || (p.stats?.red_cards ?? 0) > 0
   }]));
   const finished = finishedTeams(eventData?.fixtures);
   const pending = pendingTeams(eventData?.fixtures, finished);
   const squad = picks ? projectSubs(picks.picks.map(pick => {
     const player = players.get(pick.element) || {};
-    const stats = live.get(pick.element) || { points: 0, appeared: false };
+    const stats = live.get(pick.element) || { points: null, appeared: false };
     const multiplier = pick.multiplier ?? 0;
     return {
       id: pick.element, name: player.web_name || `Player ${pick.element}`,
       team: teams.get(player.team) || '', teamId: player.team ?? null,
       position: player.element_type ?? null, slot: pick.position,
-      points: stats.points * multiplier, rawPoints: stats.points, appeared: stats.appeared, multiplier,
+      points: stats.points == null ? null : stats.points * multiplier, rawPoints: stats.points, appeared: stats.appeared, multiplier,
       captain: Boolean(pick.is_captain), viceCaptain: Boolean(pick.is_vice_captain)
     };
-  }), finished).map(player => {
+  }), picks.picks.every(pick => Number.isFinite(live.get(pick.element)?.points)) ? finished : new Set()).map(player => {
     const active = player.projectedIn || ((player.slot <= 11 || picks.active_chip === 'bboost') && !player.projectedOut);
     return {
       id: player.id, name: player.name, team: player.team, position: player.position, slot: player.slot,
@@ -176,15 +176,16 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
       viceCaptain: player.viceCaptain,
       ...(player.projectedIn ? { projectedIn: true, replaces: player.replaces } : {}),
       ...(player.projectedOut ? { projectedOut: true } : {}),
-      ...(active && !player.appeared && pending.has(player.teamId) ? { toPlay: true } : {})
+      ...(active && player.rawPoints != null && !player.appeared && pending.has(player.teamId) ? { toPlay: true } : {})
     };
   }) : [];
+  if (squad.some(player => player.points == null) && !failed.includes('event')) failed.push('event');
   const latest = history?.current.at(-1);
   const hit = picks?.entry_history?.event === event && Number.isFinite(picks.entry_history.event_transfers_cost)
     ? picks.entry_history.event_transfers_cost : null;
   const official = picks?.entry_history?.event === event && Number.isFinite(picks.entry_history.points)
     ? picks.entry_history.points : null;
-  const projected = squad.some(p => p.projectedIn || p.projectedOut)
+  const projected = squad.every(p => Number.isFinite(p.points)) && squad.some(p => p.projectedIn || p.projectedOut)
     ? squad.reduce((sum, p) => sum + p.points, 0) - (hit ?? 0) : null;
   const liveHasPoints = [...live.values()].some(p => p.points > 0);
   const gross = official === 0 && liveHasPoints ? null : (official ?? (latest?.event === event ? latest.points : null));
@@ -198,7 +199,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     hitCost: hit, chip: picks?.active_chip ?? null,
     captain: squad.find(p => p.captain) ? { id: squad.find(p => p.captain).id, name: squad.find(p => p.captain).name } : null,
     vice: squad.find(p => p.viceCaptain) ? { id: squad.find(p => p.viceCaptain).id, name: squad.find(p => p.viceCaptain).name } : null,
-    yetToPlay: picks && eventData ? squad.filter(p => p.toPlay).length : null,
+    yetToPlay: picks && eventData && squad.every(p => p.points != null) ? squad.filter(p => p.toPlay).length : null,
     picksKnown: Boolean(picks), season: seasonTotal ?? latest?.total_points ?? null,
     squad, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
     ...careerProfile(history?.past)

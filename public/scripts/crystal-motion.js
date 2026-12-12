@@ -38,7 +38,7 @@ function draw() {
   }
   const stale = lastDetail.stale || lastDetail.freshness === 'stale' || team?.managerFreshness === 'stale';
   const partial = lastDetail.degraded || lastDetail.freshness === 'degraded' || team?.managerFreshness === 'degraded';
-  status.textContent = lastDetail.unavailable ? 'Standings unavailable.' : squad.length ? [squad.length + ' players', stale ? 'Last known data' : partial ? 'Partial data' : 'Reported scores', 'Multipliers shown separately'].join(' · ') : 'Squad scores not yet available.';
+  status.textContent = lastDetail.unavailable ? 'Standings unavailable.' : squad.length ? [squad.length + ' players', stale ? 'Last known data' : partial || squad.some(player => player.points == null) ? 'Partial data' : squad.some(player => player.projectedIn || player.projectedOut) ? 'Projected contributions' : 'Reported scores', 'Multipliers shown separately'].join(' · ') : 'Squad scores not yet available.';
   controls();
 }
 window.addEventListener('crystal:standings', event => {

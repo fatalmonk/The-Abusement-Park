@@ -1,5 +1,13 @@
 # Crystal Matchday — final design and integration QA
 
+## Current PR #18 status
+
+The five-chapter Motion layout retains the live FPL path, but the standalone Archive/Chronicle UI is absent. The hero is a text-first points board with local fonts, not artwork or WebGL. Bottom navigation links reach Home, League, Players, Compare and Insights. The fixed masthead remains a separate review finding. Legacy Archive URLs redirect to Matchday. Current revision CI and visual acceptance must be verified separately.
+
+## Historical QA record (2026-12-09)
+
+The observations and results below describe the earlier design, not acceptance of the current Motion revision.
+
 ## Verdict
 
 Crystal Matchday is integrated on `main`. The current build keeps the existing FPL data path and archive while adding the quiet-luxury home surface, responsive artwork, AP/AFC annotation fixes, navigation, and a tested path into the live league tools.
