@@ -9,7 +9,7 @@ Current Crystal Motion displays five chapters and uses the historical dataset fo
 - `crystal.css` contains the broad layout and component layer.
 - `crystal-reference.css` contains the final reference-fidelity adjustments.
 - The current hero is a text-first points board; no WebGL scene or hero artwork is loaded.
-- Native scrolling and reduced-motion support remain design requirements; the masthead is in normal document flow.
+- Native scrolling and reduced-motion support remain design requirements; the masthead is in normal document flow below 768px and fixed at 768px and above.
 
 ## The League Chronicle — visual system v4
 

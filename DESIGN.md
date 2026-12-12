@@ -110,7 +110,7 @@ components:
 
 ## Current Motion revision
 
-The current implementation is a five-chapter live Matchday page with a text-first season leader board, local fonts and no WebGL. Archive and Chronicle are restored as a separate `/archive/` page using the shared historical dataset. The Matchday masthead is in normal flow. Current visual and accessibility acceptance remains subject to verification.
+The current implementation is a five-chapter live Matchday page with a text-first season leader board, local fonts and no WebGL. Archive and Chronicle are restored as a separate `/archive/` page using the shared historical dataset. The Matchday masthead is in normal flow below 768px and fixed at 768px and above, retaining the requested desktop behavior. Current visual and accessibility acceptance remains subject to verification.
 
 ## Overview
 

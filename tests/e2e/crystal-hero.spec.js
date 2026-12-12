@@ -45,8 +45,13 @@ test('Crystal Matchday has a responsive text-only hero, navigation and footer', 
   const footer = page.locator('.crystal-footer');
   await footer.scrollIntoViewIfNeeded();
   await expect(footer).toBeVisible();
-  await expect(page.locator('.crystal-header')).toHaveCSS('position', 'relative');
-  expect(await page.locator('.crystal-header').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  const masthead = page.locator('.crystal-header');
+  await expect(masthead).toHaveCSS('position', width >= 768 ? 'fixed' : 'relative');
+  if (width >= 768) {
+    expect(await masthead.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(0);
+  } else {
+    await expect.poll(() => masthead.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  }
   await expect(footer.getByRole('navigation', { name: 'Footer navigation' })).toBeVisible();
   await expect(footer.getByText(/Data sourced from Fantasy Premier League/)).toBeVisible();
   await expect(footer.getByText(/Independent fan project/)).toBeVisible();

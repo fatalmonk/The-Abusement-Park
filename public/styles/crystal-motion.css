@@ -69,6 +69,13 @@ body.motion-v3 .motion-chapter :focus-visible,body.motion-v3 .crystal-bottom-nav
 body.motion-v3 .crystal-footer{margin:0;padding:28px max(5vw,18px);border-radius:0}
 .motion-reveal{animation:motion-enter .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes motion-enter{from{opacity:.3;transform:translateY(24px);filter:blur(7px)}to{opacity:1;transform:none;filter:none}}
+/* Keep the approved desktop masthead; narrow screens use normal document flow. */
+@media (min-width: 768px) {
+  html:has(.motion-v3) { scroll-padding-top:64px; }
+  body.motion-v3 .container { padding-top:64px; }
+  body.motion-v3 .crystal-header { position:fixed; inset:0 0 auto; }
+  body.motion-v3 .motion-chapter { min-height:calc(100svh - 140px - env(safe-area-inset-bottom)); }
+}
 @media(min-width:800px){body.motion-v3 .crystal-bottom-nav{padding-inline:max(12%,60px)}body.motion-v3 .crystal-bottom-nav a{flex-direction:row;font-size:14px}}
 @media(max-width:767px){body.motion-v3 .crystal-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "scoreboard" "shortcuts";gap:16px}body.motion-v3 .crystal-hero .crystal-hero-copy h2{font-size:clamp(47px,12vw,70px)}body.motion-v3 .crystal-points-value{font-size:clamp(52px,14vw,80px)}body.motion-v3 .motion-chapter{padding:42px 16px 28px}#motion-deck{grid-auto-columns:minmax(150px,65%)}}
 @media(prefers-reduced-motion:reduce){html:has(.motion-v3){scroll-snap-type:none;scroll-behavior:auto}.motion-reveal{animation:none}}

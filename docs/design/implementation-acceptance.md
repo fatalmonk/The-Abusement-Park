@@ -4,7 +4,7 @@
 - [ ] Archive and Chronicle destinations restored at `/archive/`; verify browser regression before acceptance.
 - [x] Legacy Archive-to-Compare URLs redirect to Matchday and wait for hydration; historical destinations route to `/archive/`.
 - [x] Reduced-motion preferences disable smooth scrolling and long transitions.
-- [ ] Normal-flow masthead implemented; verify scrolling across viewports.
+- [ ] Responsive masthead: normal flow below 768px, fixed from 768px; verify scrolling and visual baselines across viewports.
 - [x] Text-first points board requires no WebGL or artwork.
 - [ ] Artwork and engraving acceptance: not applicable to the current text-first hero.
 - [x] Manager comparison labels partial and unavailable data.

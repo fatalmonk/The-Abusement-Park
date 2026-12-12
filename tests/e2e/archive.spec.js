@@ -42,12 +42,20 @@ test('Legacy archive links retain historical fragments', async ({ page }) => {
   await expect(page.locator('#chronicle')).toBeVisible();
 });
 
-test('Matchday links preserve the document and masthead scrolls away', async ({ page }) => {
+test('Matchday links preserve the document and responsive masthead behavior', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => { document.body.dataset.navigationProbe = 'present'; });
   await page.getByRole('link', { name: 'Compare managers', exact: true }).first().click();
   await expect(page).toHaveURL(/\/#live-compare$/);
   await expect(page.locator('body')).toHaveAttribute('data-navigation-probe', 'present');
   await expect(page.locator('#live-compare')).toBeVisible();
-  await expect.poll(() => page.locator('.crystal-header').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  const header = page.locator('.crystal-header');
+  const desktop = page.viewportSize().width >= 768;
+  await expect(header).toHaveCSS('position', desktop ? 'fixed' : 'relative');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(64);
+  if (desktop) {
+    await expect.poll(() => header.evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(0);
+  } else {
+    await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  }
 });

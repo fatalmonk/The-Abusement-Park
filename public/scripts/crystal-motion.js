@@ -80,9 +80,10 @@ let queued = false;
 function update() {
   const max = document.documentElement.scrollHeight - window.innerHeight;
   progress.style.transform = 'scaleX(' + (max > 0 ? Math.max(0, Math.min(1, window.scrollY/max)) : 0) + ')';
+  const topInset = window.matchMedia('(min-width: 768px)').matches ? 64 : 0;
   const active = chapters.reduce((best, chapter) => {
     const rect = chapter.getBoundingClientRect();
-    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight - 76) - Math.max(rect.top, 0));
+    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight - 76) - Math.max(rect.top, topInset));
     return visible > best.visible ? {id:chapter.id,visible} : best;
   },{id:'motion-home',visible:0});
   links.forEach(link => {

@@ -2,7 +2,7 @@
 
 ## Current PR #18 status
 
-The five-chapter Motion layout retains the live FPL path. A separate `/archive/` page restores historical filters, podium, records, authentic screenshots and missing-scan states. The hero remains a text-first points board with local fonts, not artwork or WebGL. The masthead is in normal flow; the five-link bottom navigation is unchanged. Legacy Archive URLs lead to the archive unless they target a live section. Current CI and visual acceptance must be verified separately.
+The five-chapter Motion layout retains the live FPL path. A separate `/archive/` page restores historical filters, podium, records, authentic screenshots and missing-scan states. The hero remains a text-first points board with local fonts, not artwork or WebGL. The masthead is in normal flow below 768px and fixed at 768px and above; the five-link bottom navigation is unchanged. Legacy Archive URLs lead to the archive unless they target a live section. Current CI and visual acceptance must be verified separately.
 
 ## Historical QA record (2026-12-09)
 

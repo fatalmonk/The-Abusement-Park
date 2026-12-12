@@ -34,7 +34,7 @@ The interface uses native document navigation.
 - Compare moves to the manager comparison panel.
 - Same-page links use smooth scrolling. Users who prefer reduced motion receive immediate scrolling and shortened transitions.
 - Matchday deep links wait for live data before scrolling. Legacy Archive links open `/archive/`; links targeting live sections retain Matchday.
-- The Motion masthead scrolls in normal document flow; bottom chapter navigation remains accessible.
+- Below 768px the Motion masthead scrolls in normal document flow; at 768px and above the existing fixed desktop masthead is retained. Bottom chapter navigation remains accessible.
 
 The Figma prototype mirrors the main navigation. Its Refresh control is a visual design control; it does not fetch live squad data. The coded site uses the existing FPL data flow and page refresh behavior.
 
