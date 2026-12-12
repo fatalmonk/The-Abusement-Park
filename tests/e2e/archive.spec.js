@@ -42,6 +42,12 @@ test('Legacy archive links retain historical fragments', async ({ page }) => {
   await expect(page.locator('#chronicle')).toBeVisible();
 });
 
+test('Legacy cabinet-title links reach the Roll of Honour', async ({ page }) => {
+  await page.goto('/?view=archive#cabinet-title');
+  await expect(page).toHaveURL(/\/archive\/#chronicle$/);
+  await expect(page.getByRole('heading', { name: 'Roll of Honour' })).toBeInViewport();
+});
+
 test('Matchday links preserve the document and responsive masthead behavior', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => { document.body.dataset.navigationProbe = 'present'; });

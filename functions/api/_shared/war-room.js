@@ -77,6 +77,7 @@ function projectSubs(squad, finished) {
   const captain = starters.find(player => player.captain);
   const vice = result.find(player => player.viceCaptain);
   if (captain && absent(captain) && vice?.appeared && active.has(vice.id)) {
+    if (vice.multiplier !== 2) vice.captaincyProjected = true;
     vice.multiplier = 2;
     vice.points = vice.rawPoints * 2;
   }
@@ -176,6 +177,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
       viceCaptain: player.viceCaptain,
       ...(player.projectedIn ? { projectedIn: true, replaces: player.replaces } : {}),
       ...(player.projectedOut ? { projectedOut: true } : {}),
+      ...(player.captaincyProjected ? { captaincyProjected: true } : {}),
       ...(active && player.rawPoints != null && !player.appeared && pending.has(player.teamId) ? { toPlay: true } : {})
     };
   }) : [];

@@ -212,8 +212,18 @@ describe('War Room squad projections (relocated from standings fan-out)', () => 
       positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
       minutes: { 5: 0 }, captainId: 5, viceId: 6, points: { 13: 5 }
     });
-    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4 });
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
     expect(metrics.captain).toEqual({ id: 5, name: 'P5' });
+  });
+
+  it('preserves captaincy projection provenance without a projected substitution', async () => {
+    const metrics = await runSquad({
+      positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
+      minutes: { 5: 0, 12: 0, 13: 0, 14: 0, 15: 0 },
+      captainId: 5, viceId: 6
+    });
+    expect(metrics.squad.some(p => p.projectedIn || p.projectedOut)).toBe(false);
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
   });
 
   it('uses only the substitute goalkeeper for a missing goalkeeper', async () => {

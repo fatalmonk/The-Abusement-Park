@@ -43,7 +43,7 @@ export function renderMotionPlayerCard(player, team) {
   const club = String(player.team ?? '').trim().toUpperCase();
   const boost = team.active_chip === 'bboost' || team.chip === 'bboost';
   const role = player.captain ? 'Captain' : player.viceCaptain ? 'Vice captain' : player.slot > 11 ? (boost ? 'Bench boost' : 'Bench') : 'Starter';
-  const projection = player.projectedOut ? 'Projected OUT' : player.projectedIn ? 'Projected IN' : '';
+  const projection = player.projectedOut ? 'Projected OUT' : player.projectedIn ? 'Projected IN' : player.captaincyProjected ? 'Projected captaincy' : '';
   const roleLabel = projection ? [role, projection].join(' · ') : role;
   const points = player.points == null || player.points === '' ? '—' : escapeHtml(player.points);
   const multiplier = player.multiplier == null ? 'Multiplier unavailable' : 'Multiplier ×' + escapeHtml(player.multiplier);
