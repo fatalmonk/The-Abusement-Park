@@ -91,6 +91,24 @@ test('homepage visual baseline matches', async ({ page }) => {
   });
 });
 
+test('archive visual baseline matches', async ({ page }) => {
+  await page.goto('/archive/');
+  await expect(page.locator('#podium .podium-card')).toHaveCount(3);
+  await expect(page.locator('#history .history-card')).toHaveCount(18);
+  await expect(page.locator('#history .history-plate-missing')).toHaveCount(10);
+  const scans = page.locator('#history .history-plate img');
+  await expect(scans).toHaveCount(8);
+  await scans.evaluateAll(images => Promise.all(images.map(image => {
+    image.loading = 'eager';
+    return image.decode();
+  })));
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot('archive.png', {
+    fullPage: true,
+    animations: 'disabled'
+  });
+});
+
 test('Matchday stands alone with deterministic live standings', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'The Abusement Park' })).toBeVisible();
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
