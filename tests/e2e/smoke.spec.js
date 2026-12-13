@@ -395,7 +395,13 @@ test('Standings expansion shows Motion jerseys, player scores and accessible mot
   await expect(captain.locator('[data-kit-body]')).toHaveAttribute('fill', '#E1262C');
   await expect(bench.locator('[data-kit-body]')).toHaveAttribute('fill', '#86C4EA');
   await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('motion-card-enter');
-  const next = row.getByRole('button', { name: 'Next player' });
+  await expect.poll(() => captain.locator('.motion-player-position').evaluate(el => window.getComputedStyle(el).position)).toBe('absolute');
+  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).borderColor)).toBe('rgb(180, 154, 106)');
+  await expect.poll(async () => Number(await bench.evaluate(card => window.getComputedStyle(card).opacity))).toBeLessThan(0.9);
+  const next = row.locator('.motion-inline-arrows button[aria-label="Next player"]');
+  const nextBox = await next.boundingBox();
+  expect(nextBox.width).toBeGreaterThanOrEqual(44);
+  expect(nextBox.height).toBeGreaterThanOrEqual(44);
   await next.click();
   await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(5);
   await page.emulateMedia({ reducedMotion: 'reduce' });
