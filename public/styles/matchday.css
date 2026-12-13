@@ -92,11 +92,18 @@ body.motion-v3 .crystal-header {
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
 .crystal-header-archive:hover {
   background: var(--hover-dark);
   border-color: var(--border-control-dark);
+}
+
+.crystal-header-archive:active {
+  scale: 0.96;
 }
 
 .crystal-header-est {
@@ -222,11 +229,17 @@ body.motion-v3 .crystal-hero {
   border: 1px solid var(--border-control-dark);
   color: var(--text-primary-dark);
   background: var(--surface-matchday-raised);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
 .crystal-button:hover {
   background: var(--hover-dark);
+}
+
+.crystal-button:active {
+  scale: 0.96;
 }
 
 .crystal-button-primary {
@@ -317,11 +330,18 @@ body.motion-v3 .crystal-hero {
   border: 1px solid var(--border-subtle-dark);
   border-radius: var(--radius-sm);
   color: var(--text-primary-dark);
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
 .crystal-feature-nav a:hover {
   background: var(--hover-dark);
   border-color: var(--border-control-dark);
+}
+
+.crystal-feature-nav a:active {
+  scale: 0.96;
 }
 
 .crystal-feature-nav svg {
@@ -577,8 +597,17 @@ body.motion-v3 .live-section.motion-chapter > * {
 }
 
 .live-profile-link {
+  position: relative;
+  display: inline-block;
   color: inherit;
   text-decoration: none;
+  transition: color 150ms ease-out;
+}
+
+.live-profile-link::after {
+  content: '';
+  position: absolute;
+  inset: -11px -4px;
 }
 
 .live-profile-link:hover {
@@ -665,6 +694,14 @@ body.motion-v3 .live-section.motion-chapter > * {
   font-size: 12px;
 }
 
+.live-squad-toggle svg {
+  transition: transform 150ms ease-out;
+}
+
+.live-squad-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
 .live-retry {
   margin-left: 8px;
   min-height: 44px;
@@ -673,6 +710,17 @@ body.motion-v3 .live-section.motion-chapter > * {
   background: var(--surface-archive-raised);
   border: 1px solid var(--border-control-light);
   border-radius: var(--radius-sm);
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.live-retry:hover {
+  background: var(--hover-light);
+}
+
+.live-retry:active:not(:disabled) {
+  scale: 0.96;
 }
 
 .live-toggle {
@@ -693,6 +741,7 @@ body.motion-v3 .live-section.motion-chapter > * {
 .live-projected-note {
   color: var(--danger-on-ink);
   font-size: 12px;
+  text-wrap: pretty;
 }
 
 .live-squad-pitch {
@@ -750,6 +799,7 @@ body.motion-v3 .live-section.motion-chapter > * {
 .live-player-points {
   color: var(--text-primary-dark);
   font: 600 12px/1 var(--font-data);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -814,6 +864,21 @@ body.motion-v3 .live-section.motion-chapter > * {
   border: 1px solid var(--border-control-dark);
   border-radius: var(--radius-sm);
   font: 600 13px/1.2 var(--font-data);
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.motion-deck-tools button:hover:not(:disabled),
+#motion-pitch-toggle:hover:not(:disabled),
+.motion-inline-pitch summary:hover {
+  background: var(--hover-dark);
+}
+
+.motion-deck-tools button:active:not(:disabled),
+#motion-pitch-toggle:active:not(:disabled),
+.motion-inline-pitch summary:active {
+  scale: 0.96;
 }
 
 .motion-deck-tools button:disabled,
@@ -975,6 +1040,17 @@ body.motion-v3 .live-section.motion-chapter > * {
   border: 1px solid var(--border-control-dark);
   border-radius: var(--radius-sm);
   font: 600 14px/1 var(--font-data);
+  transition-property: background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.motion-inline-arrows button:hover:not(:disabled) {
+  background: var(--hover-dark);
+}
+
+.motion-inline-arrows button:active:not(:disabled) {
+  scale: 0.96;
 }
 
 .motion-inline-arrows button:disabled {
@@ -1279,6 +1355,7 @@ body.motion-v3 .crystal-bottom-nav a {
   color: var(--text-secondary-dark);
   text-decoration: none;
   font: 600 12px/1 var(--font-data);
+  transition: color 150ms ease-out;
 }
 
 body.motion-v3 .crystal-bottom-nav a svg {
@@ -1323,8 +1400,28 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
     scroll-snap-type: none;
     scroll-behavior: auto;
   }
-  .crystal-button {
+  .crystal-button,
+  .crystal-header-archive,
+  .crystal-feature-nav a,
+  .live-profile-link,
+  .live-retry,
+  .motion-deck-tools button,
+  #motion-pitch-toggle,
+  .motion-inline-pitch summary,
+  .motion-inline-arrows button,
+  .crystal-desktop-nav a,
+  body.motion-v3 .crystal-bottom-nav a {
     transition: none;
+  }
+  .crystal-button:active,
+  .crystal-header-archive:active,
+  .crystal-feature-nav a:active,
+  .live-retry:active,
+  .motion-deck-tools button:active,
+  #motion-pitch-toggle:active,
+  .motion-inline-pitch summary:active,
+  .motion-inline-arrows button:active {
+    scale: none;
   }
   [data-crystal-hero-points],
   .motion-reveal,
@@ -1358,6 +1455,9 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
   }
   .crystal-desktop-nav a:hover {
     color: var(--text-primary-dark);
