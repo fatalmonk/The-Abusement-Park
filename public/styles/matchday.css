@@ -769,7 +769,12 @@ body.motion-v3 .live-section.motion-chapter > * {
   border: 1px solid var(--border-subtle-dark);
 }
 
-.live-player-benched { opacity: 0.6; }
+.live-player-benched {
+  border-style: dashed;
+  color: var(--text-secondary-dark);
+}
+.live-player-benched .live-player-shirt { opacity: 0.6; }
+.live-player-benched .live-player-points { color: var(--text-secondary-dark); }
 .live-player-sub-in { border-color: var(--success-on-ink); }
 .live-player-sub-out { border-color: var(--danger-on-ink); }
 
@@ -1395,41 +1400,6 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html:has(.motion-v3) {
-    scroll-snap-type: none;
-    scroll-behavior: auto;
-  }
-  .crystal-button,
-  .crystal-header-archive,
-  .crystal-feature-nav a,
-  .live-profile-link,
-  .live-retry,
-  .motion-deck-tools button,
-  #motion-pitch-toggle,
-  .motion-inline-pitch summary,
-  .motion-inline-arrows button,
-  .crystal-desktop-nav a,
-  body.motion-v3 .crystal-bottom-nav a {
-    transition: none;
-  }
-  .crystal-button:active,
-  .crystal-header-archive:active,
-  .crystal-feature-nav a:active,
-  .live-retry:active,
-  .motion-deck-tools button:active,
-  #motion-pitch-toggle:active,
-  .motion-inline-pitch summary:active,
-  .motion-inline-arrows button:active {
-    scale: none;
-  }
-  [data-crystal-hero-points],
-  .motion-reveal,
-  .motion-inline-rail .motion-player {
-    animation: none;
-  }
-}
-
 /* Responsive layout */
 @media (min-width: 768px) {
   html:has(.motion-v3) { scroll-padding-top: 64px; }
@@ -1465,6 +1435,9 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .crystal-desktop-nav a[aria-current] {
     color: var(--text-primary-dark);
     box-shadow: inset 0 -2px 0 var(--rule-dark);
+  }
+  .crystal-desktop-nav a[aria-current]:focus-visible {
+    box-shadow: inset 0 -2px 0 var(--rule-dark), 0 0 0 2px var(--focus-offset-dark), 0 0 0 4px var(--focus-ring-dark);
   }
   .crystal-desktop-nav .crystal-nav-archive {
     padding: 6px 12px;
@@ -1579,4 +1552,40 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
   }
   .live-gw-hit { white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.motion-v3) {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+  .crystal-button,
+  .crystal-header-archive,
+  .crystal-feature-nav a,
+  .live-profile-link,
+  .live-squad-toggle svg,
+  .live-retry,
+  .motion-deck-tools button,
+  #motion-pitch-toggle,
+  .motion-inline-pitch summary,
+  .motion-inline-arrows button,
+  .crystal-desktop-nav a,
+  body.motion-v3 .crystal-bottom-nav a {
+    transition: none;
+  }
+  .crystal-button:active,
+  .crystal-header-archive:active,
+  .crystal-feature-nav a:active,
+  .live-retry:active,
+  .motion-deck-tools button:active,
+  #motion-pitch-toggle:active,
+  .motion-inline-pitch summary:active,
+  .motion-inline-arrows button:active {
+    scale: none;
+  }
+  [data-crystal-hero-points],
+  .motion-reveal,
+  .motion-inline-rail .motion-player {
+    animation: none;
+  }
 }

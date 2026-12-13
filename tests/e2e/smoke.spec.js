@@ -441,3 +441,164 @@ test('Standings expansion shows Motion jerseys, player scores and accessible mot
   await expect(row.locator('.live-squad-pitch')).toBeVisible();
   await expect(page.locator('#motion-deck [data-kit-body]').first()).toHaveAttribute('fill', '#E1262C');
 });
+
+test('Active desktop navigation keeps keyboard focus visible and honors reduced motion', async ({ page }, info) => {
+  test.skip(info.project.use.viewport.width < 768, 'Desktop navigation is shown at 768px and above.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  const activeLink = page.locator('.crystal-desktop-nav a[aria-current]').first();
+  await expect(activeLink).toBeVisible();
+  await expect(activeLink).toHaveCSS('transition-duration', '0.15s');
+
+  const restingShadow = await activeLink.evaluate(el => window.getComputedStyle(el).boxShadow);
+  expect(restingShadow).toContain('inset');
+
+  await page.locator('.crystal-wordmark').focus();
+  await page.keyboard.press('Tab');
+  await expect(activeLink).toBeFocused();
+  const focused = await activeLink.evaluate(el => ({
+    focusVisible: el.matches(':focus-visible'),
+    boxShadow: window.getComputedStyle(el).boxShadow
+  }));
+  expect(focused.focusVisible).toBe(true);
+  expect(focused.boxShadow).not.toBe(restingShadow);
+  expect(focused.boxShadow).toContain('inset');
+  expect(focused.boxShadow).toContain('rgb(243, 240, 232) 0px 0px 0px 4px');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(activeLink).toHaveCSS('transition-property', 'none');
+  await expect(activeLink).toHaveCSS('transition-duration', '0s');
+});
+
+test('Projected-out tactical player labels preserve contrast while dimming only decorative shirt', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Verifies tactical pitch projected-out contrast on desktop.');
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[1].projectedOut = true;
+    metrics.squad.push({
+      id: 77, name: 'Reserve', team: 'MCI', position: 4, slot: 12,
+      points: 5, multiplier: 1, captain: false, viceCaptain: false, projectedIn: true
+    });
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  const row = page.locator('[data-live-entry="101"]');
+  await row.getByRole('button', { name: 'Player scores' }).click();
+  await row.getByText('Show tactical pitch', { exact: true }).click();
+
+  const outPlayer = row.locator('.live-player.live-player-benched.live-player-sub-out');
+  await expect(outPlayer).toBeVisible();
+  await expect(outPlayer).toHaveCSS('opacity', '1');
+  await expect(outPlayer.locator('.live-player-shirt')).toHaveCSS('opacity', '0.6');
+
+  const colors = await outPlayer.evaluate(el => {
+    const toHex = rgb => {
+      const channels = rgb.match(/[\d.]+/g).slice(0, 3).map(v => Math.round(Number(v)));
+      return `#${channels.map(v => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    };
+    const captain = el.querySelector('.live-player-name b');
+    const status = el.querySelector('.live-player-name em');
+    const name = el.querySelector('.live-player-name');
+    const points = el.querySelector('.live-player-points');
+    return {
+      bg: toHex(window.getComputedStyle(el).backgroundColor),
+      name: toHex(window.getComputedStyle(name).color),
+      captain: toHex(window.getComputedStyle(captain).color),
+      status: toHex(window.getComputedStyle(status).color),
+      points: toHex(window.getComputedStyle(points).color)
+    };
+  });
+  expect(contrastRatio(colors.name, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.captain, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.status, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.points, colors.bg)).toBeGreaterThanOrEqual(4.5);
+
+  const axe = await new AxeBuilder({ page })
+    .include('.live-squad')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('Expanded viewport-exceeding standings keeps League active until Players takes over', async ({ page }, info) => {
+  test.skip(![390, 1440].includes(info.project.use.viewport.width), 'Verifies chapter tracking on mobile and desktop.');
+  await page.route(/\/api\/war-room\/manager\//, async route => {
+    const entry = Number(new URL(route.request().url()).pathname.split('/').pop());
+    await route.fulfill({
+      json: {
+        entry,
+        event: bootstrapFixture.events[1].id,
+        metrics: { month: 60, event: bootstrapFixture.events[1].id, gameweek: 60, season: 1500, picksKnown: true, squad: [] }
+      }
+    });
+  });
+  await page.route('**/api/standings', async route => {
+    const results = Array.from({ length: 18 }, (_, index) => ({
+      entry: 1001 + index,
+      rank: index + 1,
+      last_rank: index + 1,
+      total: 1500 - index * 12,
+      event_total: 60 - index,
+      player_name: `Manager ${index + 1}`,
+      entry_name: `Club ${index + 1}`
+    }));
+    await route.fulfill({
+      json: {
+        ...standingsFixture,
+        standings: { ...standingsFixture.standings, results },
+        meta: {
+          fetchedAt: '2025-08-20T12:00:00.000Z',
+          leagueId: '113546',
+          freshness: 'fresh',
+          stale: false,
+          degraded: false,
+          currentEvent: bootstrapFixture.events[1].id
+        }
+      }
+    });
+  });
+  await page.reload();
+  const toggle = page.locator('[data-live-toggle]');
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator('#live-widget-content .live-row')).toHaveCount(18);
+
+  const navSelector = info.project.use.viewport.width < 768 ? '.crystal-bottom-nav' : '.crystal-desktop-nav';
+  const leagueLink = page.locator(navSelector).getByRole('link', { name: 'League' });
+  const playersLink = page.locator(navSelector).getByRole('link', { name: 'Players' });
+
+  const metrics = await page.evaluate(() => {
+    const standings = document.getElementById('live-widget-section');
+    const players = document.getElementById('motion-players');
+    const sRect = standings.getBoundingClientRect();
+    const pRect = players.getBoundingClientRect();
+    const topPad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const bottomNav = document.querySelector('.crystal-bottom-nav');
+    const navH = bottomNav && window.getComputedStyle(bottomNav).display !== 'none'
+      ? bottomNav.getBoundingClientRect().height
+      : 0;
+    const usable = window.innerHeight - topPad - navH;
+    return {
+      standingsTop: sRect.top + window.scrollY,
+      standingsHeight: sRect.height,
+      playersTop: pRect.top + window.scrollY,
+      topPad,
+      usable,
+      viewportHeight: window.innerHeight
+    };
+  });
+  expect(metrics.standingsHeight).toBeGreaterThan(metrics.viewportHeight * 1.5);
+
+  // Midpoint of expanded standings: League must stay active.
+  await page.evaluate(y => window.scrollTo(0, y), Math.round(metrics.standingsTop + metrics.standingsHeight * 0.45));
+  await expect(leagueLink).toHaveAttribute('aria-current', 'location');
+
+  // Near bottom of standings with Players peeking into the bottom ~30% of usable viewport: League must stay active.
+  const peekScrollY = Math.round(metrics.playersTop - (metrics.topPad + metrics.usable * 0.7));
+  await page.evaluate(y => window.scrollTo(0, y), peekScrollY);
+  await expect(leagueLink).toHaveAttribute('aria-current', 'location');
+
+  // Once Players occupies the majority of the viewport: Players activates.
+  await page.evaluate(y => window.scrollTo(0, y), Math.round(metrics.playersTop - metrics.topPad));
+  await expect(playersLink).toHaveAttribute('aria-current', 'location');
+});

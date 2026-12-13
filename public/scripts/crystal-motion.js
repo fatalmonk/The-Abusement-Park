@@ -75,6 +75,7 @@ pitchToggle.addEventListener('click', () => {
 });
 const chapters = [...document.querySelectorAll('.motion-chapter')];
 const links = [...document.querySelectorAll('.crystal-bottom-nav a, .crystal-desktop-nav a[href^="#"]')];
+const bottomNav = document.querySelector('.crystal-bottom-nav');
 const progress = document.querySelector('.motion-progress');
 let queued = false;
 let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -86,18 +87,45 @@ function setActiveChapter(id) {
   });
 }
 
+function getChapterViewport() {
+  const top = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  const navHeight = bottomNav && window.getComputedStyle(bottomNav).display !== 'none'
+    ? bottomNav.getBoundingClientRect().height
+    : 0;
+  const bottom = Math.max(top + 1, window.innerHeight - navHeight);
+  return { top, bottom };
+}
+
+function updateActiveChapter() {
+  if (!chapters.length) return;
+  const { top, bottom } = getChapterViewport();
+  let bestId = chapters[0].id;
+  let bestOverlap = 0;
+  for (const chapter of chapters) {
+    const rect = chapter.getBoundingClientRect();
+    const overlap = Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top));
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestId = chapter.id;
+    }
+  }
+  if (bestOverlap > 0) setActiveChapter(bestId);
+}
+
 function updateScrollBounds() {
   maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 }
 
-function updateProgress() {
+function updateViewportState() {
   progress.style.transform = 'scaleX(' + (maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0) + ')';
+  updateActiveChapter();
   queued = false;
 }
 
-function schedule() { if (!queued) { queued = true; window.requestAnimationFrame(updateProgress); } }
+function schedule() { if (!queued) { queued = true; window.requestAnimationFrame(updateViewportState); } }
 window.addEventListener('scroll', schedule, { passive: true });
 window.addEventListener('resize', () => { updateScrollBounds(); schedule(); window.requestAnimationFrame(controls); });
+window.addEventListener('load', () => { updateScrollBounds(); schedule(); });
 window.addEventListener('hashchange', () => {
   const hash = window.location.hash.slice(1);
   if (chapters.some(chapter => chapter.id === hash)) setActiveChapter(hash);
@@ -105,23 +133,10 @@ window.addEventListener('hashchange', () => {
 });
 
 if (typeof window.ResizeObserver === 'function') {
-  new window.ResizeObserver(updateScrollBounds).observe(document.documentElement);
-}
-
-if ('IntersectionObserver' in window && chapters.length) {
-  const visibility = new Map(chapters.map(chapter => [chapter.id, 0]));
-  const chapterObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) visibility.set(entry.target.id, entry.intersectionRatio);
-    let bestId = 'motion-home';
-    let bestRatio = -1;
-    for (const [id, ratio] of visibility) {
-      if (ratio > bestRatio) { bestRatio = ratio; bestId = id; }
-    }
-    if (bestRatio > 0) setActiveChapter(bestId);
-  }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-  chapters.forEach(chapter => chapterObserver.observe(chapter));
-} else {
-  setActiveChapter('motion-home');
+  new window.ResizeObserver(() => {
+    updateScrollBounds();
+    schedule();
+  }).observe(document.documentElement);
 }
 
 if ('IntersectionObserver' in window && !reduce.matches) {
@@ -140,4 +155,4 @@ if ('IntersectionObserver' in window && !reduce.matches) {
   });
 }
 setActiveChapter(window.location.hash.slice(1) || 'motion-home');
-updateProgress();
+updateViewportState();
