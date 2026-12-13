@@ -39,7 +39,7 @@ function draw() {
   const stale = lastDetail.stale || lastDetail.freshness === 'stale' || team?.managerFreshness === 'stale';
   const partial = lastDetail.degraded || lastDetail.freshness === 'degraded' || team?.managerFreshness === 'degraded';
   status.textContent = lastDetail.unavailable ? 'Standings unavailable.' : squad.length ? [squad.length + ' players', stale ? 'Last known data' : partial || squad.some(player => player.points == null) ? 'Partial data' : squad.some(player => player.projectedIn || player.projectedOut || player.captaincyProjected) ? 'Projected contributions' : 'Reported scores', 'Multipliers shown separately'].join(' · ') : 'Squad scores not yet available.';
-  controls();
+  window.requestAnimationFrame(controls);
 }
 window.addEventListener('crystal:standings', event => {
   lastDetail = event.detail || {};
@@ -77,32 +77,60 @@ const chapters = [...document.querySelectorAll('.motion-chapter')];
 const links = [...document.querySelectorAll('.crystal-bottom-nav a')];
 const progress = document.querySelector('.motion-progress');
 let queued = false;
-function update() {
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  progress.style.transform = 'scaleX(' + (max > 0 ? Math.max(0, Math.min(1, window.scrollY/max)) : 0) + ')';
-  const topInset = window.matchMedia('(min-width: 768px)').matches ? 64 : 0;
-  const active = chapters.reduce((best, chapter) => {
-    const rect = chapter.getBoundingClientRect();
-    const visible = Math.max(0, Math.min(rect.bottom, window.innerHeight - 76) - Math.max(rect.top, topInset));
-    return visible > best.visible ? {id:chapter.id,visible} : best;
-  },{id:'motion-home',visible:0});
+let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+function setActiveChapter(id) {
   links.forEach(link => {
-    if (link.hash === '#' + active.id) link.setAttribute('aria-current','location');
+    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
+}
+
+function updateScrollBounds() {
+  maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+}
+
+function updateProgress() {
+  progress.style.transform = 'scaleX(' + (maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0) + ')';
   queued = false;
 }
-function schedule() { if (!queued) { queued = true; window.requestAnimationFrame(update); } }
-window.addEventListener('scroll', schedule, {passive:true});
-window.addEventListener('resize', () => { schedule(); controls(); });
-window.addEventListener('hashchange', schedule);
+
+function schedule() { if (!queued) { queued = true; window.requestAnimationFrame(updateProgress); } }
+window.addEventListener('scroll', schedule, { passive: true });
+window.addEventListener('resize', () => { updateScrollBounds(); schedule(); window.requestAnimationFrame(controls); });
+window.addEventListener('hashchange', () => {
+  const hash = window.location.hash.slice(1);
+  if (chapters.some(chapter => chapter.id === hash)) setActiveChapter(hash);
+  schedule();
+});
+
+if (typeof window.ResizeObserver === 'function') {
+  new window.ResizeObserver(updateScrollBounds).observe(document.documentElement);
+}
+
+if ('IntersectionObserver' in window && chapters.length) {
+  const visibility = new Map(chapters.map(chapter => [chapter.id, 0]));
+  const chapterObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) visibility.set(entry.target.id, entry.intersectionRatio);
+    let bestId = 'motion-home';
+    let bestRatio = -1;
+    for (const [id, ratio] of visibility) {
+      if (ratio > bestRatio) { bestRatio = ratio; bestId = id; }
+    }
+    if (bestRatio > 0) setActiveChapter(bestId);
+  }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
+  chapters.forEach(chapter => chapterObserver.observe(chapter));
+} else {
+  setActiveChapter('motion-home');
+}
+
 if ('IntersectionObserver' in window && !reduce.matches) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) {
       entry.target.classList.add('motion-reveal');
       observer.unobserve(entry.target);
     }
-  }, {threshold:.1});
+  }, { threshold: 0.1 });
   document.querySelectorAll('.motion-heading').forEach(heading => observer.observe(heading));
   reduce.addEventListener('change', () => {
     if (reduce.matches) {
@@ -111,4 +139,5 @@ if ('IntersectionObserver' in window && !reduce.matches) {
     }
   });
 }
-update();
+setActiveChapter(window.location.hash.slice(1) || 'motion-home');
+updateProgress();

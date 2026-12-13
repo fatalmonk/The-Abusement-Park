@@ -224,7 +224,9 @@ function mountInlinePlayerCards(panel) {
   rail.addEventListener('scroll', sync, { passive: true });
   const resize = typeof globalThis.ResizeObserver === 'function' ? new globalThis.ResizeObserver(sync) : null;
   resize?.observe(rail);
-  sync();
+  const raf = rail.ownerDocument.defaultView?.requestAnimationFrame;
+  if (typeof raf === 'function') raf(sync);
+  else sync();
   return () => { stop(); resize?.disconnect(); };
 }
 

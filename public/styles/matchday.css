@@ -90,7 +90,9 @@ body.motion-v3 .crystal-header {
   left: 0;
   bottom: 0;
   height: 2px;
-  width: calc(var(--motion-scroll, 0) * 100%);
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
   background: var(--rule-dark);
 }
 

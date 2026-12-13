@@ -2,6 +2,35 @@ import { MISSING_ARCHIVE_IMAGES, OLD_GUARDS, seasons } from './data.js';
 import { buildStats, escapeHtml, renderManagerName, trailingStreak } from './domain.js';
 
 const missingArchiveImages = new Set(MISSING_ARCHIVE_IMAGES);
+const archiveThumbDims = Object.freeze({
+  '/images/2016.png': { src: '/images/thumbs/2016.webp', width: 360, height: 260 },
+  '/images/2018.png': { src: '/images/thumbs/2018.webp', width: 360, height: 1234 },
+  '/images/2020.png': { src: '/images/thumbs/2020.webp', width: 360, height: 1082 },
+  '/images/2022.png': { src: '/images/thumbs/2022.webp', width: 360, height: 739 },
+  '/images/2023.png': { src: '/images/thumbs/2023.webp', width: 360, height: 717 },
+  '/images/2024.png': { src: '/images/thumbs/2024.webp', width: 360, height: 714 },
+  '/images/2025.png': { src: '/images/thumbs/2025.webp', width: 360, height: 714 },
+  '/images/2026.png': { src: '/images/thumbs/2026.webp', width: 360, height: 594 },
+});
+let html2canvasPromise = null;
+
+function loadHtml2Canvas() {
+  if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+  if (!html2canvasPromise) {
+    html2canvasPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/vendor/html2canvas.min.js';
+      script.async = true;
+      script.onload = () => (typeof window.html2canvas === 'function' ? resolve(window.html2canvas) : reject(new Error('html2canvas unavailable')));
+      script.onerror = () => reject(new Error('Failed to load html2canvas'));
+      document.head.append(script);
+    }).catch(error => {
+      html2canvasPromise = null;
+      throw error;
+    });
+  }
+  return html2canvasPromise;
+}
 
 let lightboxIndex = 0;
 let lightboxReturnFocus = null;
@@ -221,11 +250,16 @@ function buildHistory() {
       showMissingPlate();
     } else {
       const scan = document.createElement('img');
+      const thumb = archiveThumbDims[s.img];
       scan.alt = '';
       scan.loading = 'lazy';
       scan.decoding = 'async';
+      if (thumb) {
+        scan.width = thumb.width;
+        scan.height = thumb.height;
+      }
       scan.addEventListener('error', showMissingPlate, { once: true });
-      scan.src = s.img;
+      scan.src = thumb ? thumb.src : s.img;
       plate.append(scan);
     }
     card.prepend(plate);
@@ -243,22 +277,15 @@ function setupBraggingRights() {
   btn.addEventListener('click', () => {
     const target = document.getElementById('brag-container');
     const originalBg = target.style.background;
-
-    if (typeof window.html2canvas !== 'function') {
-      btn.textContent = '❌ Failed';
-      setTimeout(() => { btn.textContent = 'Download podium image'; }, 2000);
-      return;
-    }
-
     const exportSurface = getComputedStyle(document.body).backgroundColor;
     target.style.background = exportSurface;
     btn.textContent = 'Generating…';
 
-    window.html2canvas(target, {
+    loadHtml2Canvas().then(renderCanvas => renderCanvas(target, {
       backgroundColor: getComputedStyle(target).backgroundColor,
       scale: 2,
       useCORS: true
-    }).then(canvas => {
+    })).then(canvas => {
       target.style.background = originalBg;
       btn.textContent = 'Download podium image';
 
@@ -267,10 +294,10 @@ function setupBraggingRights() {
       link.href = canvas.toDataURL('image/png');
       link.click();
     }).catch(err => {
-      console.error("Screenshot failed:", err);
-      btn.textContent = '❌ Failed';
+      console.error('Screenshot failed:', err);
+      btn.textContent = 'Export failed';
       target.style.background = originalBg;
-      setTimeout(() => btn.textContent = 'Download podium image', 2000);
+      setTimeout(() => { btn.textContent = 'Download podium image'; }, 2000);
     });
   });
 }

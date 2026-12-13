@@ -25,13 +25,13 @@ colors:
   border-control-dark: "#787D75"
 typography:
   display-xl:
-    fontFamily: Newsreader
+    fontFamily: Playfair Display
     fontSize: 3.5rem
     fontWeight: 600
     lineHeight: 0.96
     letterSpacing: "-0.045em"
   display-md:
-    fontFamily: Newsreader
+    fontFamily: Playfair Display
     fontSize: 2.5rem
     fontWeight: 600
     lineHeight: 1.02
@@ -101,7 +101,7 @@ All component styles consume semantic tokens rather than raw color literals or p
 
 Three local variable/weight fonts serve the entire site with no duplicate families:
 
-- **Editorial serif (`--font-editorial`)**: `Newsreader` for display titles, section headings, and player card names (`text-wrap: balance`).
+- **Editorial serif (`--font-editorial`)**: `Playfair Display` for display titles, section headings, and player card names (`text-wrap: balance`).
 - **Interface sans (`--font-ui`)**: `Inter` for manager names, table copy, and readable body text.
 - **Tabular data mono (`--font-data`)**: `IBM Plex Mono` (`font-variant-numeric: tabular-nums lining-nums`) for ranks, points, gameweeks, deadlines, and section kickers.
 

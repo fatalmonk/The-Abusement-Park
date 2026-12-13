@@ -42,10 +42,10 @@ export async function checkEditorialLayout(page) {
   await page.evaluate(() => document.fonts.ready);
   const lead = await page.locator('.crystal-hero').evaluate(element => ({
     font: window.getComputedStyle(element.querySelector('#crystal-hero-title')).fontFamily,
-    loaded: [...document.fonts].some(face => face.family.replaceAll('"', '') === 'Newsreader' && face.status === 'loaded'),
+    loaded: [...document.fonts].some(face => face.family.replaceAll('"', '') === 'Playfair Display' && face.status === 'loaded'),
     aboveStandings: element.getBoundingClientRect().bottom < document.querySelector('#live-widget-content').getBoundingClientRect().top,
   }));
-  expect(lead.font).toContain('Newsreader');
+  expect(lead.font).toContain('Playfair Display');
   expect(lead.loaded).toBe(true);
   expect(lead.aboveStandings).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
