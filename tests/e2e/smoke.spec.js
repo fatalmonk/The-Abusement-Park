@@ -357,6 +357,35 @@ test('Motion labels a captaincy-only projection as projected', async ({ page }) 
   await expect(page.locator('#motion-deck .motion-player').first()).toContainText('Projected player contribution');
 });
 
+test('Projected roles clear the position and jersey in both player rails', async ({ page }) => {
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[0].captaincyProjected = true;
+    metrics.squad[1].projectedOut = true;
+    metrics.squad.push({
+      id: 77, name: 'Reserve', team: 'MCI', position: 4, slot: 12,
+      points: 3, multiplier: 1, projectedIn: true
+    });
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  const row = page.locator('[data-live-entry="101"]');
+  await row.getByRole('button', { name: 'Player scores' }).click();
+  await page.evaluate(() => document.fonts.ready);
+  for (const rail of [page.locator('#motion-deck'), row.locator('.motion-inline-rail')]) {
+    const roles = rail.locator('.motion-player-role');
+    await expect(roles).toHaveText([/Projected captaincy/, /Projected OUT/, /Projected IN/]);
+    const collisions = await roles.evaluateAll(labels => labels.filter(label => {
+      const art = label.closest('.motion-player-art');
+      const position = art.querySelector('.motion-player-position').getBoundingClientRect();
+      const jersey = art.querySelector('.motion-kit').getBoundingClientRect();
+      const role = label.getBoundingClientRect();
+      return role.left < position.right || role.bottom > jersey.top || label.scrollWidth > label.clientWidth;
+    }).map(label => label.textContent));
+    expect(collisions).toEqual([]);
+  }
+});
+
 test('Motion honors reduced motion and chapter navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
@@ -397,7 +426,8 @@ test('Standings expansion shows Motion jerseys, player scores and accessible mot
   await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('motion-card-enter');
   await expect.poll(() => captain.locator('.motion-player-position').evaluate(el => window.getComputedStyle(el).position)).toBe('absolute');
   await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).borderColor)).toBe('rgb(180, 154, 106)');
-  await expect.poll(async () => Number(await bench.evaluate(card => window.getComputedStyle(card).opacity))).toBeLessThan(0.9);
+  await bench.evaluate(card => Promise.all(card.getAnimations().map(animation => animation.finished)));
+  await expect(bench).toHaveCSS('opacity', '0.86');
   const next = row.locator('.motion-inline-arrows button[aria-label="Next player"]');
   const nextBox = await next.boundingBox();
   expect(nextBox.width).toBeGreaterThanOrEqual(44);
@@ -406,6 +436,7 @@ test('Standings expansion shows Motion jerseys, player scores and accessible mot
   await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(5);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('none');
+  await expect(bench).toHaveCSS('opacity', '0.86');
   await row.getByText('Show tactical pitch', { exact: true }).click();
   await expect(row.locator('.live-squad-pitch')).toBeVisible();
   await expect(page.locator('#motion-deck [data-kit-body]').first()).toHaveAttribute('fill', '#E1262C');

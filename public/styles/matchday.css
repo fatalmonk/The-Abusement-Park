@@ -864,28 +864,33 @@ body.motion-v3 .live-section.motion-chapter > * {
   position: relative;
   display: grid;
   place-items: center;
+  row-gap: 8px;
   min-height: 108px;
-  padding: 28px 12px 12px;
+  padding: 8px 10px 12px;
   background: var(--surface-matchday);
   border-bottom: 1px solid var(--border-subtle-dark);
 }
 
 .motion-player-position,
 .motion-player-role {
-  position: absolute;
-  top: 8px;
   font: 600 12px/1 var(--font-data);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .motion-player-position {
+  position: absolute;
+  top: 8px;
   left: 10px;
   color: var(--text-secondary-dark);
 }
 
 .motion-player-role {
-  right: 10px;
+  /* Reserve the position code and let projected roles push the jersey down. */
+  justify-self: end;
+  margin-left: 4ch;
+  text-align: right;
+  overflow-wrap: anywhere;
   color: var(--brass-on-ink);
 }
 
