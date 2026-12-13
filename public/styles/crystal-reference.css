@@ -355,7 +355,7 @@ body:not(.is-archive) .container{
 }
 @media(max-width:359px){
  .crystal-hero-copy h2{font-size:39px;line-height:.95}
- .crystal-actions{display:flex;flex-wrap:nowrap;gap:8px}
+ .crystal-actions{gap:8px}
  .crystal-button{padding:9px 8px;font-size:12px;white-space:nowrap}
  .crystal-hero-copy{min-height:275px}
  .crystal-stage{height:clamp(225px,68vw,248px)}

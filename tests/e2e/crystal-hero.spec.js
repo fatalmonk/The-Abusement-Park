@@ -28,6 +28,14 @@ test('Crystal Matchday has a responsive text-only hero, navigation and footer', 
   await expect(hero.getByRole('navigation', { name: 'Explore the league' }).getByRole('link')).toHaveCount(2);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const actions = hero.locator('.crystal-actions a');
+  await expect(actions).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  for (const action of await actions.all()) {
+    const box = await action.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(heroSize.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(heroSize.x + heroSize.width);
+  }
   const copy = await hero.locator('.crystal-hero-copy').boundingBox();
   const readout = await points.boundingBox();
   if (width < 768) {
@@ -64,6 +72,19 @@ test('Crystal Matchday has a responsive text-only hero, navigation and footer', 
     .include('.crystal-bottom-nav')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(audit.violations).toEqual([]);
+});
+
+test('the hero receives standings published immediately at app startup', async ({ page }) => {
+  // Simulate the earliest possible delivery, with no second manager update.
+  await page.route('**/scripts/app.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `window.dispatchEvent(new CustomEvent('crystal:standings', {
+      detail: { currentEvent: 7, rows: [{ entry: 101, rank: 1, playerName: 'Test leader', season: 1234 }] }
+    }));`
+  }));
+  await page.goto('/');
+  await expect(page.locator('[data-crystal-hero-points]')).toHaveText('1,234');
+  await expect(page.locator('[data-motion-leader]')).toHaveText('Test leader');
 });
 
 test('Legacy Archive URLs recover to Matchday Compare after async FPL hydration', async ({ page }, info) => {
