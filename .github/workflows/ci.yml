@@ -23,7 +23,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Pin the tested Linux image. ubuntu-latest (26.04) lacks Playwright font packages.
   validate:
     name: Lint, test, and coverage
     runs-on: ubuntu-24.04

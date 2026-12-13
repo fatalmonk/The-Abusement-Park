@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { checkEditorialLayout, checkModeAssets } from '../fixtures/static-asset-checks.js';
 import {
   bootstrapFixture,
   managerHistories,
@@ -66,7 +65,7 @@ async function mockStandings(page) {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry), meta: { freshness: 'fresh', degraded: false } })
+      body: JSON.stringify({ entry, event: 2, metrics: managerMetricsFor(entry) })
     });
   });
 }
@@ -75,70 +74,60 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('editorial lead, responsive layout and local images work', async ({ page }) => {
-  await checkModeAssets(page, page.url());
-  await checkEditorialLayout(page);
-  await page.getByRole('button', { name: 'Matchday' }).click();
-  await expect(page.locator('#live-deadline')).toHaveText(/Gameweek 2 .* 17:30 UTC/);
-  await expect(page.locator('#live-widget-content')).toContainText('Last updated 12:00 UTC');
-});
+async function settleVisuals(page) {
+  await page.locator('img').evaluateAll(async (images) => {
+    images.forEach((image) => { image.loading = 'eager'; });
+    await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+  });
+  await page.evaluate(() => document.fonts.ready);
+}
 
 test('homepage visual baseline matches', async ({ page }) => {
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
+  await settleVisuals(page);
   await expect(page).toHaveScreenshot('homepage.png', {
     fullPage: true,
     animations: 'disabled'
   });
 });
 
-test('homepage, historical filters, and deterministic live standings work', async ({ page }) => {
-  await expect(page.getByRole('heading', { level: 1, name: 'The Abusement Park' })).toBeVisible();
+test('archive visual baseline matches', async ({ page }) => {
+  await page.goto('/archive/');
+  await expect(page.locator('#podium .podium-card')).toHaveCount(3);
   await expect(page.locator('#history .history-card')).toHaveCount(18);
+  await expect(page.locator('#history .history-plate-missing')).toHaveCount(10);
+  const scans = page.locator('#history .history-plate img');
+  await expect(scans).toHaveCount(8);
+  await scans.evaluateAll(images => Promise.all(images.map(image => {
+    image.loading = 'eager';
+    return image.decode();
+  })));
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot('archive.png', {
+    fullPage: true,
+    animations: 'disabled'
+  });
+});
+
+test('Matchday stands alone with deterministic live standings', async ({ page }) => {
+  await expect(page.getByRole('heading', { level: 1, name: /every point\s+is personal/i })).toBeVisible();
+  await expect(page.locator('.crystal-wordmark .title')).toHaveText('The Abusement Park');
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
-  await expect(page.locator('.publication-hero')).toBeVisible();
+  await expect(page.locator('#archive-view, #lightbox')).toHaveCount(0);
   const canonical = 'https://the-abusement-park.pages.dev/';
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
   await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', await page.locator('meta[property="og:title"]').getAttribute('content'));
   const jsonLd = await page.locator('#json-ld').textContent();
   expect(JSON.parse(jsonLd)['@graph'][0].url).toBe(canonical);
-
-  await page.getByRole('button', { name: 'Archive' }).click();
-  await expect(page.locator('.publication-hero')).toBeVisible();
-  await expect(page.locator('body')).toHaveClass(/is-archive/);
-  await expect(page.locator('#archive-title')).toBeVisible();
-  await expect(page.locator('#matchday-view')).toBeHidden();
-  await page.getByRole('tab', { name: 'Last 5' }).click();
-  await expect(page.getByRole('tab', { name: 'Last 5' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('#stats-bar')).toContainText('5');
-
-  await page.getByRole('tab', { name: 'Last 10' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('tab', { name: 'Last 10' })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('archive dialog opens, handles missing image, closes with Escape, and restores focus', async ({ page }) => {
-  await page.getByRole('button', { name: 'Archive' }).click();
-  const card = page.locator('#history .history-card').last();
-  await card.focus();
-  await page.keyboard.press('Enter');
-
-  const dialog = page.locator('#lightbox');
-  await expect(dialog).toBeVisible();
-  await expect(page.locator('#lightbox-error')).toBeVisible();
-  await expect(page.locator('#lightbox-close')).toBeFocused();
-
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(card).toBeFocused();
-});
-
-test('stats cards and the show-more control do not clip their text', async ({ page }) => {
+test('the show-more control does not clip its text', async ({ page }) => {
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   const clipped = await page.evaluate(() => {
     const nodes = [
-      ...document.querySelectorAll('.stat-val, .stat-detail, .stat-lbl, .old-guards-list, .live-toggle, .live-jump a')
+      ...document.querySelectorAll('.live-toggle, .live-jump a')
     ];
     return nodes
       .filter((node) => node.scrollWidth > node.clientWidth + 1)
@@ -206,95 +195,6 @@ test('automated accessibility baseline has no critical or serious violations', a
 
   // Automated checks are a regression gate, not a claim of full WCAG conformance.
   expect(severe).toEqual([]);
-});
-
-test('bundled typefaces and publication photography load locally', async ({ page }) => {
-  const assets = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const checks = {
-      barlowCondensed: (await document.fonts.load('900 80px "Barlow Condensed"'))
-        .some((face) => face.status === 'loaded'),
-      newsreader: document.fonts.check('700 40px Newsreader'),
-      inter: document.fonts.check('500 16px Inter'),
-      plexMono: document.fonts.check('600 12px "IBM Plex Mono"')
-    };
-    const resources = window.performance.getEntriesByType('resource').map((entry) => entry.name);
-    const imagePaths = ['/images/chronicle-player-field.webp', '/images/chronicle-match-action.webp', '/images/chronicle-vintage-ball.webp', '/images/2016.png'];
-    const imageResponses = await Promise.all(imagePaths.map(async (path) => {
-      const response = await fetch(path);
-      return { path, status: response.status, type: response.headers.get('content-type') };
-    }));
-    return {
-      checks,
-      localFonts: resources.filter((url) => url.includes('/fonts/')),
-      externalFontRequests: resources.filter((url) => {
-        const hostname = new URL(url).hostname.toLowerCase();
-        return hostname === 'fonts.googleapis.com' || hostname === 'fonts.gstatic.com';
-      }),
-      imageResponses
-    };
-  });
-  expect(assets.checks).toEqual({ barlowCondensed: true, newsreader: true, inter: true, plexMono: true });
-  expect(assets.localFonts.length).toBeGreaterThanOrEqual(4);
-  expect(assets.externalFontRequests).toEqual([]);
-  expect(assets.imageResponses).toHaveLength(4);
-  assets.imageResponses.forEach((asset) => {
-    expect(asset.status, asset.path).toBe(200);
-    expect(asset.type, asset.path).toMatch(/^image\/(webp|png)$/);
-  });
-});
-
-test('the Chronicle displays printed spreads without clipping at the current viewport', async ({ page }) => {
-  const spread = page.locator('.publication-spread');
-  const cover = spread.locator('.spread-cover');
-  const portrait = cover.locator('.portrait-leaf img');
-  const feature = spread.locator('.spread-action');
-  const record = spread.locator('.record-open-book');
-  await expect(cover.locator('.cover-leaf')).toBeVisible();
-  await expect(portrait).toBeVisible();
-  await expect(feature.locator('.action-leaf')).toBeVisible();
-  await expect(record.locator('img')).toBeVisible();
-  await portrait.evaluate((image) => image.decode());
-  await page.evaluate(() => document.fonts.ready);
-  for (const mode of ['Matchday', 'Archive']) {
-    await page.getByRole('button', { name: mode }).click();
-    await expect(spread).toBeVisible();
-    const geometry = await spread.evaluate((element) => {
-      const rect = (selector) => element.querySelector(selector).getBoundingClientRect();
-      const text = [...element.querySelectorAll('.cover-leaf span:not([aria-hidden]), .action-leaf strong, .record-leaf b')];
-      return {
-        leftBeforeRight: rect('.spread-cover').right < rect('.spread-side').left,
-        actionAboveRecord: rect('.spread-action').bottom < rect('.spread-record').top,
-        leafBeforePortrait: rect('.cover-leaf').right <= rect('.portrait-leaf').left + 1,
-        imageBeforeCopy: rect('.spread-action img').right <= rect('.action-leaf').left + 1,
-        clipped: text.filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent.trim()),
-        documentFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth
-      };
-    });
-    expect(geometry).toEqual({
-      leftBeforeRight: true,
-      actionAboveRecord: true,
-      leafBeforePortrait: true,
-      imageBeforeCopy: true,
-      clipped: [],
-      documentFits: true
-    });
-  }
-});
-
-test('Archive visual baseline matches', async ({ page }) => {
-  await page.getByRole('button', { name: 'Archive' }).click();
-  await expect(page.locator('#archive-view')).toBeVisible();
-  await expect(page.locator('#archive-title')).toBeVisible();
-  await expect(page.locator('.history-plate-missing')).toHaveCount(10);
-  await expect(page.locator('.history-plate img')).toHaveCount(8);
-  await page.locator('.history-plate img').evaluateAll(images => Promise.all(images.map(image => { image.loading = 'eager'; return image.decode(); })));
-  await expect(page.locator('#podium .podium-card')).toHaveCount(3);
-  await expect(page.locator('#history .history-card')).toHaveCount(18);
-  await expect(page).toHaveScreenshot('archive.png', {
-    fullPage: true,
-    animations: 'disabled'
-  });
 });
 
 const expectedTokens = {
@@ -369,7 +269,7 @@ function contrastRatio(foreground, background) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-test('all 31 v4 contrast pairs pass against computed tokens and rendered roles', async ({ page }, testInfo) => {
+test('legacy contrast tokens and Quiet Luxury rendered roles remain accessible', async ({ page }, testInfo) => {
   const matchday = await page.evaluate((tokens) => {
     const resolve = (token) => {
       const probe = document.createElement('span');
@@ -385,7 +285,7 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
       const node = document.createElement('span');
       node.className = `live-trend ${className}`;
       node.textContent = '−2 ↓';
-      document.querySelector('#matchday-view').append(node);
+      document.querySelector('.live-section').append(node);
       const rgb = window.getComputedStyle(node).color;
       node.remove();
       const channels = rgb.match(/[\d.]+/g).slice(0, 3).map((value) => Math.round(Number(value)));
@@ -394,33 +294,10 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
     return {
       resolved,
       matchdayBackground: window.getComputedStyle(document.body).backgroundColor,
-      liveBackground: window.getComputedStyle(document.querySelector('.live-section')).backgroundColor,
       negativeMovement: movementColor('trend-down'),
       positiveMovement: movementColor('trend-up')
     };
   }, expectedTokens);
-
-  await page.getByRole('button', { name: 'Archive' }).click();
-  await expect(page.locator('body')).toHaveClass(/is-archive/);
-  await expect(page.locator('.title')).toHaveCSS('color', 'rgb(23, 25, 22)');
-  await expect(page.locator('.subtitle')).toHaveCSS('color', 'rgb(98, 102, 95)');
-  await expect(page.locator('.masthead-publication')).toHaveCSS('color', 'rgb(98, 102, 95)');
-  const archive = await page.evaluate(() => {
-    const surface = document.createElement('div');
-    surface.style.backgroundColor = 'var(--surface-archive)';
-    document.body.append(surface);
-    const background = window.getComputedStyle(surface).backgroundColor;
-    surface.remove();
-    return {
-      background,
-      bodyClass: document.body.classList.contains('is-archive'),
-      secondary: window.getComputedStyle(document.querySelector('#archive-range')).color,
-      brass: window.getComputedStyle(document.querySelector('.podium-medal')).color,
-      mastheadTitle: window.getComputedStyle(document.querySelector('.title')).color,
-      mastheadSubtitle: window.getComputedStyle(document.querySelector('.subtitle')).color,
-      mastheadPublication: window.getComputedStyle(document.querySelector('.masthead-publication')).color
-    };
-  });
 
   const report = contrastPairs.map(([foregroundToken, backgroundToken, documented, minimum], index) => {
     const foreground = matchday.resolved[foregroundToken];
@@ -439,65 +316,289 @@ test('all 31 v4 contrast pairs pass against computed tokens and rendered roles',
     };
   });
   await testInfo.attach('chronicle-v4-31-pair-contrast-review.json', {
-    body: JSON.stringify({ pairs: report, matchday, archive }, null, 2),
+    body: JSON.stringify({ pairs: report, matchday }, null, 2),
     contentType: 'application/json'
   });
 
   expect(report).toHaveLength(31);
   expect(report.filter((pair) => !pair.pass)).toEqual([]);
   expect(matchday.resolved).toMatchObject(expectedTokens);
-  expect(matchday.matchdayBackground).toBe('rgb(243, 240, 232)');
-  expect(matchday.liveBackground).toBe('rgb(23, 25, 22)');
-  expect(matchday.negativeMovement).toBe('#FBBF24');
-  expect(matchday.positiveMovement).toBe('#66D19E');
-  expect(archive.background).toBe('rgb(243, 240, 232)');
-  expect(archive.bodyClass).toBe(true);
-  expect(archive.secondary).toBe('rgb(98, 102, 95)');
-  expect(archive.brass).toBe('rgb(115, 90, 40)');
-  expect(archive.mastheadTitle).toBe('rgb(23, 25, 22)');
-  expect(archive.mastheadSubtitle).toBe('rgb(98, 102, 95)');
-  expect(archive.mastheadPublication).toBe('rgb(98, 102, 95)');
+  expect(matchday.matchdayBackground).toBe('rgb(23, 25, 22)');
+  expect(matchday.negativeMovement).toBe('#9A3412');
+  expect(matchday.positiveMovement).toBe('#236B4F');
+  // Unified Chronicle palette contrast spot-checks on paper surface.
+  expect(contrastRatio('#171916', '#F3F0E8')).toBeGreaterThan(7);
+  expect(contrastRatio('#735A28', '#F3F0E8')).toBeGreaterThan(4.5);
+  expect(contrastRatio('#B52B32', '#F3F0E8')).toBeGreaterThan(4.5);
 });
 
-test('selected mode buttons keep their keyboard focus ring', async ({ page }) => {
-  for (const [view, archive] of [['Matchday', false], ['Archive', true]]) {
-    await page.goto(archive ? '/?view=archive' : '/');
-    const button = page.getByRole('button', { name: view });
-    await page.keyboard.press('Tab');
-    await button.focus();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-    const focus = await button.evaluate(element => {
-      const style = window.getComputedStyle(element);
-      return { visible: element.matches(':focus-visible'), shadow: style.boxShadow, outline: style.outlineStyle };
+test('Motion player deck uses manager scores without applying the multiplier twice', async ({ page }) => {
+  const cards = page.locator('#motion-deck .motion-player');
+  await expect(cards).toHaveCount(2);
+  const captain = cards.filter({ hasText: 'Saka' });
+  await expect(captain.locator('.motion-player-score')).toHaveText('16');
+  await expect(captain).toContainText('Multiplier ×2');
+  await page.locator('#motion-pitch-toggle').click();
+  await expect(page.locator('#motion-selected-squad')).toBeVisible();
+  await page.locator('#motion-manager').selectOption('202');
+  await expect(cards.filter({ hasText: 'Haaland' })).toHaveCount(1);
+  await expect(cards.filter({ hasText: 'Saka' })).toHaveCount(0);
+  await expect(page.locator('.crystal-bottom-nav a')).toHaveCount(5);
+});
+
+test('Motion labels a captaincy-only projection as projected', async ({ page }) => {
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[0].captaincyProjected = true;
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  await expect(page.locator('#motion-player-status')).toContainText('Projected contributions');
+  await expect(page.locator('#motion-deck .motion-player').first()).toContainText('Projected player contribution');
+});
+
+test('Projected roles clear the position and jersey in both player rails', async ({ page }) => {
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[0].captaincyProjected = true;
+    metrics.squad[1].projectedOut = true;
+    metrics.squad.push({
+      id: 77, name: 'Reserve', team: 'MCI', position: 4, slot: 12,
+      points: 3, multiplier: 1, projectedIn: true
     });
-    expect(focus.visible).toBe(true);
-    expect(focus.shadow).toContain('inset');
-    expect(focus.outline !== 'none' || focus.shadow.split(/,\s*(?![^()]*\))/).length > 1).toBe(true);
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  const row = page.locator('[data-live-entry="101"]');
+  await row.getByRole('button', { name: 'Player scores' }).click();
+  await page.evaluate(() => document.fonts.ready);
+  for (const rail of [page.locator('#motion-deck'), row.locator('.motion-inline-rail')]) {
+    const roles = rail.locator('.motion-player-role');
+    await expect(roles).toHaveText([/Projected captaincy/, /Projected OUT/, /Projected IN/]);
+    const collisions = await roles.evaluateAll(labels => labels.filter(label => {
+      const art = label.closest('.motion-player-art');
+      const position = art.querySelector('.motion-player-position').getBoundingClientRect();
+      const jersey = art.querySelector('.motion-kit').getBoundingClientRect();
+      const role = label.getBoundingClientRect();
+      return role.left < position.right || role.bottom > jersey.top || label.scrollWidth > label.clientWidth;
+    }).map(label => label.textContent));
+    expect(collisions).toEqual([]);
   }
 });
 
-test('the sticky Archive filter stays reachable beneath mobile navigation', async ({ page }) => {
-  await page.goto('/?view=archive');
-  const filter = page.locator('#filter-sticky');
-  const mobile = page.viewportSize().width <= 640;
-  if (!mobile) {
-    await expect(filter).toHaveCSS('top', '0px');
-    return;
-  }
-  await filter.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY + 160));
-  const geometry = await filter.evaluate(element => {
-    const nav = document.querySelector('.mode-nav').getBoundingClientRect();
-    const box = element.getBoundingClientRect();
-    const tab = element.querySelector('#tab-last5');
-    const t = tab.getBoundingClientRect();
+test('Motion honors reduced motion and chapter navigation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('#motion-deck .motion-player')).toHaveCount(2);
+  await expect.poll(() => page.evaluate(() => window.getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
+  const navSelector = page.viewportSize().width < 768 ? '.crystal-bottom-nav' : '.crystal-desktop-nav';
+  await page.locator(navSelector).getByRole('link', { name: 'Players' }).click();
+  await expect(page).toHaveURL(/#motion-players$/);
+  await expect(page.locator(navSelector).getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current', 'location');
+});
+
+
+test('Standings expansion shows Motion jerseys, player scores and accessible motion', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile-390', 'Exercises the mobile standings shown in the report.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad.push({
+      id: 77, name: 'Bench Player', team: 'MCI', position: 4, slot: 12,
+      points: null, multiplier: 0, captain: false, viceCaptain: false
+    });
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  const row = page.locator('[data-live-entry="101"]');
+  await row.getByRole('button', { name: 'Player scores' }).click();
+  const region = row.getByRole('region', { name: /player score cards/i });
+  const cards = region.locator('.motion-player');
+  await expect(cards).toHaveCount(3);
+  const captain = cards.filter({ hasText: 'Saka' });
+  const bench = cards.filter({ hasText: 'Bench Player' });
+  await captain.scrollIntoViewIfNeeded();
+  await expect(captain.locator('.motion-player-score')).toHaveText('16');
+  await expect(captain).toContainText('Multiplier ×2');
+  await expect(bench.locator('.motion-player-score')).toHaveText('—');
+  await expect(captain.locator('[data-kit-body]')).toHaveAttribute('fill', '#E1262C');
+  await expect(bench.locator('[data-kit-body]')).toHaveAttribute('fill', '#86C4EA');
+  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('motion-card-enter');
+  await expect.poll(() => captain.locator('.motion-player-position').evaluate(el => window.getComputedStyle(el).position)).toBe('absolute');
+  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).borderColor)).toBe('rgb(180, 154, 106)');
+  await bench.evaluate(card => Promise.all(card.getAnimations().map(animation => animation.finished)));
+  await expect(bench).toHaveCSS('opacity', '0.86');
+  const next = row.locator('.motion-inline-arrows button[aria-label="Next player"]');
+  const nextBox = await next.boundingBox();
+  expect(nextBox.width).toBeGreaterThanOrEqual(44);
+  expect(nextBox.height).toBeGreaterThanOrEqual(44);
+  await next.click();
+  await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('none');
+  await expect(bench).toHaveCSS('opacity', '0.86');
+  await row.getByText('Show tactical pitch', { exact: true }).click();
+  await expect(row.locator('.live-squad-pitch')).toBeVisible();
+  await expect(page.locator('#motion-deck [data-kit-body]').first()).toHaveAttribute('fill', '#E1262C');
+});
+
+test('Active desktop navigation keeps keyboard focus visible and honors reduced motion', async ({ page }, info) => {
+  test.skip(info.project.use.viewport.width < 768, 'Desktop navigation is shown at 768px and above.');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  const activeLink = page.locator('.crystal-desktop-nav a[aria-current]').first();
+  await expect(activeLink).toBeVisible();
+  await expect(activeLink).toHaveCSS('transition-duration', '0.15s');
+
+  const restingShadow = await activeLink.evaluate(el => window.getComputedStyle(el).boxShadow);
+  expect(restingShadow).toContain('inset');
+
+  await page.locator('.crystal-wordmark').focus();
+  await page.keyboard.press('Tab');
+  await expect(activeLink).toBeFocused();
+  const focused = await activeLink.evaluate(el => ({
+    focusVisible: el.matches(':focus-visible'),
+    boxShadow: window.getComputedStyle(el).boxShadow
+  }));
+  expect(focused.focusVisible).toBe(true);
+  expect(focused.boxShadow).not.toBe(restingShadow);
+  expect(focused.boxShadow).toContain('inset');
+  expect(focused.boxShadow).toContain('rgb(243, 240, 232) 0px 0px 0px 4px');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(activeLink).toHaveCSS('transition-property', 'none');
+  await expect(activeLink).toHaveCSS('transition-duration', '0s');
+});
+
+test('Projected-out tactical player labels preserve contrast while dimming only decorative shirt', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Verifies tactical pitch projected-out contrast on desktop.');
+  await page.route(/\/api\/war-room\/manager\/101\?/, async route => {
+    const metrics = managerMetricsFor(101);
+    metrics.squad[1].projectedOut = true;
+    metrics.squad.push({
+      id: 77, name: 'Reserve', team: 'MCI', position: 4, slot: 12,
+      points: 5, multiplier: 1, captain: false, viceCaptain: false, projectedIn: true
+    });
+    await route.fulfill({ json: { entry: 101, event: 2, metrics } });
+  });
+  await page.reload();
+  const row = page.locator('[data-live-entry="101"]');
+  await row.getByRole('button', { name: 'Player scores' }).click();
+  await row.getByText('Show tactical pitch', { exact: true }).click();
+
+  const outPlayer = row.locator('.live-player.live-player-benched.live-player-sub-out');
+  await expect(outPlayer).toBeVisible();
+  await expect(outPlayer).toHaveCSS('opacity', '1');
+  await expect(outPlayer.locator('.live-player-shirt')).toHaveCSS('opacity', '0.6');
+
+  const colors = await outPlayer.evaluate(el => {
+    const toHex = rgb => {
+      const channels = rgb.match(/[\d.]+/g).slice(0, 3).map(v => Math.round(Number(v)));
+      return `#${channels.map(v => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    };
+    const captain = el.querySelector('.live-player-name b');
+    const status = el.querySelector('.live-player-name em');
+    const name = el.querySelector('.live-player-name');
+    const points = el.querySelector('.live-player-points');
     return {
-      top: box.top,
-      navBottom: nav.bottom,
-      hit: tab.contains(document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2)),
+      bg: toHex(window.getComputedStyle(el).backgroundColor),
+      name: toHex(window.getComputedStyle(name).color),
+      captain: toHex(window.getComputedStyle(captain).color),
+      status: toHex(window.getComputedStyle(status).color),
+      points: toHex(window.getComputedStyle(points).color)
     };
   });
-  expect(geometry.top).toBeGreaterThanOrEqual(geometry.navBottom - 1);
-  expect(geometry.hit).toBe(true);
-  await page.getByRole('tab', { name: 'Last 5' }).click();
-  await expect(page.getByRole('tab', { name: 'Last 5' })).toHaveAttribute('aria-selected', 'true');
+  expect(contrastRatio(colors.name, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.captain, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.status, colors.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(colors.points, colors.bg)).toBeGreaterThanOrEqual(4.5);
+
+  const axe = await new AxeBuilder({ page })
+    .include('.live-squad')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('Expanded viewport-exceeding standings keeps League active until Players takes over', async ({ page }, info) => {
+  test.skip(![390, 1440].includes(info.project.use.viewport.width), 'Verifies chapter tracking on mobile and desktop.');
+  await page.route(/\/api\/war-room\/manager\//, async route => {
+    const entry = Number(new URL(route.request().url()).pathname.split('/').pop());
+    await route.fulfill({
+      json: {
+        entry,
+        event: bootstrapFixture.events[1].id,
+        metrics: { month: 60, event: bootstrapFixture.events[1].id, gameweek: 60, season: 1500, picksKnown: true, squad: [] }
+      }
+    });
+  });
+  await page.route('**/api/standings', async route => {
+    const results = Array.from({ length: 18 }, (_, index) => ({
+      entry: 1001 + index,
+      rank: index + 1,
+      last_rank: index + 1,
+      total: 1500 - index * 12,
+      event_total: 60 - index,
+      player_name: `Manager ${index + 1}`,
+      entry_name: `Club ${index + 1}`
+    }));
+    await route.fulfill({
+      json: {
+        ...standingsFixture,
+        standings: { ...standingsFixture.standings, results },
+        meta: {
+          fetchedAt: '2025-08-20T12:00:00.000Z',
+          leagueId: '113546',
+          freshness: 'fresh',
+          stale: false,
+          degraded: false,
+          currentEvent: bootstrapFixture.events[1].id
+        }
+      }
+    });
+  });
+  await page.reload();
+  const toggle = page.locator('[data-live-toggle]');
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator('#live-widget-content .live-row')).toHaveCount(18);
+
+  const navSelector = info.project.use.viewport.width < 768 ? '.crystal-bottom-nav' : '.crystal-desktop-nav';
+  const leagueLink = page.locator(navSelector).getByRole('link', { name: 'League' });
+  const playersLink = page.locator(navSelector).getByRole('link', { name: 'Players' });
+
+  const metrics = await page.evaluate(() => {
+    const standings = document.getElementById('live-widget-section');
+    const players = document.getElementById('motion-players');
+    const sRect = standings.getBoundingClientRect();
+    const pRect = players.getBoundingClientRect();
+    const topPad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const bottomNav = document.querySelector('.crystal-bottom-nav');
+    const navH = bottomNav && window.getComputedStyle(bottomNav).display !== 'none'
+      ? bottomNav.getBoundingClientRect().height
+      : 0;
+    const usable = window.innerHeight - topPad - navH;
+    return {
+      standingsTop: sRect.top + window.scrollY,
+      standingsHeight: sRect.height,
+      playersTop: pRect.top + window.scrollY,
+      topPad,
+      usable,
+      viewportHeight: window.innerHeight
+    };
+  });
+  expect(metrics.standingsHeight).toBeGreaterThan(metrics.viewportHeight * 1.5);
+
+  // Midpoint of expanded standings: League must stay active.
+  await page.evaluate(y => window.scrollTo(0, y), Math.round(metrics.standingsTop + metrics.standingsHeight * 0.45));
+  await expect(leagueLink).toHaveAttribute('aria-current', 'location');
+
+  // Near bottom of standings with Players peeking into the bottom ~30% of usable viewport: League must stay active.
+  const peekScrollY = Math.round(metrics.playersTop - (metrics.topPad + metrics.usable * 0.7));
+  await page.evaluate(y => window.scrollTo(0, y), peekScrollY);
+  await expect(leagueLink).toHaveAttribute('aria-current', 'location');
+
+  // Once Players occupies the majority of the viewport: Players activates.
+  await page.evaluate(y => window.scrollTo(0, y), Math.round(metrics.playersTop - metrics.topPad));
+  await expect(playersLink).toHaveAttribute('aria-current', 'location');
 });

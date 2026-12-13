@@ -1,9 +1,17 @@
-# Architecture Audit
+# Current architecture — 2026-12-09
+
+Current PR #18 context: Crystal Motion is a text-first Matchday surface implemented in static HTML, CSS and native JavaScript. The hero displays the season leader points; no WebGL scene is built or loaded. The historical audit below describes its original audited revision, not the current PR.
+
+Live standings still arrive through the Cloudflare Pages Functions. The browser renders standings before requesting optional War Room enrichment. Crystal reads the resulting `crystal:standings` event to update the hero; it does not create a second standings request.
+
+The canonical site is <https://the-abusement-park.pages.dev/>. The design reference is <https://www.figma.com/design/FXLOUKZUsfga9i4S9kYaXQ/Crystal-Matchday-%E2%80%94-reference-fidelity?node-id=9-2>.
+
+## Architecture Audit
 
 ## Scope and baseline
 
 Audit date: 2026-10-18
-Repository: `fatalmonk/The-Abusement-Park`
+Repository: `saaedimam/the-abusement-park`
 Branch audited: `main` at `c9b768d`
 Production: <https://the-abusement-park.pages.dev/>
 FPL league: `113546`

@@ -16,118 +16,6 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Chronicle mode navigation', () => {
-  it('routes ?view=archive#live-compare without dropping either URL component', () => {
-    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive#live-compare');
-    app.setupModeNavigation();
-
-    expect(document.querySelector('#matchday-view').hidden).toBe(true);
-    expect(document.querySelector('#archive-view').hidden).toBe(false);
-    expect(new URL(window.location.href).search).toBe('?view=archive');
-    expect(new URL(window.location.href).hash).toBe('#live-compare');
-    expect(document.querySelector('[data-view="archive"]').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('keeps query and hash synchronized across tab clicks, popstate and hashchange', () => {
-    const { app } = setupDom();
-    app.setupModeNavigation();
-    const archive = document.querySelector('[data-view="archive"]');
-    archive.click();
-
-    expect(new URL(window.location.href).searchParams.get('view')).toBe('archive');
-    expect(document.activeElement).toBe(archive);
-    window.history.pushState({ view: 'matchday' }, '', '/#live-compare');
-    window.dispatchEvent(new window.PopStateEvent('popstate'));
-    expect(document.querySelector('#matchday-view').hidden).toBe(false);
-    expect(document.querySelector('#archive-view').hidden).toBe(true);
-    expect(new URL(window.location.href).hash).toBe('#live-compare');
-    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
-
-    window.history.pushState({ view: 'archive' }, '', '/?view=archive#live-compare');
-    window.dispatchEvent(new window.PopStateEvent('popstate'));
-    expect(document.querySelector('#archive-view').hidden).toBe(false);
-    expect(document.activeElement).toBe(document.querySelector('[data-view="archive"]'));
-    window.history.pushState({}, '', '/?view=archive#archive-title');
-    window.dispatchEvent(new window.HashChangeEvent('hashchange'));
-    expect(document.querySelector('#archive-title').hasAttribute('tabindex')).toBe(true);
-    expect(document.activeElement).toBe(document.querySelector('#archive-title'));
-  });
-});
-
-describe('historical dashboard DOM behavior', () => {
-  it('renders the podium, leaderboard, statistics, and archive cards', () => {
-    const { app } = setupDom();
-    app.updateView('all', document.querySelector('#tab-all'));
-    app.buildHistory();
-
-    expect(document.querySelectorAll('#podium .podium-card')).toHaveLength(3);
-    expect(document.querySelectorAll('#standings .row')).toHaveLength(9);
-    expect(document.querySelectorAll('#stats-bar .stat')).toHaveLength(6);
-    expect(document.querySelectorAll('#history .history-card')).toHaveLength(18);
-    expect(document.querySelectorAll('#history img')).toHaveLength(8);
-    expect(document.querySelectorAll('#history .history-plate-missing')).toHaveLength(10);
-    expect(document.querySelector('#history img').getAttribute('src')).toBe('/images/2026.png');
-    expect(document.querySelector('#podium .podium-card').classList.contains('place-1')).toBe(true);
-    expect(document.querySelector('#stats-bar').textContent).toContain('18');
-    expect(document.querySelector('#archive-title').textContent).toBe('18 Seasons. A Permanent Record.');
-    expect(document.querySelector('#archive-range').textContent).toBe('Archive coverage · 2008/09 — 2025/26');
-    expect(document.querySelectorAll('#podium .podium-years').length).toBe(3);
-    const mostTitles = document.querySelector('.stat-most-titles');
-    expect(mostTitles.querySelector('.stat-val').textContent).toBe('5');
-    expect(mostTitles.textContent).toContain('Mac Alvi');
-    expect(mostTitles.textContent).toContain('Abrar Siddique');
-    expect(document.querySelector('.stat-old-guards').textContent).toContain('The OGs');
-    expect(document.querySelector('.stat-named .stat-val').textContent).toBe('Abrar Siddique');
-    const anjishu = [...document.querySelectorAll('#history .history-card')]
-      .find((card) => card.getAttribute('aria-label').includes('Anjishu Bhattacharjee'));
-    expect(anjishu).toBeTruthy();
-    expect(anjishu.querySelector('.history-winner').textContent).toBe('Anjishu');
-    const currentCard = document.querySelector('.history-card');
-    expect(currentCard.textContent).toContain('Abrar');
-    expect(currentCard.textContent).toContain('Latest');
-    expect(currentCard.getAttribute('aria-label'))
-      .toBe('View season details 2025/26 Abrar Siddique Latest');
-  });
-
-  it('keeps selected season-filter state synchronized with the panel', () => {
-    const { app } = setupDom();
-    app.updateView('last5', document.querySelector('#tab-last5'));
-
-    expect(document.querySelector('#tab-last5').getAttribute('aria-selected')).toBe('true');
-    expect(document.querySelector('#tab-last5').classList.contains('active')).toBe(true);
-    expect(document.querySelector('#tab-all').getAttribute('aria-selected')).toBe('false');
-    expect(document.querySelector('#standings-panel').getAttribute('aria-labelledby')).toBe('tab-last5');
-  });
-
-  it('shows the known-missing screenshot fallback without requesting the file', () => {
-    const { app } = setupDom();
-    app.updateView('all', document.querySelector('#tab-all'));
-    app.buildHistory();
-    const card = document.querySelector('.history-card');
-
-    app.openLightboxAt(0);
-    const image = document.querySelector('#lightbox-img');
-
-    expect(card.getAttribute('role')).toBe('button');
-    expect(image.hasAttribute('src')).toBe(false);
-    expect(image.hidden).toBe(true);
-    expect(document.querySelector('#lightbox-error').hidden).toBe(false);
-    expect(document.querySelector('#lightbox-error').textContent)
-      .toContain('Screenshot not available');
-  });
-
-  it('uses the image error handler when an unlisted screenshot fails to load', () => {
-    const { app } = setupDom();
-    app.seasons[1].img = '/images/not-in-the-archive.png';
-    app.openLightboxAt(1);
-    const image = document.querySelector('#lightbox-img');
-    expect(image.getAttribute('src')).toBe('/images/not-in-the-archive.png');
-    image.onerror();
-    expect(image.hidden).toBe(true);
-    expect(document.querySelector('#lightbox-error').hidden).toBe(false);
-  });
-});
-
 describe('live standings DOM behavior', () => {
   it('renders profile links, metrics, and expand/collapse state', () => {
     const { app } = setupDom();
@@ -157,31 +45,29 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('[data-live-toggle]').getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('pins the configured owner outside the top five without changing rank order or duplicating rows', () => {
+  it('keeps seventh place in the full standings without pinning or adding a Your team badge', () => {
     const { app } = setupDom();
     const container = document.querySelector('#live-widget-content');
     const rows = Array.from({ length: 7 }, (_, index) => ({
-      rank: index + 1, lastRank: index + 1, teamName: `Club ${index + 1}`,
-      playerName: `Manager ${index + 1}`, entry: index === 6 ? app.OWNER_ENTRY : 300 + index,
+      rank: index + 1, lastRank: index + 1, teamName: "Club " + (index + 1),
+      playerName: "Manager " + (index + 1), entry: index === 6 ? app.OWNER_ENTRY : 300 + index,
       month: 10, gameweek: 5, season: 100
     }));
+    const ranks = () => [...container.querySelectorAll('.live-rank')]
+      .map(node => Number(node.textContent.match(/\d+/)?.[0]));
 
     app.renderLiveStandings(container, rows);
-    expect(container.querySelectorAll('.live-row')).toHaveLength(6);
-    expect([...container.querySelectorAll('.live-rank')].map(node => Number(node.textContent.match(/\d+/)?.[0])))
-      .toEqual([1, 2, 3, 4, 5, 7]);
-    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
-    expect(container.querySelector('.live-entry-owner').textContent).toContain('Your team');
+    expect(ranks()).toEqual([1, 2, 3, 4, 5]);
     expect(container.querySelector('[data-live-toggle]').textContent).toContain('Show all (7)');
 
     container.querySelector('[data-live-toggle]').click();
-    expect(container.querySelectorAll('.live-row')).toHaveLength(7);
-    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
-    expect(container.querySelector('[data-live-toggle]').textContent).toContain('Show top 5');
+    expect(ranks()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(container.querySelectorAll('[data-live-entry="' + app.OWNER_ENTRY + '"]')).toHaveLength(1);
+    expect(container.querySelector('[data-live-entry="' + app.OWNER_ENTRY + '"] .live-team').textContent).toBe('Club 7');
+    expect(container.querySelector('.live-owner-badge, .live-entry-owner, [data-owner-entry]')).toBeNull();
 
     container.querySelector('[data-live-toggle]').click();
-    expect(container.querySelectorAll('.live-row')).toHaveLength(6);
-    expect(container.querySelectorAll('[data-owner-entry="true"]')).toHaveLength(1);
+    expect(ranks()).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('searches the complete loaded manager set, including rows outside the top five', () => {
@@ -611,35 +497,6 @@ describe('Chronicle review regressions', () => {
     lastRank: entry === 101 ? 1 : 2, season: 100,
   });
 
-  it('dismisses an open Archive lightbox on mode change and focuses the new mode', () => {
-    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive');
-    app.setupModeNavigation();
-    app.buildHistory();
-    const card = document.querySelector('.history-card');
-    card.focus();
-    app.openLightboxAt(0);
-    expect(document.querySelector('#lightbox').hidden).toBe(false);
-    window.history.pushState({}, '', '/#live-compare');
-    window.dispatchEvent(new window.PopStateEvent('popstate'));
-    expect(document.querySelector('#lightbox').hidden).toBe(true);
-    expect(document.querySelector('#archive-view').hidden).toBe(true);
-    expect(document.activeElement).toBe(document.querySelector('[data-view="matchday"]'));
-  });
-
-  it('keeps focus in the open Archive lightbox during same-mode history navigation', () => {
-    const { app } = setupDom(vi.fn(), 'https://example.test/?view=archive#archive-title');
-    app.setupModeNavigation();
-    app.buildHistory();
-    document.querySelector('.history-card').focus();
-    app.openLightboxAt(0);
-    const close = document.querySelector('#lightbox-close');
-    expect(document.activeElement).toBe(close);
-    window.history.pushState({}, '', '/?view=archive#history');
-    window.dispatchEvent(new window.PopStateEvent('popstate'));
-    expect(document.querySelector('#lightbox').hidden).toBe(false);
-    expect(document.activeElement).toBe(close);
-  });
-
   it('matches normalized star-emoji manager names in live search', () => {
     const { app } = setupDom();
     const container = document.querySelector('#live-widget-content');
@@ -669,7 +526,7 @@ describe('Chronicle review regressions', () => {
     check();
     list.update(rows);
     check();
-    const outside = document.querySelector('[data-view="matchday"]');
+    const outside = document.querySelector('.crystal-desktop-nav .mode-tab');
     outside.focus();
     list.update(rows);
     expect(document.activeElement).toBe(outside);

@@ -1,5 +1,6 @@
-import { LEAGUE_ID, OWNER_ENTRY } from './data.js';
+import { LEAGUE_ID } from './data.js';
 import { currentPlayerByEntry, escapeHtml, fplProfileUrl } from './domain.js';
+import { observeMotionPlayerCards, renderMotionPlayerCard } from './motion-player-card.js';
 import { archiveIdentity, chipBadge, formatHitScore, leagueOwnership, rankMovement, rivalryRecord } from './league.js';
 
 // One reference timezone for both live clocks, independent of the viewer's device.
@@ -108,14 +109,13 @@ export function renderLiveRow(team, squadExpanded = false) {
       <span>${squadExpanded ? 'Hide players' : 'Player scores'}</span>
     </button>` : '';
 
-  const isOwner = Number(team.entry) === OWNER_ENTRY;
   return `
-    <div class="live-entry${isOwner ? ' live-entry-owner' : ''}" data-live-entry="${team.entry}"${isOwner ? ' data-owner-entry="true"' : ''}>
+    <div class="live-entry" data-live-entry="${team.entry}">
       <div class="live-row">
         <div class="live-rank"><span class="sr-only">Position </span>${team.rank}${trend}</div>
         <div class="live-identity">
           <div class="live-manager-line">
-            <div class="live-manager"><a class="live-profile-link" href="${fplProfileUrl(team.entry)}" target="_blank" rel="noopener noreferrer"${team.fplName ? ` title="FPL profile · ${escapeHtml(team.fplName)}"` : ''}>${escapeHtml(team.playerName)}</a>${isOwner ? '<span class="live-owner-badge">Your team</span>' : ''}</div>
+            <div class="live-manager"><a class="live-profile-link" href="${fplProfileUrl(team.entry)}" target="_blank" rel="noopener noreferrer"${team.fplName ? ` title="FPL profile · ${escapeHtml(team.fplName)}"` : ''}>${escapeHtml(team.playerName)}</a></div>
             <span class="live-team">${escapeHtml(team.teamName)}</span>
           </div>
           ${flagsMarkup(team)}
@@ -131,7 +131,7 @@ export function renderLiveRow(team, squadExpanded = false) {
           ${toggle}
         </div>
       </div>
-      ${squadExpanded ? renderSquad(team) : ''}
+      ${squadExpanded && hasSquad ? renderInlinePlayerCards(team) : ''}
     </div>
   `;
 }
@@ -157,7 +157,7 @@ function renderPlayer(player, benchBoostActive = false) {
     </div>`;
 }
 
-function renderSquad(team) {
+export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
   const benchBoost = team.active_chip === 'bboost' || team.chip === 'bboost';
   const starters = team.squad.filter(player => {
     if (player.projectedOut) return false;
@@ -176,7 +176,7 @@ function renderSquad(team) {
     benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut
   );
   return `
-    <div class="live-squad" id="live-squad-${team.entry}" aria-label="${escapeHtml(team.playerName)} player scores">
+    <div class="live-squad" id="${escapeHtml(squadId)}" aria-label="${escapeHtml(team.playerName)} player scores">
       ${hasProjectedSubs ? '<p class="live-projected-note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h8l-2-2m4 8H5l2 2"/></svg><strong>Projected</strong> changes use current fixture and appearance data; official FPL processing may differ.</p>' : ''}
       <div class="live-squad-pitch">
         ${lines.map(line => `<div class="live-squad-line">${line.map(renderSquadPlayer).join('')}</div>`).join('')}
@@ -186,16 +186,56 @@ function renderSquad(team) {
     </div>`;
 }
 
+function renderInlinePlayerCards(team) {
+  const id = `live-squad-${escapeHtml(team.entry)}`;
+  return `<div class="motion-inline-squad" id="${id}">
+    <div class="motion-inline-toolbar">
+      <h3>Player score cards</h3>
+      <div class="motion-inline-arrows">
+        <button type="button" id="${id}-prev" data-inline-slide="-1" aria-controls="${id}-cards" aria-label="Previous player" disabled>‹</button>
+        <button type="button" id="${id}-next" data-inline-slide="1" aria-controls="${id}-cards" aria-label="Next player" disabled>›</button>
+      </div>
+    </div>
+    <div class="motion-inline-rail" id="${id}-cards" role="region" aria-label="${escapeHtml(team.playerName || team.teamName || 'Manager')} player score cards" tabindex="0">
+      ${team.squad.map(player => renderMotionPlayerCard(player, team)).join('')}
+    </div>
+    <details class="motion-inline-pitch"><summary>Show tactical pitch</summary>${renderSquad(team, id + '-pitch')}</details>
+  </div>`;
+}
+
+function mountInlinePlayerCards(panel) {
+  const rail = panel.querySelector('.motion-inline-rail');
+  const prev = panel.querySelector('[data-inline-slide="-1"]');
+  const next = panel.querySelector('[data-inline-slide="1"]');
+  const stop = observeMotionPlayerCards(rail);
+  const sync = () => {
+    prev.disabled = rail.scrollLeft <= 2;
+    next.disabled = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 2;
+  };
+  const slide = direction => {
+    const first = rail.children[0], second = rail.children[1];
+    if (!second) return;
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const reduced = rail.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    rail.scrollBy({ left: direction * step, behavior: reduced ? 'auto' : 'smooth' });
+  };
+  prev.addEventListener('click', () => slide(-1));
+  next.addEventListener('click', () => slide(1));
+  rail.addEventListener('scroll', sync, { passive: true });
+  const resize = typeof globalThis.ResizeObserver === 'function' ? new globalThis.ResizeObserver(sync) : null;
+  resize?.observe(rail);
+  const raf = rail.ownerDocument.defaultView?.requestAnimationFrame;
+  if (typeof raf === 'function') raf(sync);
+  else sync();
+  return () => { stop(); resize?.disconnect(); };
+}
+
 export function renderLiveRows(rows, expanded = false, expandedSquads = new Set(), searchTerm = '') {
   const query = displayTeamName(searchTerm).trim().toLocaleLowerCase();
   const matches = query
     ? rows.filter(team => displayTeamName(`${team.playerName} ${team.teamName}`).toLocaleLowerCase().includes(query))
     : rows;
   const visibleRows = expanded || query ? matches : matches.slice(0, 5);
-  if (!expanded && !query) {
-    const owner = rows.find(team => Number(team.entry) === OWNER_ENTRY);
-    if (owner && !visibleRows.includes(owner)) visibleRows.push(owner);
-  }
   const currentMonth = new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date());
   return `
     <div class="live-search">
@@ -243,11 +283,24 @@ export function renderLiveStandings(container, initialRows, expanded = false, ex
   let showAll = expanded;
   let squads = new Set(expandedSquads);
   let query = searchTerm;
+  let dispose = [];
 
   const draw = () => {
     const restoreFocus = captureLiveFocus(container);
+    const panelState = new Map([...container.querySelectorAll('.motion-inline-squad')].map(panel => [
+      panel.id, [panel.querySelector('.motion-inline-rail').scrollLeft, panel.querySelector('details').open]
+    ]));
+    dispose.forEach(stop => stop());
     const warning = status ? `<p class="live-status" role="status">${escapeHtml(status)}</p>` : '';
     container.innerHTML = renderLiveRows(rows, showAll, squads, query) + warning;
+    dispose = [...container.querySelectorAll('.motion-inline-squad')].map(panel => {
+      const previous = panelState.get(panel.id);
+      if (previous) {
+        panel.querySelector('.motion-inline-rail').scrollLeft = previous[0];
+        panel.querySelector('details').open = previous[1];
+      }
+      return mountInlinePlayerCards(panel);
+    });
     restoreFocus?.();
     const search = container.querySelector('#live-manager-search');
     search?.addEventListener('input', () => {
@@ -571,6 +624,9 @@ export async function loadLiveStandings() {
     const rows = standingsRows.length ? standingsRows : newEntryRows;
     const liveView = renderLiveStandings(container, rows, false, new Set(), '', standingsStatus(data.meta));
     showLivePanels(rows);
+    if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+      detail: { currentEvent, rows, freshness: data.meta?.freshness, stale: data.meta?.stale, degraded: data.meta?.degraded }
+    }));
     const stale = data.meta?.stale === true || data.meta?.freshness === 'stale';
     const heading = document.querySelector('#live-widget-section .section-label');
     if (heading) {
@@ -586,11 +642,15 @@ export async function loadLiveStandings() {
       });
       liveView.update(rows, standingsStatus(data.meta, metricsList.some(result => result.unavailable)));
       showLivePanels(rows);
+      if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', {
+        detail: { currentEvent, rows, freshness: data.meta?.freshness, stale: data.meta?.stale, degraded: data.meta?.degraded }
+      }));
     }
   } catch (error) {
     console.error("Error fetching live FPL data:", error);
     renderNextDeadline(null);
     hideLivePanels();
+    if (typeof window.CustomEvent === 'function') window.dispatchEvent(new window.CustomEvent('crystal:standings', { detail: { rows: [], unavailable: true } }));
     container.innerHTML = '<div class="empty-note" role="status">Live standings are temporarily unavailable. Please try again shortly. <button type="button" class="live-retry" data-live-retry>Retry</button></div>';
     container.querySelector('[data-live-retry]')?.addEventListener('click', () => loadLiveStandings());
   }

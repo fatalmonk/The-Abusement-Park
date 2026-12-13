@@ -1,10 +1,11 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { JSDOM } from 'jsdom';
 
 const root = process.cwd();
 const scanRoots = ['public/styles', 'public/scripts'];
-const inlineHtml = 'public/index.html';
+const generatedFiles = new Set(['public/scripts/crystal-scene.bundle.js']);
+const inlineHtmlFiles = ['public/index.html', 'public/archive/index.html'];
 const extensions = new Set(['.css', '.js']);
 const tokenFile = 'public/styles/app.css';
 const primitiveNames = new Set([
@@ -19,7 +20,7 @@ const requiredTokens = [
   '--success-on-ink', '--success-on-light', '--danger-on-ink', '--danger-on-light',
   '--border-control-light', '--border-control-dark', '--focus-ring-light', '--focus-ring-dark',
 ];
-const colorProperties = /^(color|background|background-color|background-image|border(?:-[a-z-]+)?|outline(?:-[a-z-]+)?|box-shadow|text-shadow|fill|stroke|caret-color)$/i;
+const colorProperties = /^(color|background|background-color|background-image|border(?:-[a-z-]+)?|outline(?:-[a-z-]+)?|box-shadow|text-shadow|filter|fill|stroke|caret-color)$/i;
 const colorLiteral = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)\s*\(/i;
 // CSS Color 4 named colors, excluding the separate transparent and currentColor keywords.
 const namedColors = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood
@@ -50,7 +51,10 @@ function walk(path) {
     const full = join(path, entry);
     const info = statSync(full);
     if (info.isDirectory()) walk(full);
-    else if (extensions.has(extname(full))) inspect(full);
+    else {
+      const rel = relative(root, full).replaceAll('\\', '/');
+      if (extensions.has(extname(full)) && !generatedFiles.has(rel)) inspect(full);
+    }
   }
 }
 
@@ -170,8 +174,12 @@ function inspectCss(rel, source, lineOffset = 0) {
   let quote = '';
   for (let i = 0; i < structure.length; i++) {
     const char = withoutComments[i];
+    if (char === '\\') {
+      if (withoutComments[i + 1] === '{' || withoutComments[i + 1] === '}') structure[i + 1] = ' ';
+      i++;
+      continue;
+    }
     if (quote) {
-      if (char === '\\') { i++; continue; }
       if (char === quote) quote = '';
       else if (char === '{' || char === '}') structure[i] = ' ';
     } else if (char === '"' || char === "'") quote = char;
@@ -317,7 +325,10 @@ function inspect(path) {
 }
 
 for (const path of scanRoots) walk(join(root, path));
-inspect(join(root, inlineHtml));
+for (const htmlFile of inlineHtmlFiles) {
+  const fullPath = join(root, htmlFile);
+  if (htmlFile === 'public/index.html' || existsSync(fullPath)) inspect(fullPath);
+}
 verifyFontChecks();
 for (const { token, rel, line, selector } of componentReferences) {
   if (!definedTokens.has(token)) violations.push(`${rel}:${line} ${selector}: component color token ${token} is not defined in the token layer`);

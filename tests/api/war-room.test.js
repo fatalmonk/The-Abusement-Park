@@ -114,6 +114,25 @@ describe('War Room resource contracts', () => {
     expect(body.metrics.scoreSource).toBe('pending');
   });
 
+  it('distinguishes unavailable event player points from a known zero', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async input => {
+      if (String(input).endsWith('/live/')) return jsonResponse({ elements: [
+        { id: 11, stats: { total_points: 0 } },
+        { id: 33, stats: { total_points: 4 } }
+      ] });
+      return original(input);
+    });
+    const body = await (await onRequestGet(context(
+      'https://example.test/api/war-room/manager/101?event=2', { entry: '101' }
+    ))).json();
+    expect(body.metrics.squad.find(p => p.id === 11).points).toBe(0);
+    expect(body.metrics.squad.find(p => p.id === 22).points).toBeNull();
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
+    expect(body.meta.freshness).toBe('degraded');
+  });
+
   it('rejects invalid entry and event IDs before any upstream request', async () => {
     const { onRequestGet: manager } = await import('../../functions/api/war-room/manager/[entry].js');
     const { onRequestGet: event } = await import('../../functions/api/war-room/event.js');
@@ -136,7 +155,9 @@ describe('War Room resource contracts', () => {
     const response = await onRequestGet(context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' }));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect((await response.json()).meta.freshness).toBe('degraded');
+    const body = await response.json();
+    expect(body.meta.freshness).toBe('degraded');
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
     expect(writes.some(url => url.includes('manager-101-2'))).toBe(false);
   });
 });
@@ -191,8 +212,18 @@ describe('War Room squad projections (relocated from standings fan-out)', () => 
       positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
       minutes: { 5: 0 }, captainId: 5, viceId: 6, points: { 13: 5 }
     });
-    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4 });
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
     expect(metrics.captain).toEqual({ id: 5, name: 'P5' });
+  });
+
+  it('preserves captaincy projection provenance without a projected substitution', async () => {
+    const metrics = await runSquad({
+      positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
+      minutes: { 5: 0, 12: 0, 13: 0, 14: 0, 15: 0 },
+      captainId: 5, viceId: 6
+    });
+    expect(metrics.squad.some(p => p.projectedIn || p.projectedOut)).toBe(false);
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
   });
 
   it('uses only the substitute goalkeeper for a missing goalkeeper', async () => {

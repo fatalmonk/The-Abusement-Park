@@ -4,14 +4,10 @@ Thank you to everyone who helps build and improve The Abusement Park.
 
 ## People
 
-Contributors identified from the repository's Git authors and co-author trailers, listed alphabetically by GitHub username:
+Human contributors identified from the repository's Git authors and co-author trailers, listed alphabetically by GitHub username:
 
 - [@fatalmonk](https://github.com/fatalmonk)
 - [@saaedimam](https://github.com/saaedimam) — Saaed Imam.
-
-## AI-assisted contributions
-
-The commit history also credits Cursor / Cursor Agent and GitHub Copilot's coding agent. These are development tools, listed separately from human contributors.
 
 ## Keeping this list current
 

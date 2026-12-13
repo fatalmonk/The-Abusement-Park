@@ -2,95 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Abusement Park — The League Chronicle</title>
-  <meta name="description" content="The Abusement Park — The League Chronicle. Live matchday standings and the permanent record of the FPL mini-league.">
-  <meta property="og:title" content="The Abusement Park — The League Chronicle">
-  <meta property="og:description" content="Live matchday standings and the permanent record of the league.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#171916">
+  <title>The Abusement Park — Football Intelligence & Legacy</title>
+  <meta name="description" content="The Abusement Park — Football Intelligence & Legacy. Live matchday standings and the permanent record of the FPL mini-league.">
+  <meta property="og:title" content="The Abusement Park — Football Intelligence & Legacy">
+  <meta property="og:description" content="Live matchday standings and manager comparisons.">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://the-abusement-park.pages.dev/">
   <meta property="og:url" content="https://the-abusement-park.pages.dev/">
   <meta property="og:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
   <meta property="og:image:alt" content="The Abusement Park">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="The Abusement Park — The League Chronicle">
-  <meta name="twitter:description" content="Live matchday standings and the permanent record of the league.">
+  <meta name="twitter:title" content="The Abusement Park — Football Intelligence & Legacy">
+  <meta name="twitter:description" content="Live matchday standings and manager comparisons.">
   <meta name="twitter:image" content="https://the-abusement-park.pages.dev/images/the-abusement-park-social.png">
-  <link rel="icon" href="/images/fpllogo.png" type="image/png">
-  <script src="/vendor/html2canvas.min.js" defer></script>
-  <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/newsreader-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/images/ap-favicon.png" type="image/png" sizes="64x64">
+  <link rel="preload" href="/assets/crystal-matchday/fonts/playfair-display-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/crystal-matchday/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/ibm-plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles/app.css">
+  <link rel="stylesheet" href="/styles/matchday.css">
   <script type="application/ld+json" id="json-ld"></script>
 </head>
-<body>
+<body class="motion-v3">
+  <a class="skip-link" href="#matchday-view">Skip to main content</a>
   <div class="container">
-    <header class="masthead">
-      <div class="masthead-brand">
-        <h1 class="title">The Abusement Park</h1>
-        <p class="subtitle">The League Chronicle · Modern Football Heritage</p>
-      </div>
-      <p class="masthead-publication">A private football annual</p>
+    <header class="masthead crystal-header" id="top">
+      <a class="crystal-wordmark" href="#motion-home">
+        <span class="heritage-crest" aria-label="AP monogram for The Abusement Park">AP</span>
+        <span class="crystal-brand-copy"><span class="title">The Abusement Park</span><small>Football · Intelligence · Legacy</small></span>
+      </a>
+      <nav class="mode-nav crystal-desktop-nav" aria-label="Primary navigation">
+        <a class="mode-tab" href="#motion-home" aria-current="page">Home</a>
+        <a href="#live-widget-section">League</a>
+        <a href="#motion-players">Players</a>
+        <a href="#motion-rivalry">Compare</a>
+        <a href="#motion-insights">Insights</a>
+        <a class="crystal-nav-archive" href="/archive/">Archive</a>
+      </nav>
+      <a class="crystal-header-archive" href="/archive/">Archive</a>
+      <span class="crystal-header-est">EST. 2008</span>
+      <div class="motion-progress" aria-hidden="true"></div>
     </header>
-    <nav class="mode-nav" aria-label="Primary view">
-      <button type="button" class="mode-tab" data-view="matchday" aria-pressed="true">Matchday</button>
-      <button type="button" class="mode-tab" data-view="archive" aria-pressed="false">Archive</button>
-    </nav>
-    <section class="publication-hero" aria-labelledby="publication-title">
-      <div class="publication-heading">
-        <p class="publication-kicker">THE ABUSEMENT PARK PRESENTS / EST. 2008–09</p>
-        <h2 id="publication-title">The League Chronicle</h2>
-        <p class="publication-deck">A private football institution. Since 2008/09.</p>
-      </div>
-      <div class="publication-spread" aria-label="Football heritage and league history">
-        <figure class="spread-cover">
-          <figcaption class="cover-leaf">
-            <span class="leaf-imprint">THE ANNUAL</span>
-            <span class="cover-mark" aria-hidden="true">C</span>
-            <span class="leaf-edition">VOL. 01</span>
-          </figcaption>
-          <div class="portrait-leaf">
-            <img src="/images/chronicle-player-field.webp" alt="A footballer in a striped shirt photographed on the pitch" width="2200" height="3449" fetchpriority="high" decoding="async">
-          </div>
-        </figure>
-        <div class="spread-side">
-          <figure class="spread-action">
-            <img src="/images/chronicle-match-action.webp" alt="Close-up of a footballer controlling the ball during play" width="2200" height="2199" decoding="async">
-            <figcaption class="action-leaf">
-              <span class="leaf-imprint">MATCHDAY FILES</span>
-              <strong>THE<br>GAME.</strong>
-              <span class="action-deck">On the pitch, in print.</span>
-            </figcaption>
-          </figure>
-          <figure class="spread-record">
-            <div class="record-open-book">
-              <div class="record-leaf" aria-hidden="true">
-                <span class="leaf-imprint">THE RECORD</span>
-                <b>15/16</b>
-              </div>
-              <img src="/images/2016.png" alt="Original standings from the 2015/16 league season" width="962" height="694" decoding="async">
-            </div>
-            <figcaption class="sr-only">From the archive: the 2015/16 season.</figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="publication-note"><span>01 — THE LEAGUE ANNUAL</span><span>NEWSPAPER / YEARBOOK / LIVE TERMINAL</span></div>
-    </section>
 
-    <main id="matchday-view" class="mode-view">
-      <header class="matchday-lead">
-        <div class="matchday-lead-copy">
-          <p class="matchday-kicker">The League Chronicle / Live edition</p>
-          <h2 id="matchday-title">Matchday</h2>
-          <p class="matchday-deck">The gameweek as it stands. Every point, every place.</p>
+    <main id="matchday-view" class="mode-view" tabindex="-1">
+    <section id="motion-home" class="crystal-hero motion-chapter" aria-labelledby="crystal-hero-title">
+      <span class="motion-chapter-no" aria-hidden="true">01 / 05</span>
+      <div class="crystal-hero-copy">
+        <p class="crystal-season">Fantasy Football <span aria-hidden="true">—</span> Season 2026/27</p>
+        <p class="crystal-eyebrow">A private football league <span aria-hidden="true">·</span> Est. 2008</p>
+        <h1 id="crystal-hero-title">Every point<br><em>is personal.</em></h1>
+        <p class="crystal-tagline">Every point. Every rivalry. Every season.</p>
+        <p class="crystal-intro">A private league for those who live the season. Every point, every decision, every rivalry.</p>
+        <div class="crystal-actions">
+          <a class="crystal-button crystal-button-primary" href="#live-widget-section">Explore the league <span aria-hidden="true">→</span></a>
+          <a class="crystal-button crystal-button-outline" href="#live-compare">Compare managers</a>
+          <a class="crystal-button crystal-button-outline" href="/archive/">Historical archive</a>
         </div>
-      </header>
-    <section class="live-section" id="live-widget-section" aria-label="Current Season Live Standings">
+      </div>
+      <div class="crystal-points" role="group" aria-label="Matchday points">
+        <div class="crystal-points-heading">
+          <span>Season leader</span>
+          <span class="crystal-points-kicker" data-crystal-gw>GW —</span>
+        </div>
+        <div class="crystal-points-total">
+          <strong class="crystal-points-value" data-crystal-hero-points>—</strong>
+          <span class="crystal-points-caption">Season points</span>
+        </div>
+        <span class="motion-leader" data-motion-leader>Awaiting standings</span>
+        <span class="crystal-points-status" data-crystal-status>Loading standings</span>
+      </div>
+      <nav class="crystal-feature-nav" aria-label="Explore the league">
+        <a href="#live-widget-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 4 3 5-7 5 7 4-3-2 10H5L3 9Zm4 13h10"/></svg><strong>League</strong><span>Real-time standings</span></a>
+        <a href="#live-ownership"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V13h4v7m2 0V8h4v12m2 0V4h4v16M2 21h19"/></svg><strong>Insights</strong><span>Stats, form &amp; trends</span></a>
+      </nav>
+      <div class="crystal-mobile-stats" aria-label="Current league overview" role="group">
+        <div><strong data-crystal-mobile-managers>—</strong><span>Managers</span></div>
+        <div><strong data-crystal-mobile-gw>—</strong><span>Gameweek</span></div>
+        <div><strong data-crystal-mobile-points>—</strong><span>Leader points</span></div>
+      </div>
+      <div class="crystal-hero-meta" aria-label="Explore the website">
+        <span>Football. Intelligence. Legacy.</span>
+        <a href="#live-widget-section">Scroll to Matchday <span aria-hidden="true">⌄</span></a>
+      </div>
+    </section>
+    <section class="live-section motion-chapter" id="live-widget-section" aria-label="Current Season Live Standings">
+      <span class="motion-chapter-no" aria-hidden="true">02 / 05</span>
+      <div class="motion-heading"><p class="motion-kicker">The table</p><h2>Margins <em>matter.</em></h2></div>
       <div class="section-header">
-        <h3 class="section-label">League standings</h3>
+        <h3 class="section-label">THE MATCHDAY</h3>
         <div class="section-line"></div>
         <p class="live-deadline" id="live-deadline" hidden></p>
         <nav class="live-jump" id="live-jump" aria-label="Live league tools" hidden>
@@ -101,97 +102,73 @@
       <div id="live-widget-content">
         <div class="empty-note">Fetching live data from FPL HQ...</div>
       </div>
-      <div id="live-ownership" hidden></div>
+    </section>
+    <section class="live-section motion-chapter motion-dark" id="motion-players" aria-labelledby="motion-players-title">
+      <span class="motion-chapter-no" aria-hidden="true">03 / 05</span>
+      <div class="motion-heading"><p class="motion-kicker">The XI / Tactical room</p><h2 id="motion-players-title">Points in <em>motion.</em></h2><p>Swipe players. Read the contribution.</p></div>
+      <div class="motion-deck-tools">
+        <label for="motion-manager">Manager <select id="motion-manager" disabled></select></label>
+        <div><button type="button" id="motion-prev" aria-label="Previous player" disabled>‹</button><button type="button" id="motion-next" aria-label="Next player" disabled>›</button></div>
+      </div>
+      <p id="motion-player-status" role="status">Waiting for squad data.</p>
+      <div id="motion-deck" role="region" tabindex="0" aria-label="Player score cards"></div>
+      <button type="button" id="motion-pitch-toggle" aria-expanded="false" aria-controls="motion-pitch" disabled>Show tactical pitch</button>
+      <div id="motion-pitch" hidden></div>
+    </section>
+    <section class="live-section motion-chapter" id="motion-rivalry" aria-labelledby="motion-rivalry-title">
+      <span class="motion-chapter-no" aria-hidden="true">04 / 05</span>
+      <div class="motion-heading"><p class="motion-kicker">Head to head</p><h2 id="motion-rivalry-title">One week. <em>Everything changes.</em></h2></div>
+      <p class="motion-panel-status" id="motion-compare-status">Waiting for league data.</p>
       <div id="live-compare" hidden></div>
     </section>
+    <section class="live-section motion-chapter motion-insights" id="motion-insights" aria-labelledby="motion-insights-title">
+      <span class="motion-chapter-no" aria-hidden="true">05 / 05</span>
+      <div class="motion-heading"><p class="motion-kicker">League intelligence</p><h2 id="motion-insights-title">The numbers <em>behind the noise.</em></h2></div>
+      <p class="motion-panel-status" id="motion-insights-status">Waiting for league data.</p>
+      <div id="live-ownership" hidden></div>
+    </section>
     </main>
 
-    <main id="archive-view" class="mode-view" hidden>
-      <section class="archive-hero" aria-labelledby="archive-title">
-        <img class="archive-hero-image" src="/images/chronicle-vintage-ball.webp" alt="" aria-hidden="true" width="600" height="800" decoding="async">
-        <p class="archive-kicker">The permanent record</p>
-        <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
-        <p class="archive-range" id="archive-range"></p>
-      </section>
-      <div class="stats-bar" id="stats-bar" aria-label="League statistics"></div>
-
-    <div class="filter-sticky-wrap" id="filter-sticky">
-      <div class="filter-bar" role="tablist" aria-label="Filter standings">
-        <button type="button" id="tab-all" class="filter-btn active" data-mode="all" role="tab" aria-controls="standings-panel" aria-selected="true">All Time</button>
-        <button type="button" id="tab-last5" class="filter-btn" data-mode="last5" role="tab" aria-controls="standings-panel" aria-selected="false">Last 5</button>
-        <button type="button" id="tab-last10" class="filter-btn" data-mode="last10" role="tab" aria-controls="standings-panel" aria-selected="false">Last 10</button>
+    <footer class="site-footer crystal-footer">
+      <div class="crystal-footer-main">
+        <div class="crystal-footer-brand">
+          <div class="crystal-footer-lockup"><span aria-hidden="true">AP</span><strong>The Abusement Park</strong></div>
+          <p>A private football institution since 2008.<br>Every point has a story.</p>
+        </div>
+        <nav class="crystal-footer-links" aria-label="Footer navigation">
+          <p class="crystal-footer-heading">Explore</p>
+          <a href="#motion-home">Home</a>
+          <a href="#live-widget-section">League</a>
+          <a href="#live-compare">Compare</a>
+          <a href="/archive/">Archive &amp; Chronicle</a>
+        </nav>
+        <div class="crystal-footer-information">
+          <p class="crystal-footer-heading">The League</p>
+          <p>Independent fantasy football community.<br>Data sourced from Fantasy Premier League.</p>
+          <a id="fpl-link" class="crystal-fpl-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+            View our league on FPL <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
-    </div>
-
-    <section class="podium-section" id="podium-section" aria-label="Top three managers">
-      <div class="section-header">
-        <h2 class="section-label">The Podium</h2>
-        <div class="section-line"></div>
+      <div class="crystal-footer-bottom">
+        <small>© <span id="footer-year">2026</span> The Abusement Park · All rights reserved.</small>
+        <small>Independent fan project. Not affiliated with the Premier League.</small>
+        <a href="#motion-home">Back to top ↑</a>
       </div>
-      <div id="brag-container" class="podium-capture">
-        <div class="podium" id="podium"></div>
-      </div>
-
-      <div class="share-actions">
-        <button type="button" class="action-btn" id="btn-share-podium">
-          Share Podium to WhatsApp
-        </button>
-      </div>
-    </section>
-
-    <section class="history-section" aria-labelledby="cabinet-title">
-      <div class="section-header">
-        <h2 class="section-label" id="cabinet-title">Roll of Honour</h2>
-        <div class="section-line"></div>
-      </div>
-      <div class="history-grid" id="history"></div>
-    </section>
-
-    <section class="side-section awards-section awards-shame-section" aria-label="Fun awards">
-      <div class="section-header">
-        <h2 class="section-label">Wall of Shame</h2>
-        <div class="section-line"></div>
-      </div>
-      <div class="awards-grid" id="awards-shame"></div>
-    </section>
-
-    <div class="section-header cabinet-header">
-      <h2 class="section-label">The Champions</h2>
-      <div class="section-line"></div>
-    </div>
-
-    <div class="table-wrap" id="standings-panel" role="tabpanel" aria-labelledby="tab-all">
-      <div class="table-head">
-        <div class="th">#</div>
-        <div class="th">Manager</div>
-        <div class="th center">Titles</div>
-      </div>
-      <div id="standings"></div>
-    </div>
-
-    </main>
-
-    <footer class="site-footer">
-      <p class="footer-slogan">Winning is everything</p>
-      <a id="fpl-link" class="fpl-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        <img src="/images/fpllogo.png" alt="" width="20" height="20">
-        View league on FPL
-      </a>
     </footer>
   </div>
 
-  <div id="lightbox" class="modal" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
-    <button type="button" class="modal-close" id="lightbox-close" aria-label="Close">&times;</button>
-    <button type="button" class="modal-nav modal-prev" id="lightbox-prev" aria-label="Previous season">&lsaquo;</button>
-    <button type="button" class="modal-nav modal-next" id="lightbox-next" aria-label="Next season">&rsaquo;</button>
-    <div class="modal-content">
-      <p id="lightbox-title" class="sr-only">Season screenshot</p>
-      <img id="lightbox-img" alt="">
-      <p id="lightbox-caption" class="modal-caption"></p>
-      <p id="lightbox-error" class="modal-error" hidden>Screenshot not available for this season yet.</p>
-    </div>
-  </div>
+  <nav class="crystal-bottom-nav" aria-label="Mobile navigation">
+    <a href="#motion-home" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg>Home</a>
+    <a href="#live-widget-section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v5a7 7 0 0 1-14 0zM5 6H2v3a4 4 0 0 0 4 4m13-7h3v3a4 4 0 0 1-4 4M12 16v5m-5 0h10"/></svg>League</a>
+    <a href="#motion-players"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3-4 3z"/></svg>Players</a>
+    <a href="#motion-rivalry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>Compare</a>
+    <a href="#motion-insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 17v-5h3v5m3 0V7h3v10m3 0V3h3v14"/></svg>Insights</a>
+  </nav>
 
+  <script type="module" src="/scripts/crystal-motion.js"></script>
+  <script defer src="/scripts/crystal-reference.js"></script>
   <script type="module" src="/scripts/app.js"></script>
+  <script defer src="/scripts/crystal-nav.js"></script>
 </body>
 </html>

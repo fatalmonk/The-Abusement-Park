@@ -1,4 +1,8 @@
-# Chronicle v4 — rendered contrast review
+# Crystal contrast note — 2026-12-09
+
+The existing 31-pair Chronicle review remains the baseline for live and archive semantics. Crystal Matchday adds ivory panels, obsidian text, champagne detail, and violet atmosphere. Controls and body copy continue to use the established semantic text and focus tokens; decorative light is not used as the only carrier of meaning. Final production review still requires rendered keyboard, zoom, and screen-reader testing.
+
+## Chronicle v4 — rendered contrast review
 
 **Source:** The League Chronicle design pack v4, `visual-system.md`, “Contrast audit” (31 foreground/background pairs).
 **Implementation branch:** `design/league-chronicle-v4-20261206`.
