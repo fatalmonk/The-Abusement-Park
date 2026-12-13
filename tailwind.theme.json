@@ -2,78 +2,45 @@
   "theme": {
     "extend": {
       "colors": {
-        "primary": "#111827",
-        "secondary": "#475467",
-        "accent": "#00e676",
-        "teal": "#087f6a",
-        "purple": "#6647d7",
-        "danger": "#d92d20",
-        "gold": "#9a6700",
-        "silver": "#667085",
-        "bronze": "#a94f0b",
-        "background": "#f5f5f7",
-        "surface": "#f2f5f9",
-        "surface-light": "#f8fafc",
-        "surface-hover": "#ffffff",
-        "border": "#cbd5e1",
-        "border-strong": "#b8c3d1"
+        "surface-matchday": "#171916",
+        "surface-matchday-raised": "#242923",
+        "surface-archive": "#f3f0e8",
+        "surface-archive-raised": "#ffffff",
+        "text-primary-light": "#171916",
+        "text-secondary-light": "#62665f",
+        "text-primary-dark": "#f3f0e8",
+        "text-secondary-dark": "#a9a99f",
+        "brand-on-light": "#b52b32",
+        "brand-on-ink": "#f28b82",
+        "brass-on-ink": "#b49a6a",
+        "brass-text": "#735a28",
+        "live-on-ink": "#56b7c5",
+        "live-on-light": "#0f6674",
+        "success-on-ink": "#66d19e",
+        "success-on-light": "#236b4f",
+        "danger-on-ink": "#fbbf24",
+        "danger-on-light": "#9a3412",
+        "border-subtle-light": "#d8d4c9",
+        "border-subtle-dark": "#343a33",
+        "border-control-light": "#787c73",
+        "border-control-dark": "#787d75"
       },
       "fontFamily": {
-        "display-xl": [
-          "Bebas Neue"
-        ],
-        "display-md": [
-          "Bebas Neue"
-        ],
-        "body-md": [
-          "DM Sans"
-        ],
-        "body-semibold": [
-          "DM Sans"
-        ],
-        "label-mono": [
-          "JetBrains Mono"
-        ]
+        "editorial": ["Newsreader", "Georgia", "Times New Roman", "serif"],
+        "ui": ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+        "data": ["IBM Plex Mono", "SFMono-Regular", "Consolas", "monospace"]
       },
       "fontSize": {
-        "display-xl": [
-          "4rem",
-          {
-            "letterSpacing": "0.02em",
-            "fontWeight": "400"
-          }
-        ],
-        "display-md": [
-          "2rem",
-          {
-            "letterSpacing": "0.03em",
-            "fontWeight": "400"
-          }
-        ],
-        "body-md": [
-          "1rem",
-          {
-            "fontWeight": "400"
-          }
-        ],
-        "body-semibold": [
-          "1rem",
-          {
-            "fontWeight": "600"
-          }
-        ],
-        "label-mono": [
-          "0.6875rem",
-          {
-            "letterSpacing": "0.08em",
-            "fontWeight": "600"
-          }
-        ]
+        "display-xl": ["3.5rem", { "lineHeight": "0.96", "letterSpacing": "-0.045em", "fontWeight": "600" }],
+        "display-md": ["2.5rem", { "lineHeight": "1.02", "letterSpacing": "-0.03em", "fontWeight": "600" }],
+        "body-md": ["1rem", { "lineHeight": "1.5", "fontWeight": "400" }],
+        "body-semibold": ["1rem", { "lineHeight": "1.4", "fontWeight": "600" }],
+        "label-mono": ["0.75rem", { "lineHeight": "1.3", "letterSpacing": "0.08em", "fontWeight": "600" }]
       },
       "borderRadius": {
-        "sm": "8px",
-        "md": "12px",
-        "lg": "16px"
+        "sm": "4px",
+        "md": "6px",
+        "lg": "8px"
       },
       "spacing": {
         "xs": "4px",

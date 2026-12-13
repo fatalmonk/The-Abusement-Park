@@ -8,14 +8,15 @@ import { describe, expect, it } from 'vitest';
 const audit = fileURLToPath(new URL('../../scripts/audit-design-tokens.mjs', import.meta.url));
 const tokens = readFileSync(new URL('../../public/styles/app.css', import.meta.url), 'utf8');
 
-function runAudit({ css = '', js = '', bundle = '', html = '' }) {
+function runAudit({ css = '', js = '', bundle = '', html = '', archiveHtml = '' }) {
   const cwd = mkdtempSync(join(tmpdir(), 'chronicle-token-audit-'));
   try {
-    for (const dir of ['public/styles', 'public/scripts']) mkdirSync(join(cwd, dir), { recursive: true });
+    for (const dir of ['public/styles', 'public/scripts', 'public/archive']) mkdirSync(join(cwd, dir), { recursive: true });
     writeFileSync(join(cwd, 'public/styles/app.css'), tokens + '\n' + css);
     writeFileSync(join(cwd, 'public/scripts/test.js'), js);
     if (bundle) writeFileSync(join(cwd, 'public/scripts/crystal-scene.bundle.js'), bundle);
     writeFileSync(join(cwd, 'public/index.html'), html);
+    if (archiveHtml) writeFileSync(join(cwd, 'public/archive/index.html'), archiveHtml);
     try {
       return { status: 0, stdout: execFileSync(process.execPath, [audit], { cwd, encoding: 'utf8', stdio: 'pipe', timeout: 15000 }), stderr: '' };
     } catch (error) {
@@ -95,5 +96,16 @@ describe('design token audit', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('#f00');
     expect(result.stderr).toContain('#fff');
+  });
+
+  it('rejects raw colors in filter declarations and scans public/archive/index.html', () => {
+    const result = runAudit({
+      css: '.icon { filter: drop-shadow(0 4px 12px rgba(61, 40, 70, 0.15)); }',
+      archiveHtml: '<div style="color:#ff00aa"></div>',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('raw color literal in filter');
+    expect(result.stderr).toContain('public/archive/index.html');
+    expect(result.stderr).toContain('#ff00aa');
   });
 });

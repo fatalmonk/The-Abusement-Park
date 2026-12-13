@@ -12,7 +12,7 @@ test('Quiet Luxury league picks and compare remain functional and responsive', a
   await expect.poll(async () => page.locator('#live-ownership .live-panel').evaluate(el =>
     window.getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
   await expect.poll(async () => page.locator('#live-ownership .live-panel').evaluate(el =>
-    window.getComputedStyle(el).color)).toBe('rgb(23, 25, 23)');
+    window.getComputedStyle(el).color)).toBe('rgb(23, 25, 22)');
   const managerA = page.locator('#compare-a');
   const managerB = page.locator('#compare-b');
   await expect(managerA).toBeVisible();

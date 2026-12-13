@@ -323,13 +323,13 @@ test('legacy contrast tokens and Quiet Luxury rendered roles remain accessible',
   expect(report).toHaveLength(31);
   expect(report.filter((pair) => !pair.pass)).toEqual([]);
   expect(matchday.resolved).toMatchObject(expectedTokens);
-  expect(matchday.matchdayBackground).toBe('rgb(25, 24, 32)');
+  expect(matchday.matchdayBackground).toBe('rgb(23, 25, 22)');
   expect(matchday.negativeMovement).toBe('#9A3412');
   expect(matchday.positiveMovement).toBe('#236B4F');
-  // Additional theme checks use the final light surface, not retired dark-role mappings.
-  expect(contrastRatio('#171917', '#F6F5F1')).toBeGreaterThan(7);
-  expect(contrastRatio('#806B45', '#F6F5F1')).toBeGreaterThan(4.5);
-  expect(contrastRatio('#4B217B', '#F6F5F1')).toBeGreaterThan(7);
+  // Unified Chronicle palette contrast spot-checks on paper surface.
+  expect(contrastRatio('#171916', '#F3F0E8')).toBeGreaterThan(7);
+  expect(contrastRatio('#735A28', '#F3F0E8')).toBeGreaterThan(4.5);
+  expect(contrastRatio('#B52B32', '#F3F0E8')).toBeGreaterThan(4.5);
 });
 
 test('Motion player deck uses manager scores without applying the multiplier twice', async ({ page }) => {
