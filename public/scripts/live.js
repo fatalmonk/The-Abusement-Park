@@ -196,7 +196,7 @@ function renderInlinePlayerCards(team) {
         <button type="button" id="${id}-next" data-inline-slide="1" aria-controls="${id}-cards" aria-label="Next player" disabled>›</button>
       </div>
     </div>
-    <div class="motion-inline-rail" id="${id}-cards" role="region" aria-label="Player score cards" tabindex="0">
+    <div class="motion-inline-rail" id="${id}-cards" role="region" aria-label="${escapeHtml(team.playerName || team.teamName || 'Manager')} player score cards" tabindex="0">
       ${team.squad.map(player => renderMotionPlayerCard(player, team)).join('')}
     </div>
     <details class="motion-inline-pitch"><summary>Show tactical pitch</summary>${renderSquad(team, id + '-pitch')}</details>

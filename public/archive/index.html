@@ -12,6 +12,7 @@
   <script defer src="/vendor/html2canvas.min.js"></script>
 </head>
 <body class="is-archive">
+  <a class="skip-link" href="#archive-view">Skip to main content</a>
   <div class="container" id="archive-content">
     <header class="masthead">
       <h1 class="title">The Abusement Park</h1>
@@ -21,7 +22,7 @@
         <a href="#chronicle">Chronicle</a>
       </nav>
     </header>
-    <main id="archive-view" class="mode-view">
+    <main id="archive-view" class="mode-view" tabindex="-1">
       <section class="archive-hero" aria-labelledby="archive-title">
         <p class="archive-kicker">The permanent record</p>
         <h2 class="archive-title" id="archive-title">Seasons. A Permanent Record.</h2>
@@ -92,7 +93,7 @@
     <button type="button" class="modal-nav modal-next" id="lightbox-next" aria-label="Next season">&rsaquo;</button>
     <div class="modal-content">
       <p id="lightbox-title" class="sr-only">Season screenshot</p>
-      <img id="lightbox-img" alt="">
+      <img id="lightbox-img" alt="" hidden>
       <p id="lightbox-caption" class="modal-caption"></p>
       <p id="lightbox-error" class="modal-error" hidden>Screenshot not available for this season yet.</p>
     </div>

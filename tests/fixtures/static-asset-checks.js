@@ -41,7 +41,7 @@ export async function checkEditorialLayout(page) {
   await expect(page.locator('#crystal-hero-title')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const lead = await page.locator('.crystal-hero').evaluate(element => ({
-    font: window.getComputedStyle(element.querySelector('h2')).fontFamily,
+    font: window.getComputedStyle(element.querySelector('#crystal-hero-title')).fontFamily,
     loaded: [...document.fonts].some(face => face.family.replaceAll('"', '') === 'Crystal Display' && face.status === 'loaded'),
     aboveStandings: element.getBoundingClientRect().bottom < document.querySelector('#live-widget-content').getBoundingClientRect().top,
   }));

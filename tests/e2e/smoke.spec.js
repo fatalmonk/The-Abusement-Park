@@ -110,7 +110,8 @@ test('archive visual baseline matches', async ({ page }) => {
 });
 
 test('Matchday stands alone with deterministic live standings', async ({ page }) => {
-  await expect(page.getByRole('heading', { level: 1, name: 'The Abusement Park' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /every point\s+is personal/i })).toBeVisible();
+  await expect(page.locator('.crystal-wordmark .title')).toHaveText('The Abusement Park');
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
   await expect(page.locator('#archive-view, #lightbox')).toHaveCount(0);

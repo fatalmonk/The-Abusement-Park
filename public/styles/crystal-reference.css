@@ -24,7 +24,7 @@ body:not(.is-archive) .crystal-header{
   font:600 22px/.9 var(--font-crystal-editorial);letter-spacing:-.12em;
   text-indent:-2px;box-shadow:inset 0 0 0 3px var(--crystal-panel-edge);
 }
-.crystal-brand-copy h1{
+.crystal-brand-copy .title{
   font:600 clamp(16px,1.4vw,21px)/1.13 var(--font-crystal-editorial);
   letter-spacing:.13em;text-transform:uppercase;
 }
@@ -61,7 +61,7 @@ body:not(.is-archive) .crystal-hero::before{
 .crystal-eyebrow{
   font-size:12px;letter-spacing:.13em;margin-bottom:24px;color:var(--gallery-bronze)
 }
-.crystal-hero-copy h2{
+.crystal-hero-copy h1{
   font:500 clamp(55px,5.8vw,78px)/.95 var(--font-crystal-editorial);
   color:var(--gallery-ink);letter-spacing:-.055em;margin:0 0 9px
 }
@@ -166,7 +166,7 @@ body:not(.is-archive) .crystal-hero::before{
     min-width:40px;width:40px;height:33px;
     font-size:31px;padding:0 7px 0 0;
   }
-  .crystal-brand-copy h1{font-size:15px;letter-spacing:.08em;white-space:nowrap}
+  .crystal-brand-copy .title{font-size:15px;letter-spacing:.08em;white-space:nowrap}
   body:not(.is-archive) .crystal-hero{
     display:flex;flex-direction:column;align-items:stretch;
     min-height:0;margin:0 0 17px;padding:22px 12px 14px;
@@ -176,7 +176,7 @@ body:not(.is-archive) .crystal-hero::before{
   .crystal-hero-copy{margin:0;padding:0 8px}
   .crystal-season{font-size:12px;letter-spacing:.08em;margin:0 0 13px}
   .crystal-eyebrow{font-size:12px;letter-spacing:.04em;margin:0 0 13px}
-  .crystal-hero-copy h2{
+  .crystal-hero-copy h1{
     font-size:clamp(42px,10.5vw,52px);margin:0 0 3px;line-height:.98;
   }
   .crystal-tagline{
@@ -244,9 +244,9 @@ body:not(.is-archive) .crystal-header{background:var(--cm-ref-ivory-glass-62);bo
   color:var(--cm-ref-obsidian);font:500 38px/.98 var(--font-crystal-editorial);letter-spacing:-.11em;
   padding:0 13px 0 0;text-indent:0;
 }
-.crystal-brand-copy h1{font-size:16px;letter-spacing:.07em;text-transform:uppercase}
+.crystal-brand-copy .title{font-size:16px;letter-spacing:.07em;text-transform:uppercase}
 .crystal-season{display:none}
-.crystal-hero-copy h2{text-transform:uppercase;color:var(--cm-ref-obsidian)}
+.crystal-hero-copy h1{text-transform:uppercase;color:var(--cm-ref-obsidian)}
 .crystal-tagline{color:var(--cm-ref-charcoal)}
 .crystal-intro{display:none}
 .crystal-actions .crystal-button-primary{background:var(--cm-ref-obsidian);border-color:var(--cm-ref-obsidian)}
@@ -296,7 +296,7 @@ body:not(.is-archive) .crystal-header{background:var(--cm-ref-ivory-glass-62);bo
  }
  .crystal-hero-copy{margin-top:-20px;max-width:600px}
  .crystal-eyebrow{font-size:12px;letter-spacing:.13em;margin-bottom:23px}
- .crystal-hero-copy h2{font-size:clamp(65px,5.7vw,87px);line-height:.96;margin:0 0 18px}
+ .crystal-hero-copy h1{font-size:clamp(65px,5.7vw,87px);line-height:.96;margin:0 0 18px}
  .crystal-tagline{max-width:430px;font-size:24px;line-height:1.23;letter-spacing:-.02em;margin:0 0 21px}
  .crystal-actions{margin-top:29px}
  .crystal-stage{width:calc(100% + 55px);height:540px;margin:0 -27px 0 -30px}
@@ -317,11 +317,11 @@ body:not(.is-archive) .crystal-header{background:var(--cm-ref-ivory-glass-62);bo
    width:39px;min-width:39px;height:29px;padding:0 7px 0 0;
    font-size:29px;letter-spacing:-.1em
  }
- .crystal-brand-copy h1{font-size:12px;letter-spacing:.035em;white-space:nowrap}
+ .crystal-brand-copy .title{font-size:12px;letter-spacing:.035em;white-space:nowrap}
  body:not(.is-archive) .crystal-hero{padding:21px 13px 14px;border-radius:0;margin-bottom:9px}
  .crystal-hero-copy{padding:28px 10px 0;min-height:290px}
  .crystal-eyebrow{font-size:12px;letter-spacing:.06em;margin-bottom:17px}
- .crystal-hero-copy h2{font-size:clamp(43px,12.8vw,54px);line-height:.94;margin-bottom:12px}
+ .crystal-hero-copy h1{font-size:clamp(43px,12.8vw,54px);line-height:.94;margin-bottom:12px}
  .crystal-tagline{max-width:320px;font-size:18px;line-height:1.2;white-space:normal;letter-spacing:-.015em;margin:0 0 7px}
  .crystal-actions{margin-top:35px;gap:11px}
  .crystal-button{font-size:12px;min-height:43px;padding:10px 13px;border-radius:9px}
@@ -344,7 +344,7 @@ body:not(.is-archive) .container{
   padding-left:0;padding-right:0;
 }
 @media(min-width:768px){
- .crystal-hero-copy h2{font-size:clamp(63px,5vw,73px)}
+ .crystal-hero-copy h1{font-size:clamp(63px,5vw,73px)}
  .crystal-stage .crystal-still img{
    object-position:right center;
    mask-image:linear-gradient(90deg,transparent 0%,var(--cm-ref-carbon) 12%,var(--cm-ref-carbon) 100%)
@@ -354,14 +354,14 @@ body:not(.is-archive) .container{
  .crystal-stage .crystal-ball-emblem{left:44%;top:35%}
 }
 @media(max-width:359px){
- .crystal-hero-copy h2{font-size:39px;line-height:.95}
+ .crystal-hero-copy h1{font-size:39px;line-height:.95}
  .crystal-actions{gap:8px}
  .crystal-button{padding:9px 8px;font-size:12px;white-space:nowrap}
  .crystal-hero-copy{min-height:275px}
  .crystal-stage{height:clamp(225px,68vw,248px)}
 }
 
-@media(max-width:359px){.crystal-brand-copy h1{letter-spacing:-.07em}.crystal-eyebrow{letter-spacing:-.03em}}
+@media(max-width:359px){.crystal-brand-copy .title{letter-spacing:-.07em}.crystal-eyebrow{letter-spacing:-.03em}}
 
 
 /* Stable art registration: picture, lion and plinth use the *image* ratio
@@ -428,7 +428,7 @@ body:not(.is-archive) .container{
     min-width:53px;width:53px;height:29px;padding:0 7px 0 0;
     font-size:26px;letter-spacing:-.115em;
   }
-  .crystal-brand-copy h1{font-size:12px;letter-spacing:-.01em}
+  .crystal-brand-copy .title{font-size:12px;letter-spacing:-.01em}
   .crystal-footer-lockup span{font-size:32px}
 }
 @media(max-width:359px) {
@@ -450,22 +450,22 @@ body:not(.is-archive) .container{
 @media(min-width:768px) and (max-width:950px) {
  .crystal-floating-frame .crystal-floating-bars {top:53%}
  .crystal-header-est {display:none}
- .crystal-brand-copy h1 {font-size:14px;white-space:nowrap}
+ .crystal-brand-copy .title {font-size:14px;white-space:nowrap}
  .crystal-wordmark .heritage-crest {font-size:30px;min-width:63px;width:63px}
 }
 
 /* Correct legacy .masthead .title specificity; the brand is deliberately
    a compact wordmark at every viewport, including when Archive is selected. */
-.crystal-header .crystal-brand-copy h1.title{
+.crystal-header .crystal-brand-copy .title{
  font-size:16px;line-height:1.12;letter-spacing:.045em;white-space:nowrap
 }
 @media(max-width:767px){
- .crystal-header .crystal-brand-copy h1.title{
+ .crystal-header .crystal-brand-copy .title{
    font-size:12px;letter-spacing:-.015em
  }
 }
 @media(min-width:768px) and (max-width:950px){
- .crystal-header .crystal-brand-copy h1.title{
+ .crystal-header .crystal-brand-copy .title{
    font-size:14px;letter-spacing:-.025em
  }
 }
@@ -556,7 +556,7 @@ body:not(.is-archive) .crystal-hero{
 }
 .crystal-hero .crystal-hero-copy{grid-area:copy;min-height:0;margin:0;padding:0}
 .crystal-hero .crystal-eyebrow{margin-bottom:12px}
-.crystal-hero .crystal-hero-copy h2{margin-bottom:10px;font-size:clamp(43px,5.1vw,72px)}
+.crystal-hero .crystal-hero-copy h1{margin-bottom:10px;font-size:clamp(43px,5.1vw,72px)}
 .crystal-hero .crystal-tagline{margin-bottom:0}
 .crystal-hero .crystal-actions{margin-top:17px}
 .crystal-hero .crystal-feature-nav{
@@ -605,7 +605,7 @@ body:not(.is-archive) .crystal-hero{
     gap:14px;padding:28px 14px 14px;margin-bottom:9px;
   }
   .crystal-hero .crystal-hero-copy{padding:0 4px}
-  .crystal-hero .crystal-hero-copy h2{font-size:clamp(38px,11vw,54px)}
+  .crystal-hero .crystal-hero-copy h1{font-size:clamp(38px,11vw,54px)}
   .crystal-hero .crystal-feature-nav a{min-height:52px}
   .crystal-points{width:100%;justify-self:stretch;gap:5px;padding:10px 12px}
   .crystal-points-heading{padding-bottom:5px}
