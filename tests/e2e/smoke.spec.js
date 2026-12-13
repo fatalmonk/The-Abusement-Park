@@ -362,9 +362,10 @@ test('Motion honors reduced motion and chapter navigation', async ({ page }) => 
   await page.reload();
   await expect(page.locator('#motion-deck .motion-player')).toHaveCount(2);
   await expect.poll(() => page.evaluate(() => window.getComputedStyle(document.documentElement).scrollSnapType)).toBe('none');
-  await page.locator('.crystal-bottom-nav').getByRole('link', { name: 'Players' }).click();
+  const navSelector = page.viewportSize().width < 768 ? '.crystal-bottom-nav' : '.crystal-desktop-nav';
+  await page.locator(navSelector).getByRole('link', { name: 'Players' }).click();
   await expect(page).toHaveURL(/#motion-players$/);
-  await expect(page.locator('.crystal-bottom-nav').getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current','location');
+  await expect(page.locator(navSelector).getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current', 'location');
 });
 
 

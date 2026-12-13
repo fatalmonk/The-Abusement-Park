@@ -36,7 +36,7 @@ export async function checkModeAssets(page, url) {
 }
 
 export async function checkEditorialLayout(page) {
-  const nav = page.locator('.crystal-bottom-nav');
+  const nav = page.locator(page.viewportSize().width < 768 ? '.crystal-bottom-nav' : '.crystal-desktop-nav');
   await nav.getByRole('link', { name: 'Home' }).click();
   await expect(page.locator('#crystal-hero-title')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

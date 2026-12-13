@@ -357,6 +357,7 @@
   color: var(--text-secondary-light);
   font-size: 12px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .table-wrap {

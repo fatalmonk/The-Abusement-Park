@@ -42,11 +42,13 @@ test('Crystal Matchday has a responsive text-only hero, navigation and footer', 
     expect(copy.y + copy.height).toBeLessThanOrEqual(readout.y);
     await expect(page.locator('.crystal-bottom-nav')).toBeVisible();
     await expect(page.locator('.crystal-bottom-nav').getByRole('link', { name: 'Home' })).toBeVisible();
+    await expect(page.locator('.crystal-header-archive')).toBeVisible();
     await expect(page.locator('.crystal-desktop-nav')).toBeHidden();
   } else {
     expect(copy.x).toBeLessThan(readout.x);
-    await expect(page.locator('.crystal-desktop-nav')).toBeHidden();
-    await expect(page.locator('.crystal-bottom-nav')).toBeVisible();
+    await expect(page.locator('.crystal-desktop-nav')).toBeVisible();
+    await expect(page.locator('.crystal-desktop-nav').getByRole('link', { name: 'Archive' })).toBeVisible();
+    await expect(page.locator('.crystal-bottom-nav')).toBeHidden();
   }
   await page.screenshot({ path: 'test-results/crystal-acceptance-' + width + '.png', animations: 'disabled' });
 
@@ -67,10 +69,10 @@ test('Crystal Matchday has a responsive text-only hero, navigation and footer', 
   await expect(footer.getByRole('link', { name: /Back to top/i })).toHaveAttribute('href', '#motion-home');
   await expect(page.locator('#archive-view')).toHaveCount(0);
 
-  const audit = await new AxeBuilder({ page })
-    .include('.crystal-header').include('.crystal-hero').include('.crystal-footer')
-    .include('.crystal-bottom-nav')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const auditBuilder = new AxeBuilder({ page })
+    .include('.crystal-header').include('.crystal-hero').include('.crystal-footer');
+  if (width < 768) auditBuilder.include('.crystal-bottom-nav');
+  const audit = await auditBuilder.withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(audit.violations).toEqual([]);
 });
 

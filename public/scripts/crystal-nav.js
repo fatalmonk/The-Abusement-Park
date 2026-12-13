@@ -1,7 +1,7 @@
 const year = document.getElementById('footer-year');
 if (year) year.textContent = String(new Date().getFullYear());
 
-const activeLinks = [...document.querySelectorAll('.crystal-desktop-nav [href]')];
+const activeLinks = [...document.querySelectorAll('.crystal-desktop-nav [href^="#"]')];
 const refreshLinks = () => {
   const url = new URL(window.location.href);
   const hash = url.hash;

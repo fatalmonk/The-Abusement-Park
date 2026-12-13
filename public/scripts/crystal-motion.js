@@ -74,7 +74,7 @@ pitchToggle.addEventListener('click', () => {
   pitchToggle.textContent = pitch.hidden ? 'Show tactical pitch' : 'Hide tactical pitch';
 });
 const chapters = [...document.querySelectorAll('.motion-chapter')];
-const links = [...document.querySelectorAll('.crystal-bottom-nav a')];
+const links = [...document.querySelectorAll('.crystal-bottom-nav a, .crystal-desktop-nav a[href^="#"]')];
 const progress = document.querySelector('.motion-progress');
 let queued = false;
 let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
