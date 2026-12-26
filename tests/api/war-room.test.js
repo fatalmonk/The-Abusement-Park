@@ -88,6 +88,56 @@ describe('War Room resource contracts', () => {
     expect(writes.filter(url => url.includes('picks-101-2'))).toHaveLength(0);
   });
 
+  it('parses eventTotal from the query string so the GW score fallback can run', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const defaultFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.includes('/event/3/live/')) {
+        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 0 } }] });
+      }
+      if (url.includes('/fixtures/?event=3')) {
+        return jsonResponse([]);
+      }
+      return defaultFetch(input);
+    });
+    try {
+      const ctx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=50', { entry: '101' });
+      const response = await onRequestGet(ctx);
+      const body = await response.json();
+      expect(response.status).toBe(200);
+      // String '50' must be parsed to the number 50; otherwise the fallback is skipped.
+      expect(body.metrics.gameweek).toBe(50);
+      expect(body.metrics.scoreSource).toBe('official');
+    } finally {
+      globalThis.fetch = defaultFetch;
+    }
+  });
+
+  it('rejects a non-numeric eventTotal without falling back', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const defaultFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.includes('/event/3/live/')) {
+        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 0 } }] });
+      }
+      if (url.includes('/fixtures/?event=3')) {
+        return jsonResponse([]);
+      }
+      return defaultFetch(input);
+    });
+    try {
+      const ctx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=abc', { entry: '101' });
+      const response = await onRequestGet(ctx);
+      const body = await response.json();
+      expect(response.status).toBe(200);
+      expect(body.metrics.gameweek).toBeNull();
+    } finally {
+      globalThis.fetch = defaultFetch;
+    }
+  });
+
   it('does not reuse event-two manager cache for event three', async () => {
     const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
     const first = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });

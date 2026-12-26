@@ -14,7 +14,7 @@ export async function onRequestGet(context) {
   const entry = positiveId(context.params?.entry);
   const event = positiveId(new URL(context.request.url).searchParams.get('event'));
   const eventTotalRaw = new URL(context.request.url).searchParams.get('eventTotal');
-  const eventTotal = eventTotalRaw != null ? positiveInteger(eventTotalRaw) : null;
+  const eventTotal = eventTotalRaw != null ? positiveInteger(Number(eventTotalRaw)) : null;
   if (!entry || !event) return json({ error: 'Invalid entry or event.' }, {
     status: 400, headers: { 'Cache-Control': 'no-store' }
   });
