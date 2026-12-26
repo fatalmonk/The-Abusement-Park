@@ -96,19 +96,21 @@ function flagsMarkup(team) {
   const captain = team.captain?.name
     ? `<span class="live-role" aria-label="Captain ${escapeHtml(team.captain.name)}">C ${escapeHtml(team.captain.name)}</span>`
     : '';
-  const vice = team.vice?.name
-    ? `<span class="live-role" aria-label="Vice-captain ${escapeHtml(team.vice.name)}">V ${escapeHtml(team.vice.name)}</span>`
+  const transfers = Array.isArray(team.transfers) && team.transfers.length > 0
+    ? team.transfers.map((t, index) => {
+      const cost = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0 ? ` (−${team.hitCost})` : '';
+      return `<span class="live-xfer" aria-label="${escapeHtml(t.out.name)} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(t.out.name)} → ${escapeHtml(t.in?.name ?? '—')}${cost}</span>`;
+    }).join('')
     : '';
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay} to play</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay}${team.squad?.length ? `/${team.squad.length}` : ''}</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
-  const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
   const freeTransfers = freeTransferCount == null
     ? ''
-    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left</span>`;
-  if (!chipHtml && !captain && !vice && !toPlay && !freeTransfers) return '';
-  return `<div class="live-flags">${chipHtml}${captain}${vice}${toPlay}${freeTransfers}</div>`;
+    : `<span class="live-meta" title="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'}" aria-label="${freeTransferCount} FT">${freeTransferCount} FT</span>`;
+  if (!chipHtml && !captain && !transfers && !toPlay && !freeTransfers) return '';
+  return `<div class="live-flags">${chipHtml}${captain}${transfers}${toPlay}${freeTransfers}</div>`;
 }
 
 export function renderLiveRow(team, squadExpanded = false) {
@@ -167,7 +169,7 @@ function renderPlayer(player, benchBoostActive = false) {
     <div class="live-player${stateClass}${player.captain ? ' live-player-captain' : ''}">
       <div class="live-player-shirt" aria-hidden="true"><span>${escapeHtml(player.team || role)}</span></div>
       <div class="live-player-name">${escapeHtml(player.name)}${badge ? `<b>${badge}</b>` : ''}${subBadge}</div>
-      <div class="live-player-points">${liveScore(player.points)}</div>
+      <div class="live-player-points">${liveScore(player.multiplier === 0 ? player.rawPoints : player.points)}</div>
     </div>`;
 }
 
@@ -781,9 +783,11 @@ async function fetchStandingsPayload() {
   if (!hasStandings(data)) throw new Error('Standings payload was incomplete');
   return data;
 }
-async function fetchManagerMetrics(entry, event) {
+async function fetchManagerMetrics(entry, event, eventTotal = null) {
   try {
-    const response = await fetch(`./api/war-room/manager/${entry}?event=${event}`, {
+    let url = `./api/war-room/manager/${entry}?event=${event}`;
+    if (eventTotal != null) url += `&eventTotal=${eventTotal}`;
+    const response = await fetch(url, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return { metrics: {}, unavailable: true };
@@ -820,6 +824,7 @@ function metricFields(metrics, fallbackSeason, career = {}) {
     picksKnown: metrics.picksKnown === true,
     season: metrics.season ?? fallbackSeason,
     squad: metrics.squad || [],
+    transfers: Array.isArray(metrics.transfers) ? metrics.transfers : null,
   };
 }
 function standingsStatus(meta, managerDetailsUnavailable = false) {
@@ -843,9 +848,11 @@ export async function loadLiveStandings() {
     const data = await fetchStandingsPayload();
     renderNextDeadline(data.meta?.nextDeadline);
     const currentEvent = data.meta?.currentEvent;
+    const eventTotals = data.eventTotals || {};
     const standingsRows = data.standings.results.map(team => {
       const career = currentPlayerByEntry.get(team.entry) || {};
       const label = managerLabel(team.entry, team.player_name);
+      const eventTotal = Number.isInteger(eventTotals[String(team.entry)]) ? eventTotals[String(team.entry)] : null;
       return {
         entry: team.entry,
         playerName: label.playerName,
@@ -854,6 +861,7 @@ export async function loadLiveStandings() {
         rank: team.rank,
         lastRank: team.last_rank,
         standingsTotal: team.total,
+        eventTotal,
         ...metricFields({}, team.total, career),
       };
     });
@@ -884,7 +892,7 @@ export async function loadLiveStandings() {
       heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'LEAGUE STANDINGS'}${eventLabel}`;
     }
     if (Number.isInteger(currentEvent) && currentEvent > 0) {
-      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
+      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent, row.eventTotal)));
       rows.forEach((row, index) => {
         const career = currentPlayerByEntry.get(row.entry) || {};
         const { metrics, freshness } = metricsList[index];
