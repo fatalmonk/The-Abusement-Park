@@ -2,7 +2,7 @@
 export const LEAGUE_ID = '113546';
 
 // Reviewed league mapping for the owner's FPL account; used only when present in current standings.
-export const OWNER_ENTRY = 1512229;
+export const OWNER_ENTRY = 570338;
 
 // Members who have never won — add names not listed as winners in seasons
 export const MANAGERS_EXTRA = [

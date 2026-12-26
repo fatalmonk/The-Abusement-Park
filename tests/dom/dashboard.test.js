@@ -53,21 +53,21 @@ describe('live standings DOM behavior', () => {
       month: 50, gameweek: 50, season: 100, freeTransfers: 2, freeTransfersEvent: 17, squad: []
     });
     const flag = container.querySelector('.live-flags .live-meta');
-    expect(flag.textContent).toBe('2 free transfers left');
-    expect(flag.getAttribute('title')).toBe('Free transfers left for GW 17');
-    expect(flag.getAttribute('aria-label')).toBe('2 free transfers left for GW 17');
+    expect(flag.textContent).toBe('2 FT');
+    expect(flag.getAttribute('title')).toBe('2 free transfers');
+    expect(flag.getAttribute('aria-label')).toBe('2 FT');
 
     container.innerHTML = app.renderLiveRow({
       entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,
       month: 50, gameweek: 50, season: 90, freeTransfers: 1, freeTransfersEvent: 17, squad: []
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1 free transfer left');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1 FT');
 
     container.innerHTML = app.renderLiveRow({
       entry: 103, playerName: 'Casey', teamName: 'Gamma FC', rank: 3, lastRank: 3,
       month: 50, gameweek: 50, season: 80, freeTransfers: 0, freeTransfersEvent: 17, squad: []
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('0 free transfers left');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('0 FT');
 
     container.innerHTML = app.renderLiveRow({
       entry: 104, playerName: 'Dana', teamName: 'Delta FC', rank: 4, lastRank: 4,
@@ -127,7 +127,7 @@ describe('live standings DOM behavior', () => {
       { id: 2, name: 'Defender', team: 'ARS', position: 2, slot: 2, points: 16, multiplier: 2, captain: true },
       { id: 3, name: 'Midfielder', team: 'MCI', position: 3, slot: 6, points: 4, multiplier: 1 },
       { id: 4, name: 'Forward', team: 'MCI', position: 4, slot: 9, points: 2, multiplier: 1 },
-      { id: 5, name: 'Benched', team: 'CHE', position: 3, slot: 12, points: 0, multiplier: 0 }
+      { id: 5, name: 'Benched', team: 'CHE', position: 3, slot: 12, points: 0, multiplier: 0, rawPoints: 3 }
     ];
 
     app.renderLiveStandings(container, [{
@@ -256,8 +256,8 @@ describe('live standings DOM behavior', () => {
     expect(row.querySelector('.live-chip').textContent).toBe('WC');
     expect(row.querySelector('.live-chip').getAttribute('aria-label')).toBe('Wildcard');
     expect(row.textContent).toContain('C Saka');
-    expect(row.textContent).toContain('V Raya');
-    expect(row.textContent).toContain('2 to play');
+    expect(row.textContent).not.toContain('V Raya');
+    expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2');
     expect(row.textContent).toContain('77 (−4) = 73');
   });
 
