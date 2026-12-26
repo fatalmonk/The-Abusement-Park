@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import {
@@ -11,6 +14,8 @@ import {
 
 const pagesPort = Number(process.env.E2E_PORT || 8788);
 const stubPort = Number(process.env.E2E_STUB_PORT || 8799);
+// Never share Wrangler's default persistent cache with a live development preview.
+const testStateDir = await mkdtemp(join(tmpdir(), 'abusement-park-e2e-'));
 
 function send(response, body, status = 200) {
   const payload = JSON.stringify(body);
@@ -66,7 +71,8 @@ const child = spawn(process.execPath, [
   wranglerBin,
   'pages', 'dev', 'public',
   '--port', String(pagesPort),
-  '--binding', `FPL_API_ORIGIN=http://127.0.0.1:${stubPort}`
+  '--binding', `FPL_API_ORIGIN=http://127.0.0.1:${stubPort}`,
+  '--persist-to', testStateDir
 ], { stdio: 'inherit' });
 
 function shutdown() {
@@ -76,7 +82,12 @@ function shutdown() {
 
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
-child.on('exit', (code) => {
+child.on('exit', async (code) => {
   stub.close();
+  try {
+    await rm(testStateDir, { recursive: true, force: true });
+  } catch (error) {
+    console.error('Could not clean up temporary Playwright persistence:', error);
+  }
   process.exit(code ?? 0);
 });

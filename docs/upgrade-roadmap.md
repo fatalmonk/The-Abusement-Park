@@ -1,4 +1,27 @@
-# Upgrade Roadmap
+# Roadmap status — 2026-12-09
+
+Completed in the Crystal Matchday integration:
+
+- premium responsive text-first home surface;
+- Home, League, Players, Compare and Insights navigation, plus a separate Archive and Chronicle destination;
+- reduced-motion scroll behavior and view-changing deep links;
+- live hero context from the existing standings request;
+- text-first points board without WebGL;
+- AP monogram and AFC 2026/27 annotation corrections;
+- focused navigation, responsive, accessibility, and comparison tests;
+- CodeQL workflow and current CI fixes from the Chronicle branch.
+
+Remaining release work:
+
+- review rights for third-party football marks before production deployment;
+- require green GitHub Actions on the final `main` commit;
+- verify an immutable Cloudflare deployment for that commit;
+- run the deployed smoke test against that immutable URL;
+- decide when the report-only CSP can be enforced without breaking required assets.
+
+## Upgrade Roadmap
+
+Archive and Chronicle are restored as a separate historical destination; browser and visual acceptance remain pending.
 
 ## Principles
 

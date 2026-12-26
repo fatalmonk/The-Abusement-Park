@@ -1,4 +1,17 @@
-# Feature Inventory
+# Crystal Matchday feature update — 2026-12-09
+
+| Feature | Current implementation |
+| --- | --- |
+| Home identity | AP wordmark, editorial headline, season context, responsive Crystal artwork |
+| Primary navigation | Home, League, Compare, Archive; Chronicle and Insights shortcuts |
+| Scroll behavior | Native anchors, smooth scrolling, reduced-motion fallback, delayed view-changing deep links |
+| Live hero context | Current gameweek, manager count, leader points, and freshness from the existing standings response |
+| Resilience | Static artwork and full navigation remain usable without WebGL |
+| Mobile | Compact mode bar, responsive artwork, manager/gameweek/leader summary |
+| Manager comparison | Explicit loaded, partial, stale, degraded, and unavailable coverage |
+| Archive | Historical view, Chronicle anchor, authentic images, named missing-image state |
+
+## Feature Inventory
 
 ## Purpose
 

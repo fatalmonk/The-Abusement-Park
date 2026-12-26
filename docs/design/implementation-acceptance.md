@@ -1,4 +1,24 @@
-# League Chronicle v4 — implementation acceptance
+# Crystal Matchday integration acceptance — 2026-12-09
+
+- [x] Home, League, Players, Compare and Insights destinations exist.
+- [ ] Archive and Chronicle destinations restored at `/archive/`; verify browser regression before acceptance.
+- [x] Legacy Archive-to-Compare URLs redirect to Matchday and wait for hydration; historical destinations route to `/archive/`.
+- [x] Reduced-motion preferences disable smooth scrolling and long transitions.
+- [ ] Responsive masthead: normal flow below 768px, fixed from 768px; verify scrolling and visual baselines across viewports.
+- [x] Text-first points board requires no WebGL or artwork.
+- [ ] Artwork and engraving acceptance: not applicable to the current text-first hero.
+- [x] Manager comparison labels partial and unavailable data.
+- [x] Crystal fonts are local, licensed, and declared through the token layer.
+- [ ] Verify design-token audit for the current candidate.
+- [ ] Verify current unit/API/DOM suite (earlier revision: 101 passed).
+- [ ] Verify current Playwright matrix (earlier revision: 52 passed, 24 intentionally skipped).
+- [ ] Verify current Linux screenshots and CI (historical evidence: commit e41ecea, run 48205984564).
+- [ ] Immutable Cloudflare preview and deployed smoke: verify after deployment.
+- [ ] Third-party football-mark rights: owner review before production deployment.
+
+## League Chronicle v4 — historical implementation acceptance
+
+This section is retained as evidence for the earlier Chronicle implementation, not as current Motion acceptance.
 
 **Source authority:** Supplied League Chronicle design pack v4.
 **Implementation branch:** `design/league-chronicle-v4-20261206`.
@@ -92,4 +112,4 @@ The local remediation refreshes Darwin snapshots after reviewing the rendered la
 - The primary checkout and all pre-existing worktrees remain unchanged.
 - `main` remains at `a292c37ae592616456e5a09f9a39e1b5f95d9041`.
 - Local validation is green: 90 unit/API tests, 39 browser tests (9 platform-conditional skips), 31 contrast pairs, zero audit vulnerabilities.
-- GitHub push, merge, and production deployment remain pending until Linux screenshot baselines and CI complete.
+- GitHub push, main integration, Linux screenshot baselines, CI, and CodeQL are complete. Immutable Cloudflare deployment verification remains pending.

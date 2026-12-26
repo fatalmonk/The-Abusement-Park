@@ -62,7 +62,8 @@ describe('War Room resource contracts', () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ entry: 101, event: 2, metrics: {
-      gameweek: 50, season: 100, captain: { id: 33, name: 'Saka' }, picksKnown: true
+      gameweek: 50, season: 100, captain: { id: 33, name: 'Saka' }, picksKnown: true,
+      freeTransfers: 1, freeTransfersEvent: 3
     } });
     expect(globalThis.fetch.mock.calls.some(([url]) => String(url).includes('/entry/202/'))).toBe(false);
     await Promise.all(ctx.pending);
@@ -114,6 +115,132 @@ describe('War Room resource contracts', () => {
     expect(body.metrics.scoreSource).toBe('pending');
   });
 
+  it('distinguishes unavailable event player points from a known zero', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async input => {
+      if (String(input).endsWith('/live/')) return jsonResponse({ elements: [
+        { id: 11, stats: { total_points: 0 } },
+        { id: 33, stats: { total_points: 4 } }
+      ] });
+      return original(input);
+    });
+    const body = await (await onRequestGet(context(
+      'https://example.test/api/war-room/manager/101?event=2', { entry: '101' }
+    ))).json();
+    expect(body.metrics.squad.find(p => p.id === 11).points).toBe(0);
+    expect(body.metrics.squad.find(p => p.id === 11).rawPoints).toBe(0);
+    expect(body.metrics.squad.find(p => p.id === 22).points).toBeNull();
+    expect(body.metrics.squad.find(p => p.id === 22).rawPoints).toBeNull();
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
+    expect(body.metrics.squad.find(p => p.id === 33).rawPoints).toBe(4);
+    expect(body.meta.freshness).toBe('degraded');
+  });
+
+  async function runFreeTransfers({ current, chips = [], events = bootstrapFixture.events }) {
+    store.clear();
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const original = globalThis.fetch;
+    globalThis.fetch = vi.fn(async input => {
+      const url = String(input);
+      if (url.includes('/history/')) return jsonResponse({ current, past: [], chips });
+      if (url.includes('/bootstrap-static/')) return jsonResponse({ ...bootstrapFixture, events });
+      return original(input);
+    });
+    const body = await (await onRequestGet(context(
+      'https://example.test/api/war-room/manager/101?event=2', { entry: '101' }
+    ))).json();
+    globalThis.fetch = original;
+    return body.metrics;
+  }
+  const transferRow = (event, transfers = 0, cost = 0) => ({
+    event, points: 44, total_points: 100, event_transfers: transfers, event_transfers_cost: cost
+  });
+  const eventsThrough = last => Array.from({ length: last }, (_, index) => ({
+    id: index + 1, deadline_time: '2025-08-20T17:30:00Z', is_current: index + 1 === 2
+  }));
+
+  it('rolls unused free transfers over up to the bootstrap cap', async () => {
+    const metrics = await runFreeTransfers({
+      current: Array.from({ length: 5 }, (_, index) => transferRow(index + 1)),
+      events: eventsThrough(6)
+    });
+    expect(metrics.freeTransfers).toBe(5);
+    expect(metrics.freeTransfersEvent).toBe(6);
+  });
+
+  it('charges hits against free transfers and rolls the remainder', async () => {
+    const metrics = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2, 2, 4), transferRow(3, 1)],
+      events: eventsThrough(4)
+    });
+    expect(metrics.freeTransfers).toBe(1);
+    expect(metrics.freeTransfersEvent).toBe(4);
+  });
+
+  it('retains saved free transfers through a wildcard or free hit gameweek', async () => {
+    const wildcard = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2), transferRow(3)],
+      chips: [{ name: 'wildcard', event: 2 }],
+      events: eventsThrough(4)
+    });
+    expect(wildcard.freeTransfers).toBe(2);
+    const freeHit = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2)],
+      chips: [{ name: 'freehit', event: 2 }],
+      events: eventsThrough(3)
+    });
+    expect(freeHit.freeTransfers).toBe(1);
+  });
+
+  it('supports a complete history starting at gameweek 2', async () => {
+    const metrics = await runFreeTransfers({
+      current: [transferRow(2)],
+      events: eventsThrough(3)
+    });
+    expect(metrics.freeTransfers).toBe(2);
+    expect(metrics.freeTransfersEvent).toBe(3);
+  });
+
+  it('withholds free transfers when history transfer data is incomplete', async () => {
+    const missingCost = await runFreeTransfers({
+      current: [transferRow(1), { event: 2, points: 44, total_points: 88, event_transfers: 0 }],
+      events: eventsThrough(3)
+    });
+    expect(missingCost.freeTransfers).toBeNull();
+    expect(missingCost.freeTransfersEvent).toBeNull();
+
+    const missingChips = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2)],
+      chips: null,
+      events: eventsThrough(3)
+    });
+    expect(missingChips.freeTransfers).toBeNull();
+    expect(missingChips.freeTransfersEvent).toBeNull();
+
+    const partialHistory = await runFreeTransfers({
+      current: [transferRow(3), transferRow(4)],
+      events: eventsThrough(5)
+    });
+    expect(partialHistory.freeTransfers).toBeNull();
+    expect(partialHistory.freeTransfersEvent).toBeNull();
+
+    const malformedLatest = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2), { event: 3, points: 'invalid', event_transfers: 0, event_transfers_cost: 0 }],
+      events: eventsThrough(4)
+    });
+    expect(malformedLatest.freeTransfers).toBeNull();
+    expect(malformedLatest.freeTransfersEvent).toBeNull();
+
+    const malformedChips = await runFreeTransfers({
+      current: [transferRow(1), transferRow(2)],
+      chips: [{ name: 'wildcard', event: 2 }, { name: 'wildcard', event: 0 }],
+      events: eventsThrough(3)
+    });
+    expect(malformedChips.freeTransfers).toBeNull();
+    expect(malformedChips.freeTransfersEvent).toBeNull();
+  });
+
   it('rejects invalid entry and event IDs before any upstream request', async () => {
     const { onRequestGet: manager } = await import('../../functions/api/war-room/manager/[entry].js');
     const { onRequestGet: event } = await import('../../functions/api/war-room/event.js');
@@ -136,7 +263,9 @@ describe('War Room resource contracts', () => {
     const response = await onRequestGet(context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' }));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect((await response.json()).meta.freshness).toBe('degraded');
+    const body = await response.json();
+    expect(body.meta.freshness).toBe('degraded');
+    expect(body.metrics.squad.find(p => p.id === 33).points).toBe(8);
     expect(writes.some(url => url.includes('manager-101-2'))).toBe(false);
   });
 });
@@ -191,8 +320,18 @@ describe('War Room squad projections (relocated from standings fan-out)', () => 
       positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
       minutes: { 5: 0 }, captainId: 5, viceId: 6, points: { 13: 5 }
     });
-    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4 });
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
     expect(metrics.captain).toEqual({ id: 5, name: 'P5' });
+  });
+
+  it('preserves captaincy projection provenance without a projected substitution', async () => {
+    const metrics = await runSquad({
+      positions: [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 3, 2, 4],
+      minutes: { 5: 0, 12: 0, 13: 0, 14: 0, 15: 0 },
+      captainId: 5, viceId: 6
+    });
+    expect(metrics.squad.some(p => p.projectedIn || p.projectedOut)).toBe(false);
+    expect(metrics.squad.find(p => p.id === 6)).toMatchObject({ multiplier: 2, points: 4, captaincyProjected: true });
   });
 
   it('uses only the substitute goalkeeper for a missing goalkeeper', async () => {
