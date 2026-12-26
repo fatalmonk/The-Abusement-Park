@@ -179,7 +179,7 @@ async function resource(cache, state, env, key, ttl, path, validate) {
   if (!validate(raw)) throw new Error(`Invalid ${key}`);
   return { value: raw, fresh: true };
 }
-export async function managerMetrics({ entry, event, env, cache, state, eventData, seasonTotal, eventTotal }) {
+export async function managerMetrics({ entry, event, env, cache, state, eventData, seasonTotal, eventTotal, previousPicks }) {
   const failed = state.partialFailures;
   let bootstrap = null;
   let bootstrapFresh = false;
@@ -213,6 +213,24 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   }]));
   const finished = finishedTeams(eventData?.fixtures);
   const pending = pendingTeams(eventData?.fixtures, finished);
+  let transfers = null;
+  if (picks && previousPicks && Array.isArray(picks.picks) && Array.isArray(previousPicks.picks)) {
+    const currentElements = new Set(picks.picks.map(p => p.element));
+    const previousElements = new Set(previousPicks.picks.map(p => p.element));
+    const transferredOut = previousPicks.picks.filter(p => !currentElements.has(p.element));
+    const transferredIn = picks.picks.filter(p => !previousElements.has(p.element));
+    if (transferredOut.length > 0 || transferredIn.length > 0) {
+      transfers = transferredOut.map((out, index) => {
+        const inPick = transferredIn[index] || null;
+        const outPlayer = players.get(out.element) || {};
+        const inPlayer = inPick ? players.get(inPick.element) || {} : null;
+        return {
+          out: { id: out.element, name: outPlayer.web_name || `Player ${out.element}` },
+          in: inPlayer ? { id: inPick.element, name: inPlayer.web_name || `Player ${inPick.element}` } : null,
+        };
+      });
+    }
+  }
   const squad = picks ? projectSubs(picks.picks.map(pick => {
     const player = players.get(pick.element) || {};
     const stats = live.get(pick.element) || { points: null, appeared: false };
@@ -267,7 +285,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     vice: squad.find(p => p.viceCaptain) ? { id: squad.find(p => p.viceCaptain).id, name: squad.find(p => p.viceCaptain).name } : null,
     yetToPlay: picks && eventData && squad.every(p => p.points != null) ? squad.filter(p => p.toPlay).length : null,
     picksKnown: Boolean(picks), season: seasonTotal ?? latest?.total_points ?? null,
-    squad, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
+    squad, transfers, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
     ...careerProfile(history?.past)
   };
   if (eventTotal != null && metrics.gameweek == null && !liveHasPoints) {

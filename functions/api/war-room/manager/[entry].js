@@ -1,5 +1,5 @@
 import {
-  createRequestState, fetchFplJson, fplUrl, json, readAggregate, responseForPayload, writeCachedJson
+  createRequestState, fetchFplJson, fplUrl, json, readAggregate, readCachedJson, responseForPayload, writeCachedJson
 } from '../../_shared/fpl.js';
 import { managerMetrics } from '../../_shared/war-room.js';
 
@@ -7,9 +7,14 @@ function positiveId(value) {
   return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
     ? Number(value) : null;
 }
+function positiveInteger(value) {
+  return Number.isInteger(value) && value >= 0 ? value : null;
+}
 export async function onRequestGet(context) {
   const entry = positiveId(context.params?.entry);
   const event = positiveId(new URL(context.request.url).searchParams.get('event'));
+  const eventTotalRaw = new URL(context.request.url).searchParams.get('eventTotal');
+  const eventTotal = eventTotalRaw != null ? positiveInteger(eventTotalRaw) : null;
   if (!entry || !event) return json({ error: 'Invalid entry or event.' }, {
     status: 400, headers: { 'Cache-Control': 'no-store' }
   });
@@ -31,9 +36,26 @@ export async function onRequestGet(context) {
       if (!Array.isArray(live?.elements) || !Array.isArray(fixtures)) throw new Error('Invalid event.');
       eventData = { live, fixtures };
     } catch { state.partialFailures.push('event'); }
+
+    let previousPicks = null;
+    if (event > 1) {
+      try {
+        const cached = await readCachedJson(cache, `picks-${entry}-${event - 1}`, state);
+        if (cached) {
+          previousPicks = cached;
+        } else {
+          const previous = await fetchFplJson(fplUrl(context.env, `/api/entry/${entry}/event/${event - 1}/picks/`), state);
+          if (Array.isArray(previous?.picks)) {
+            previousPicks = previous;
+            state.writes.push(writeCachedJson(cache, `picks-${entry}-${event - 1}`, previousPicks, 120, state));
+          }
+        }
+      } catch { /* previous gameweek picks are optional for transfer detection */ }
+    }
+
     const metrics = await managerMetrics({
       entry, event, env: context.env, cache, state, eventData,
-      seasonTotal: null, eventTotal: null
+      seasonTotal: null, eventTotal, previousPicks
     });
     const degraded = state.partialFailures.length > 0;
     const payload = { entry, event, metrics, meta: {
