@@ -288,7 +288,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     squad, transfers, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
     ...careerProfile(history?.past)
   };
-  if (eventTotal != null && metrics.gameweek == null && !liveHasPoints) {
+  if (eventTotal != null && metrics.gameweek == null) {
     metrics.gameweek = eventTotal - (hit ?? 0);
     metrics.scoreSource = 'official';
   }
