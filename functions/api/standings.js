@@ -249,7 +249,6 @@ async function buildPayload(context, cache, stats, writes) {
   const events = Array.isArray(bootstrap.events) ? bootstrap.events : [];
   const currentEvent = events.find(event => event.is_current)?.id
     ?? events.filter(event => event.finished).at(-1)?.id
-    ?? events.find(event => event.is_next)?.id
     ?? null;
   const degraded = stats.partialFailures.length > 0;
   const meta = {

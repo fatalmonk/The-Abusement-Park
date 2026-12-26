@@ -54,8 +54,8 @@ describe('live standings DOM behavior', () => {
     });
     const flag = container.querySelector('.live-flags .live-meta');
     expect(flag.textContent).toBe('2 FT');
-    expect(flag.getAttribute('title')).toBe('2 free transfers');
-    expect(flag.getAttribute('aria-label')).toBe('2 FT');
+    expect(flag.getAttribute('title')).toBe('Free transfers left for GW 17');
+    expect(flag.getAttribute('aria-label')).toBe('2 free transfers left for GW 17');
 
     container.innerHTML = app.renderLiveRow({
       entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,

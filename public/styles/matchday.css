@@ -644,7 +644,7 @@ body.motion-v3 .live-section.motion-chapter > * {
 
 .live-xfer {
   color: var(--text-secondary-light);
-  font: 500 11px/1.3 var(--font-data);
+  font: 500 12px/1.3 var(--font-data);
 }
 
 .live-projected-chip {

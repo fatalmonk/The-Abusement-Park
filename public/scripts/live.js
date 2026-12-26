@@ -99,16 +99,19 @@ function flagsMarkup(team) {
   const transfers = Array.isArray(team.transfers) && team.transfers.length > 0
     ? team.transfers.map((t, index) => {
       const cost = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0 ? ` (−${team.hitCost})` : '';
-      return `<span class="live-xfer" aria-label="${escapeHtml(t.out.name)} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(t.out.name)} → ${escapeHtml(t.in?.name ?? '—')}${cost}</span>`;
+      const outName = t.out?.name ?? '—';
+      const inName = t.in?.name ?? '—';
+      return `<span class="live-xfer" aria-label="${escapeHtml(t.out?.name ?? 'unknown player')} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(outName)} → ${escapeHtml(inName)}${cost}</span>`;
     }).join(' · ')
     : '';
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
     ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay}${team.squad?.length ? `/${team.squad.length}` : ''}</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
+  const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
   const freeTransfers = freeTransferCount == null
     ? ''
-    : `<span class="live-meta" title="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'}" aria-label="${freeTransferCount} FT">${freeTransferCount} FT</span>`;
+    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} FT</span>`;
   if (!chipHtml && !captain && !transfers && !toPlay && !freeTransfers) return '';
   return `<div class="live-flags">${chipHtml}${captain}${transfers}${toPlay}${freeTransfers}</div>`;
 }

@@ -157,7 +157,7 @@ function freeTransfersLeft(history, cap, hasNextEvent) {
   }
   return available;
 }
-function normalizePicks(picks) {
+export function normalizePicks(picks) {
   if (!Array.isArray(picks?.picks)) return null;
   return {
     picks: picks.picks.filter(p => Number.isInteger(p?.element) && Number.isInteger(p?.position)),
@@ -219,14 +219,16 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     const previousElements = new Set(previousPicks.picks.map(p => p.element));
     const transferredOut = previousPicks.picks.filter(p => !currentElements.has(p.element));
     const transferredIn = picks.picks.filter(p => !previousElements.has(p.element));
-    if (transferredOut.length > 0 || transferredIn.length > 0) {
-      transfers = transferredOut.map((out, index) => {
+    const count = Math.max(transferredOut.length, transferredIn.length);
+    if (count > 0) {
+      transfers = Array.from({ length: count }, (_, index) => {
+        const outPick = transferredOut[index] || null;
         const inPick = transferredIn[index] || null;
-        const outPlayer = players.get(out.element) || {};
+        const outPlayer = outPick ? players.get(outPick.element) || {} : null;
         const inPlayer = inPick ? players.get(inPick.element) || {} : null;
         return {
-          out: { id: out.element, name: outPlayer.web_name || `Player ${out.element}` },
-          in: inPlayer ? { id: inPick.element, name: inPlayer.web_name || `Player ${inPick.element}` } : null,
+          out: outPick ? { id: outPick.element, name: outPlayer.web_name || `Player ${outPick.element}` } : null,
+          in: inPick ? { id: inPick.element, name: inPlayer.web_name || `Player ${inPick.element}` } : null,
         };
       });
     }
@@ -288,8 +290,9 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     squad, transfers, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
     ...careerProfile(history?.past)
   };
-  if (eventTotal != null && metrics.gameweek == null) {
+  if (eventTotal != null && metrics.gameweek == null && !(eventTotal === 0 && liveHasPoints)) {
     metrics.gameweek = eventTotal - (hit ?? 0);
+    metrics.gameweekGross = hit != null ? eventTotal : null;
     metrics.scoreSource = 'official';
   }
   if (bootstrapFresh && bootstrap) {
