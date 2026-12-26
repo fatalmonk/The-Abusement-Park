@@ -234,6 +234,33 @@ describe('War Room resource contracts', () => {
     }
   });
 
+  it.each(['wildcard', 'freehit'])('omits transfer diffs when %s chip is active', async (chip) => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const defaultFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.includes('/event/1/picks/')) {
+        return jsonResponse({ picks: [{ element: 1, position: 1, multiplier: 1 }], entry_history: { event: 1, points: 10 }, active_chip: null });
+      }
+      if (url.includes('/event/2/picks/')) {
+        return jsonResponse({
+          picks: [{ element: 2, position: 1, multiplier: 1 }],
+          entry_history: { event: 2, points: 20, event_transfers_cost: 0 },
+          active_chip: chip
+        });
+      }
+      return defaultFetch(input);
+    });
+    try {
+      const ctx = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+      const body = await (await onRequestGet(ctx)).json();
+      expect(body.metrics.chip).toBe(chip);
+      expect(body.metrics.transfers).toBeNull();
+    } finally {
+      globalThis.fetch = defaultFetch;
+    }
+  });
+
   it('does not reuse event-two manager cache for event three', async () => {
     const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
     const first = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });

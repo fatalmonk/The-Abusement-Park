@@ -88,21 +88,19 @@ function careerMarkup(team) {
   return bits.length ? `<div class="live-team-line">${bits.join('')}</div>` : '';
 }
 
-function flagsMarkup(team) {
+function flagsMarkup(team, hasProjectedSubs = false) {
   const chip = chipBadge(team.chip);
   const chipHtml = chip
     ? `<span class="live-chip" title="${escapeHtml(chip.label)}" aria-label="${escapeHtml(chip.label)}">${escapeHtml(chip.code)}</span>`
     : '';
-  const captain = team.captain?.name
-    ? `<span class="live-role" aria-label="Captain ${escapeHtml(team.captain.name)}">C ${escapeHtml(team.captain.name)}</span>`
-    : '';
-  const transfers = Array.isArray(team.transfers) && team.transfers.length > 0
+  const hideTransfers = team.chip === 'wildcard' || team.chip === 'freehit';
+  const transfers = !hideTransfers && Array.isArray(team.transfers) && team.transfers.length > 0
     ? team.transfers.map((t, index) => {
       const cost = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0 ? ` (−${team.hitCost})` : '';
       const outName = t.out?.name ?? '—';
       const inName = t.in?.name ?? '—';
       return `<span class="live-xfer" aria-label="${escapeHtml(t.out?.name ?? 'unknown player')} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(outName)} → ${escapeHtml(inName)}${cost}</span>`;
-    }).join(' · ')
+    }).join('')
     : '';
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
     ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay}${team.squad?.length ? `/${team.squad.length}` : ''}</span>`
@@ -112,20 +110,27 @@ function flagsMarkup(team) {
   const freeTransfers = freeTransferCount == null
     ? ''
     : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} FT</span>`;
-  if (!chipHtml && !captain && !transfers && !toPlay && !freeTransfers) return '';
-  return `<div class="live-flags">${chipHtml}${captain}${transfers}${toPlay}${freeTransfers}</div>`;
+  const projected = hasProjectedSubs
+    ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>'
+    : '';
+  if (!chipHtml && !transfers && !toPlay && !freeTransfers && !projected) return '';
+  return `<div class="live-flags">${chipHtml}${transfers}${toPlay}${freeTransfers}${projected}</div>`;
 }
 
 export function renderLiveRow(team, squadExpanded = false) {
   const trend = movementMarkup(team);
+  const captain = team.captain?.name
+    ? `<span class="live-role" aria-label="Captain ${escapeHtml(team.captain.name)}">C ${escapeHtml(team.captain.name)}</span>`
+    : '';
 
   const hasSquad = Array.isArray(team.squad) && team.squad.length > 0;
   const hasProjectedSubs = hasSquad && team.squad.some(player => player.projectedIn || player.projectedOut);
+  const toggleLabel = squadExpanded ? 'Hide players' : 'Player scores';
   const toggle = hasSquad ? `
     <button class="live-squad-toggle" type="button" data-squad-toggle="${team.entry}"
-      aria-expanded="${squadExpanded}" aria-controls="live-squad-${team.entry}">
+      aria-expanded="${squadExpanded}" aria-controls="live-squad-${team.entry}"
+      aria-label="${toggleLabel}" title="${toggleLabel}">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5 9.5 8 5 12.5"/></svg>
-      <span>${squadExpanded ? 'Hide players' : 'Player scores'}</span>
     </button>` : '';
 
   return `
@@ -136,8 +141,9 @@ export function renderLiveRow(team, squadExpanded = false) {
           <div class="live-manager-line">
             <div class="live-manager"><a class="live-profile-link" href="${fplProfileUrl(team.entry)}" target="_blank" rel="noopener noreferrer"${team.fplName ? ` title="FPL profile · ${escapeHtml(team.fplName)}"` : ''}>${escapeHtml(team.playerName)}</a></div>
             <span class="live-team">${escapeHtml(team.teamName)}</span>
+            ${captain}
           </div>
-          ${flagsMarkup(team)}
+          ${flagsMarkup(team, hasProjectedSubs)}
           ${careerMarkup(team)}
         </div>
         <div class="live-performance" aria-label="Month ${liveScore(team.month)}, gameweek ${formatHitScore(team.gameweekGross, team.hitCost, team.gameweek) || liveScore(team.gameweek)}, season ${liveScore(team.season)}">
@@ -146,7 +152,6 @@ export function renderLiveRow(team, squadExpanded = false) {
           <span class="live-score"><small>Total</small>${liveScore(team.season)}</span>
         </div>
         <div class="live-actions">
-          ${hasProjectedSubs ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>' : ''}
           ${toggle}
         </div>
       </div>

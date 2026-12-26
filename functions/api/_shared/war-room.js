@@ -214,7 +214,8 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   const finished = finishedTeams(eventData?.fixtures);
   const pending = pendingTeams(eventData?.fixtures, finished);
   let transfers = null;
-  if (picks && previousPicks && Array.isArray(picks.picks) && Array.isArray(previousPicks.picks)) {
+  const chipSuppressesTransfers = picks?.active_chip === 'wildcard' || picks?.active_chip === 'freehit';
+  if (picks && !chipSuppressesTransfers && previousPicks && Array.isArray(picks.picks) && Array.isArray(previousPicks.picks)) {
     const currentElements = new Set(picks.picks.map(p => p.element));
     const previousElements = new Set(previousPicks.picks.map(p => p.element));
     const transferredOut = previousPicks.picks.filter(p => !currentElements.has(p.element));

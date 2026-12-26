@@ -255,10 +255,31 @@ describe('live standings DOM behavior', () => {
     expect(row.querySelector('.live-move').textContent).toBe('3');
     expect(row.querySelector('.live-chip').textContent).toBe('WC');
     expect(row.querySelector('.live-chip').getAttribute('aria-label')).toBe('Wildcard');
-    expect(row.textContent).toContain('C Saka');
+    expect(row.querySelector('.live-manager-line .live-role').textContent).toBe('C Saka');
+    expect(row.querySelector('.live-flags .live-role')).toBeNull();
     expect(row.textContent).not.toContain('V Raya');
     expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2');
     expect(row.textContent).toContain('77 (−4) = 73');
+  });
+
+  it('hides player transfers when wildcard or free hit chip is active', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    const transfers = [{ out: { id: 1, name: 'Saka' }, in: { id: 2, name: 'Salah' } }];
+
+    for (const chip of ['wildcard', 'freehit']) {
+      container.innerHTML = app.renderLiveRow({
+        entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+        month: 50, gameweek: 50, season: 100, chip, transfers, squad: []
+      });
+      expect(container.querySelector('.live-xfer')).toBeNull();
+    }
+
+    container.innerHTML = app.renderLiveRow({
+      entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+      month: 50, gameweek: 50, season: 100, chip: null, transfers, squad: []
+    });
+    expect(container.querySelector('.live-xfer').textContent).toBe('Saka → Salah');
   });
 
   it('explains career marks in words and skips a finished yet-to-play count', () => {
