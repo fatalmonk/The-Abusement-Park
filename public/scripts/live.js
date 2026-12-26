@@ -100,7 +100,7 @@ function flagsMarkup(team) {
     ? team.transfers.map((t, index) => {
       const cost = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0 ? ` (−${team.hitCost})` : '';
       return `<span class="live-xfer" aria-label="${escapeHtml(t.out.name)} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(t.out.name)} → ${escapeHtml(t.in?.name ?? '—')}${cost}</span>`;
-    }).join('')
+    }).join(' · ')
     : '';
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
     ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay}${team.squad?.length ? `/${team.squad.length}` : ''}</span>`
