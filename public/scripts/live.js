@@ -443,6 +443,7 @@ function formatHitValue(value) {
 function formatScoreSource(source) {
   if (source === 'projection') return 'Projected';
   if (source === 'official') return 'Official';
+  if (source === 'standings') return 'Standings';
   if (source === 'pending') return 'Pending';
   return 'Unavailable';
 }
@@ -962,10 +963,22 @@ export async function loadLiveStandings() {
         const { metrics, freshness } = metricsList[index];
         Object.assign(row, metricFields(metrics, row.season, career), { managerFreshness: freshness });
         const hasLivePoints = Array.isArray(row.squad) && row.squad.some(p => p.rawPoints > 0);
-        if (row.gameweek == null && row.eventTotal != null && !(row.eventTotal === 0 && hasLivePoints)) {
-          row.gameweek = row.eventTotal - (row.hitCost ?? 0);
-          row.gameweekGross = row.hitCost != null ? row.eventTotal : null;
+        // FPL's standings event_total is the NET gameweek score (transfer hits already
+        // deducted) and can run ahead of the picks entry_history while a gameweek is
+        // live, so it fills a missing score AND corrects a lagging one. A lagging
+        // standings zero must never overwrite a live projection.
+        const staleZero = row.eventTotal === 0 && hasLivePoints;
+        if (row.eventTotal != null && !staleZero
+          && (row.gameweek == null || (Number.isFinite(row.gameweek) && row.eventTotal > row.gameweek))) {
+          row.gameweek = row.eventTotal;
+          row.gameweekGross = Number.isFinite(row.hitCost) && row.hitCost > 0 ? row.eventTotal + row.hitCost : null;
           row.scoreSource = 'standings';
+        }
+        // Keep the season total in step with the corrected score: manager history
+        // lags during a live gameweek (it excludes the in-progress event) while the
+        // standings total already includes it.
+        if (Number.isInteger(row.standingsTotal) && (row.season == null || row.standingsTotal >= row.season)) {
+          row.season = row.standingsTotal;
         }
       });
       liveView.update(rows, standingsStatus(data.meta, metricsList.some(result => result.unavailable)));
