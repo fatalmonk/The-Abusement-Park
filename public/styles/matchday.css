@@ -1667,7 +1667,8 @@ body.motion-v3 .motion-insights #live-ownership {
   padding: 8px 10px;
   color: var(--text-primary-light);
   background: var(--surface-archive);
-  border-left: 3px solid var(--brass-text);
+  border: 1px solid var(--brass-text);
+  border-radius: var(--radius-sm);
   font: 500 12px/1.4 var(--font-ui);
 }
 
