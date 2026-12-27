@@ -297,8 +297,9 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     ...careerProfile(history?.past)
   };
   if (eventTotal != null && metrics.gameweek == null && !(eventTotal === 0 && liveHasPoints)) {
-    metrics.gameweek = eventTotal - (hit ?? 0);
-    metrics.gameweekGross = hit != null ? eventTotal : null;
+    // FPL's standings event_total is already net of transfer hits.
+    metrics.gameweek = eventTotal;
+    metrics.gameweekGross = hit != null ? eventTotal + (hit ?? 0) : null;
     metrics.scoreSource = 'standings';
   }
   if (bootstrapFresh && bootstrap) {
