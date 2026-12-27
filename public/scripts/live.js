@@ -457,6 +457,11 @@ function formatMarginSummary(gap, leftName, rightName) {
   return `<span class="live-compare-margin-text"><strong>${escapeHtml(leaderName)}</strong> leads by ${escapeHtml(gap.margin)} · ${escapeHtml(trailingName)} needs <strong>${escapeHtml(gap.toLevel)}</strong> to level, <strong>${escapeHtml(gap.toLead)}</strong> to lead</span>`;
 }
 
+function signedDeltaClass(value) {
+  if (!Number.isFinite(value) || value === 0) return 'is-even';
+  return value > 0 ? 'is-pos' : 'is-neg';
+}
+
 function compareBadges(player) {
   const badges = [];
   if (player.tripleCaptain) badges.push('<span class="live-compare-badge is-cap">TC</span>');
@@ -482,7 +487,7 @@ function renderExclusiveSide(title, groups, subtotal) {
           <ul class="live-compare-list">${group.players.map(player => {
             const meta = [player.team, positionLabel(player.position)].filter(Boolean).join(' · ');
             const rawNote = player.benched && player.rawPoints != null
-              ? `<span class="live-compare-raw">raw ${escapeHtml(player.rawPoints)}</span>`
+              ? `<span class="live-compare-raw"> · raw ${escapeHtml(player.rawPoints)}</span>`
               : '';
             return `<li class="live-compare-row${player.benched ? ' is-benched' : ''}">
               <div class="live-compare-player">
@@ -504,13 +509,13 @@ function renderExclusiveSide(title, groups, subtotal) {
   </section>`;
 }
 
-function renderSharedPairRow(pair) {
+function renderSharedPairRow(pair, leftName = '', rightName = '') {
   const meta = [pair.team, positionLabel(pair.position)].filter(Boolean).join(' · ');
-  const sideText = (side) => {
+  const sideText = (side, label) => {
     const rawNote = side.benched && side.rawPoints != null
-      ? ` <span class="live-compare-raw">(raw ${escapeHtml(side.rawPoints)})</span>`
+      ? ` <span class="live-compare-raw">· raw ${escapeHtml(side.rawPoints)}</span>`
       : '';
-    return `<span class="live-compare-shared-cell">${liveScore(side.countedPoints)}${compareBadges(side)}${rawNote}</span>`;
+    return `<span class="live-compare-shared-cell" data-label="${escapeHtml(label)}">${liveScore(side.countedPoints)}${compareBadges(side)}${rawNote}</span>`;
   };
   return `<li class="live-compare-shared-row">
     <div class="live-compare-player">
@@ -518,9 +523,9 @@ function renderSharedPairRow(pair) {
       <span class="live-compare-player-meta">${escapeHtml(meta)}</span>
     </div>
     <div class="live-compare-shared-scores">
-      ${sideText(pair.left)}
-      ${sideText(pair.right)}
-      <span class="live-compare-shared-diff live-compare-num">${formatSigned(pair.diff)}</span>
+      ${sideText(pair.left, leftName)}
+      ${sideText(pair.right, rightName)}
+      <span class="live-compare-shared-diff live-compare-num ${signedDeltaClass(pair.diff)}" data-label="Δ">${formatSigned(pair.diff)}</span>
     </div>
   </li>`;
 }
@@ -550,12 +555,12 @@ function renderExposureCard(label, side, manager) {
 function renderReconciliationTable(cmp) {
   const l = cmp.reconciliation.left;
   const r = cmp.reconciliation.right;
-  const row = (label, leftVal, rightVal, diffVal = '') => `
-    <tr>
+  const row = (label, leftVal, rightVal, diffVal = '', diffNum = null, isTotal = false) => `
+    <tr${isTotal ? ' class="is-total"' : ''}>
       <th scope="row">${escapeHtml(label)}</th>
       <td class="live-compare-num">${leftVal}</td>
       <td class="live-compare-num">${rightVal}</td>
-      <td class="live-compare-num">${diffVal}</td>
+      <td class="live-compare-num${diffNum != null ? ` ${signedDeltaClass(diffNum)}` : ''}">${diffVal}</td>
     </tr>`;
   const discrepancyNotes = [];
   if (l.hasDiscrepancy) {
@@ -577,12 +582,12 @@ function renderReconciliationTable(cmp) {
           </tr>
         </thead>
         <tbody>
-          ${row('Exclusive picks', liveScore(l.exclusiveTotal), liveScore(r.exclusiveTotal), formatSigned(cmp.exclusive.advantage.diff))}
-          ${row('Shared picks', liveScore(l.sharedTotal), liveScore(r.sharedTotal), formatSigned(cmp.shared.advantage.diff))}
-          ${row('Squad gross', liveScore(l.squadGross), liveScore(r.squadGross), formatSigned(cmp.reconciliation.explainedGrossDiff))}
+          ${row('Exclusive picks', liveScore(l.exclusiveTotal), liveScore(r.exclusiveTotal), formatSigned(cmp.exclusive.advantage.diff), cmp.exclusive.advantage.diff)}
+          ${row('Shared picks', liveScore(l.sharedTotal), liveScore(r.sharedTotal), formatSigned(cmp.shared.advantage.diff), cmp.shared.advantage.diff)}
+          ${row('Squad gross', liveScore(l.squadGross), liveScore(r.squadGross), formatSigned(cmp.reconciliation.explainedGrossDiff), cmp.reconciliation.explainedGrossDiff, true)}
           ${row('Reported gross', liveScore(l.reportedGross), liveScore(r.reportedGross), '—')}
-          ${row('Transfer hits', formatHitValue(l.hitCost), formatHitValue(r.hitCost), formatSigned(cmp.reconciliation.hitDiff))}
-          ${row('GW net', liveScore(l.reportedNet), liveScore(r.reportedNet), formatSigned(cmp.margins.gameweek.diff))}
+          ${row('Transfer hits', formatHitValue(l.hitCost), formatHitValue(r.hitCost), formatSigned(cmp.reconciliation.hitDiff), cmp.reconciliation.hitDiff)}
+          ${row('GW net', liveScore(l.reportedNet), liveScore(r.reportedNet), formatSigned(cmp.margins.gameweek.diff), cmp.margins.gameweek.diff, true)}
         </tbody>
       </table>
     </div>
@@ -631,9 +636,9 @@ export function renderComparison(left, right, currentEvent = null) {
           <tr><th scope="row">League rank</th><td class="live-compare-num">${cmp.left.rank != null ? escapeHtml(cmp.left.rank) : '—'}</td><td class="live-compare-num">${cmp.right.rank != null ? escapeHtml(cmp.right.rank) : '—'}</td></tr>
           <tr><th scope="row">Overall season</th><td class="live-compare-num">${liveScore(cmp.left.season)}</td><td class="live-compare-num">${liveScore(cmp.right.season)}</td></tr>
           <tr><th scope="row">Month (recorded)</th><td class="live-compare-num">${liveScore(cmp.left.month)}</td><td class="live-compare-num">${liveScore(cmp.right.month)}</td></tr>
-          <tr><th scope="row">GW gross</th><td class="live-compare-num">${liveScore(cmp.left.gameweekGross)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekGross)}</td></tr>
+          ${cmp.canCompareSquads ? '' : `<tr><th scope="row">GW gross</th><td class="live-compare-num">${liveScore(cmp.left.gameweekGross)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekGross)}</td></tr>
           <tr><th scope="row">Transfer hits</th><td class="live-compare-num">${formatHitValue(cmp.left.hitCost)}</td><td class="live-compare-num">${formatHitValue(cmp.right.hitCost)}</td></tr>
-          <tr><th scope="row">GW net</th><td class="live-compare-num">${liveScore(cmp.left.gameweekNet)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekNet)}</td></tr>
+          <tr class="is-total"><th scope="row">GW net</th><td class="live-compare-num">${liveScore(cmp.left.gameweekNet)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekNet)}</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -663,11 +668,12 @@ export function renderComparison(left, right, currentEvent = null) {
     return `${scoreboard}${coverage}${notice}<p class="live-gap" role="status">${escapeHtml(reason)}</p>${rivalryHtml}`;
   }
 
+  const renderPair = pair => renderSharedPairRow(pair, cmp.left.playerName, cmp.right.playerName);
   const unequalHtml = cmp.shared.unequal.length
-    ? `<ul class="live-compare-list live-compare-shared-list">${cmp.shared.unequal.map(renderSharedPairRow).join('')}</ul>`
+    ? `<ul class="live-compare-list live-compare-shared-list">${cmp.shared.unequal.map(renderPair).join('')}</ul>`
     : '<p class="empty-note">No unequal shared contributions.</p>';
   const equalHtml = cmp.shared.equal.length
-    ? `<details class="live-pick-details"><summary>Equal shared picks (${cmp.shared.equal.length})</summary><ul class="live-compare-list live-compare-shared-list">${cmp.shared.equal.map(renderSharedPairRow).join('')}</ul></details>`
+    ? `<details class="live-pick-details"><summary>Equal shared picks (${cmp.shared.equal.length})</summary><ul class="live-compare-list live-compare-shared-list">${cmp.shared.equal.map(renderPair).join('')}</ul></details>`
     : '';
 
   const exclusiveSummary = cmp.exclusive.advantage.available
@@ -683,6 +689,7 @@ export function renderComparison(left, right, currentEvent = null) {
       </div>
     </section>
     <section class="live-compare-block" aria-label="Exclusive picks">
+      <h4 class="live-panel-label">Exclusive picks</h4>
       ${exclusiveSummary}
       <div class="live-differential-grid">
         ${renderExclusiveSide(`Only ${cmp.left.playerName} (${cmp.exclusive.left.length})`, cmp.exclusive.leftGroups, cmp.exclusive.leftTotal)}

@@ -1298,14 +1298,23 @@ body.motion-v3 .motion-insights #live-ownership {
   min-width: 0;
 }
 
+#live-compare .live-compare-col:last-child {
+  text-align: right;
+}
+
 #live-compare .live-compare-kicker {
   margin: 0;
+  color: var(--text-secondary-light);
+  font: 600 12px/1.3 var(--font-data);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
 #live-compare .live-compare-big-score {
   color: var(--text-primary-light);
-  font: 600 clamp(28px, 4vw, 40px)/1.05 var(--font-editorial);
+  font: 600 clamp(28px, 4vw, 40px)/1 var(--font-editorial);
+  text-align: inherit;
 }
 
 #live-compare .live-compare-source {
@@ -1327,12 +1336,12 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-table {
   width: 100%;
   border-collapse: collapse;
-  font: 400 12px/1.4 var(--font-ui);
+  font: 400 13px/1.45 var(--font-ui);
 }
 
 #live-compare .live-compare-table th,
 #live-compare .live-compare-table td {
-  padding: 7px 6px;
+  padding: 8px 6px;
   border-bottom: 1px solid var(--border-subtle-light);
   color: var(--text-primary-light);
   text-align: left;
@@ -1341,13 +1350,30 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-table thead th {
   color: var(--text-secondary-light);
+  border-bottom-color: var(--border-control-light);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: normal;
 }
 
 #live-compare .live-compare-table tbody th {
   font-weight: 500;
+}
+
+#live-compare .live-compare-table tbody tr:hover {
+  background: var(--hover-light);
+}
+
+#live-compare .live-compare-table tbody tr.is-total th,
+#live-compare .live-compare-table tbody tr.is-total td {
+  border-top: 1px solid var(--border-control-light);
+  font-weight: 600;
+}
+
+#live-compare .live-compare-table tbody tr:last-child th,
+#live-compare .live-compare-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 #live-compare .live-compare-margins {
@@ -1356,19 +1382,18 @@ body.motion-v3 .motion-insights #live-ownership {
   margin: 12px 0 8px;
   padding: 0;
   list-style: none;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 13px/1.45 var(--font-ui);
   color: var(--text-primary-light);
 }
 
 #live-compare .live-compare-margins li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 4px 10px;
   align-items: baseline;
 }
 
 #live-compare .live-compare-margin-label {
-  min-width: 72px;
   color: var(--brass-text);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
@@ -1392,7 +1417,7 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-exposure-card {
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   background: var(--surface-archive);
   border: 1px solid var(--border-subtle-light);
   border-radius: var(--radius-sm);
@@ -1407,9 +1432,9 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-dl {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 #live-compare .live-compare-dl > div {
@@ -1431,7 +1456,7 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-side-card {
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   background: var(--surface-archive);
   border: 1px solid var(--border-subtle-light);
   border-radius: var(--radius-sm);
@@ -1483,6 +1508,11 @@ body.motion-v3 .motion-insights #live-ownership {
   border-bottom: 1px solid var(--border-subtle-light);
 }
 
+#live-compare .live-compare-row:last-child,
+#live-compare .live-compare-shared-row:last-child {
+  border-bottom: 0;
+}
+
 #live-compare .live-compare-row.is-benched .live-compare-player-name,
 #live-compare .live-compare-row.is-benched .live-compare-pts {
   color: var(--text-secondary-light);
@@ -1506,9 +1536,7 @@ body.motion-v3 .motion-insights #live-ownership {
 }
 
 #live-compare .live-compare-raw {
-  margin-left: 6px;
   color: var(--text-secondary-light);
-  font-style: italic;
 }
 
 #live-compare .live-compare-badges {
@@ -1539,6 +1567,16 @@ body.motion-v3 .motion-insights #live-ownership {
   border-style: dashed;
 }
 
+#live-compare .live-compare-badge.is-pending {
+  color: var(--live-on-light);
+  border-color: var(--live-on-light);
+}
+
+#live-compare .live-compare-badge.is-bench {
+  color: var(--text-secondary-light);
+  border-style: dashed;
+}
+
 #live-compare .live-compare-pts {
   color: var(--text-primary-light);
   font: 600 13px/1.3 var(--font-data);
@@ -1550,12 +1588,17 @@ body.motion-v3 .motion-insights #live-ownership {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
   gap: 10px;
   align-items: start;
-  padding: 7px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--border-subtle-light);
+}
+
+#live-compare .live-compare-shared-row:hover {
+  background: var(--hover-light);
 }
 
 #live-compare .live-compare-shared-head {
   color: var(--text-secondary-light);
+  border-bottom-color: var(--border-control-light);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1566,7 +1609,7 @@ body.motion-v3 .motion-insights #live-ownership {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   text-align: right;
-  font: 500 12px/1.3 var(--font-data);
+  font: 500 13px/1.3 var(--font-data);
 }
 
 #live-compare .live-compare-shared-cell {
@@ -1578,6 +1621,18 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-shared-diff {
   color: var(--text-primary-light);
   font-weight: 600;
+}
+
+#live-compare .is-pos {
+  color: var(--success-on-light);
+}
+
+#live-compare .is-neg {
+  color: var(--danger-on-light);
+}
+
+#live-compare .is-even {
+  color: var(--text-secondary-light);
 }
 
 #live-compare .live-compare-note.is-warning {
@@ -1919,10 +1974,26 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .live-differential-grid,
   .live-compare-picks { grid-template-columns: 1fr; }
   #live-compare .live-compare-picks { grid-template-columns: 1fr; }
-  #live-compare .live-compare-swap { justify-self: start; }
+  #live-compare .live-compare-swap { width: 100%; justify-self: stretch; }
   #live-compare .live-compare-exposure-grid { grid-template-columns: 1fr; }
-  #live-compare .live-compare-shared-head,
+  #live-compare .live-compare-margins li { grid-template-columns: 76px minmax(0, 1fr); }
+  #live-compare .live-compare-shared-head { display: none; }
   #live-compare .live-compare-shared-row { grid-template-columns: 1fr; }
+  #live-compare .live-compare-shared-scores { text-align: left; }
+  #live-compare .live-compare-shared-cell,
+  #live-compare .live-compare-shared-diff {
+    justify-items: start;
+    text-align: left;
+  }
+  #live-compare .live-compare-shared-cell::before,
+  #live-compare .live-compare-shared-diff::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-secondary-light);
+    font: 600 12px/1.2 var(--font-data);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
   #live-ownership .live-panel,
   #live-compare .live-panel { padding: 14px; }
 }
