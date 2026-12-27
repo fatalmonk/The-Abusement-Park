@@ -45,8 +45,11 @@ export function renderMotionPlayerCard(player, team) {
   const role = player.captain ? 'Captain' : player.viceCaptain ? 'Vice captain' : player.slot > 11 ? (boost ? 'Bench boost' : 'Bench') : 'Starter';
   const projection = player.projectedOut ? 'Projected OUT' : player.projectedIn ? 'Projected IN' : player.captaincyProjected ? 'Projected captaincy' : '';
   const roleLabel = projection ? [role, projection].join(' · ') : role;
-  const points = player.points == null || player.points === '' ? '—' : escapeHtml(player.points);
-  const multiplier = player.multiplier == null ? 'Multiplier unavailable' : 'Multiplier ×' + escapeHtml(player.multiplier);
+  const displayPoints = player.multiplier === 0 ? player.rawPoints : player.points;
+  const points = displayPoints == null || displayPoints === '' ? '—' : escapeHtml(displayPoints);
+  const multiplier = player.multiplier == null
+    ? 'Multiplier unavailable'
+    : player.multiplier === 1 ? '' : 'Multiplier ×' + escapeHtml(player.multiplier);
   return `<article class="motion-player"${player.captain ? ' data-captain' : ''}${player.projectedOut || (role === 'Bench' && !player.projectedIn) ? ' data-bench' : ''}>
     <div class="motion-player-art">
       <span class="motion-player-position">${position}</span><span class="motion-player-role">${roleLabel}</span>
@@ -56,8 +59,8 @@ export function renderMotionPlayerCard(player, team) {
       <p class="motion-player-meta">${escapeHtml(club || position)}</p>
       <h3>${escapeHtml(player.name || 'Unknown player')}</h3>
       <strong class="motion-player-score">${points}</strong>
-      <p class="motion-player-meta">${projection ? 'Projected player contribution' : 'Reported player points'}</p>
-      <p class="motion-player-detail">${multiplier}</p>
+      ${projection ? '<p class="motion-player-meta">Projected player contribution</p>' : ''}
+      ${multiplier ? `<p class="motion-player-detail">${multiplier}</p>` : ''}
     </div>
   </article>`;
 }

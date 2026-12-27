@@ -109,7 +109,7 @@ function flagsMarkup(team, hasProjectedSubs = false) {
     ? team.squad.filter(p => p.toPlay).reduce((sum, p) => sum + (Number.isInteger(p.multiplier) && p.multiplier > 0 ? p.multiplier : 1), 0)
     : team.yetToPlay;
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots}</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots} player</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
   const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
@@ -119,8 +119,8 @@ function flagsMarkup(team, hasProjectedSubs = false) {
   const projected = hasProjectedSubs
     ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>'
     : '';
-  if (!chipHtml && !transfers && !toPlay && !freeTransfers && !projected) return '';
-  return `<div class="live-flags">${chipHtml}${transfers}${toPlay}${freeTransfers}${projected}</div>`;
+  if (!chipHtml && !toPlay && !freeTransfers && !transfers && !projected) return '';
+  return `<div class="live-flags">${chipHtml}${toPlay}${freeTransfers}${transfers}${projected}</div>`;
 }
 
 export function renderLiveRow(team, squadExpanded = false) {
@@ -166,7 +166,7 @@ export function renderLiveRow(team, squadExpanded = false) {
   `;
 }
 
-function renderPlayer(player, benchBoostActive = false) {
+function renderPlayer(player, benchBoostActive = false, isNew = false) {
   const role = ['GK', 'DEF', 'MID', 'FWD'][player.position - 1] || '';
   const badge = player.captain ? 'C' : player.viceCaptain ? 'V' : '';
   const subBadge = player.projectedIn
@@ -174,6 +174,7 @@ function renderPlayer(player, benchBoostActive = false) {
     : player.projectedOut
       ? '<em aria-label="Projected substitute out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg>OUT</em>'
       : '';
+  const newBadge = isNew ? '<em class="live-player-new" aria-label="Transferred in this gameweek">new</em>' : '';
   const stateClass = player.projectedIn
     ? ' live-player-sub-in'
     : player.projectedOut
@@ -182,13 +183,17 @@ function renderPlayer(player, benchBoostActive = false) {
   return `
     <div class="live-player${stateClass}${player.captain ? ' live-player-captain' : ''}">
       <div class="live-player-shirt" aria-hidden="true"><span>${escapeHtml(player.team || role)}</span></div>
-      <div class="live-player-name">${escapeHtml(player.name)}${badge ? `<b>${badge}</b>` : ''}${subBadge}</div>
+      <div class="live-player-name">${escapeHtml(player.name)}${badge ? `<b>${badge}</b>` : ''}${subBadge}${newBadge}</div>
       <div class="live-player-points">${liveScore(player.multiplier === 0 ? player.rawPoints : player.points)}</div>
     </div>`;
 }
 
 export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
   const benchBoost = team.active_chip === 'bboost' || team.chip === 'bboost';
+  const hideTransfers = team.chip === 'wildcard' || team.chip === 'freehit';
+  const transferredInIds = hideTransfers
+    ? new Set()
+    : new Set((team.transfers || []).map(t => t.in?.id).filter(Number.isInteger));
   const starters = team.squad.filter(player => {
     if (player.projectedOut) return false;
     if (player.projectedIn) return true;
@@ -203,7 +208,8 @@ export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
   const hasProjectedSubs = team.squad.some(player => player.projectedIn || player.projectedOut);
   const renderSquadPlayer = player => renderPlayer(
     player,
-    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut
+    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut,
+    transferredInIds.has(player.id)
   );
   return `
     <div class="live-squad" id="${escapeHtml(squadId)}" aria-label="${escapeHtml(team.playerName)} player scores">
@@ -212,7 +218,7 @@ export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
         ${lines.map(line => `<div class="live-squad-line">${line.map(renderSquadPlayer).join('')}</div>`).join('')}
       </div>
       ${unpositioned.length ? `<div class="live-squad-bench"><span>Position unavailable</span><div>${unpositioned.map(renderSquadPlayer).join('')}</div></div>` : ''}
-      ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(player => renderPlayer(player)).join('')}</div></div>` : ''}
+      ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(player => renderPlayer(player, false, transferredInIds.has(player.id))).join('')}</div></div>` : ''}
     </div>`;
 }
 

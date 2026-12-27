@@ -19,9 +19,18 @@ describe('Motion player contribution labels', () => {
     expect(html).toContain('motion-player-score">—');
   });
 
-  it('keeps a known zero distinct from unknown points', () => {
+  it('keeps a known zero distinct from unknown points and omits reported label and multiplier ×1', () => {
     const html = renderMotionPlayerCard({ name: 'Player', slot: 1, points: 0, multiplier: 1 }, {});
     expect(html).toContain('motion-player-score">0');
-    expect(html).toContain('Reported player points');
+    expect(html).not.toContain('Reported player points');
+    expect(html).not.toContain('Multiplier ×1');
+  });
+
+  it('displays rawPoints for bench players with multiplier 0', () => {
+    const html = renderMotionPlayerCard({
+      name: 'Benched', slot: 12, points: 0, rawPoints: 7, multiplier: 0
+    }, {});
+    expect(html).toContain('motion-player-score">7');
+    expect(html).toContain('Multiplier ×0');
   });
 });

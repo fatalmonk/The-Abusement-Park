@@ -651,9 +651,11 @@ body.motion-v3 .live-section.motion-chapter > * {
   font: 500 12px/1.3 var(--font-data);
 }
 
-.live-xfer + .live-xfer::before {
-  content: '·';
-  margin-right: 10px;
+.live-xfer + .live-xfer::before,
+.live-flags .live-meta + .live-meta::before,
+.live-flags .live-meta + .live-xfer::before {
+  content: ',';
+  margin: 0 5px 0 -10px;
   color: var(--text-secondary-light);
 }
 
@@ -822,6 +824,10 @@ body.motion-v3 .live-section.motion-chapter > * {
   margin-left: 4px;
   color: var(--live-on-ink);
   font: 600 12px/1 var(--font-data);
+}
+
+.live-player-name em.live-player-new {
+  color: var(--success-on-ink);
 }
 
 .live-player-points {
