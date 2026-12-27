@@ -710,13 +710,25 @@ body.motion-v3 .live-section.motion-chapter > * {
 .live-squad-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 0;
   color: var(--brand-on-light);
   background: transparent;
   border-color: var(--border-subtle-light);
   font-size: 12px;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.live-squad-toggle:hover {
+  background: var(--hover-light);
+  border-color: var(--border-control-light);
+}
+
+.live-squad-toggle:active {
+  transform: scale(0.96);
 }
 
 .live-squad-toggle svg {
@@ -1234,6 +1246,11 @@ body.motion-v3 .motion-insights #live-ownership {
   color: var(--text-secondary-light);
   cursor: pointer;
   font: 600 12px/1.4 var(--font-data);
+  transition: color 150ms ease-out;
+}
+
+.live-pick-details summary:hover {
+  color: var(--text-primary-light);
 }
 
 .live-compare-picks label {
@@ -1270,10 +1287,15 @@ body.motion-v3 .motion-insights #live-ownership {
   font: 600 12px/1 var(--font-data);
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
 }
 
 #live-compare .live-compare-swap:hover {
   background: var(--hover-light);
+}
+
+#live-compare .live-compare-swap:active {
+  transform: scale(0.96);
 }
 
 #live-compare .live-compare-scoreboard {
@@ -1309,6 +1331,7 @@ body.motion-v3 .motion-insights #live-ownership {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 #live-compare .live-compare-big-score {
@@ -1403,6 +1426,7 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-margin-text {
   color: var(--text-secondary-light);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 #live-compare .live-compare-block {
@@ -1428,6 +1452,7 @@ body.motion-v3 .motion-insights #live-ownership {
   color: var(--text-primary-light);
   font: 600 13px/1.3 var(--font-ui);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 #live-compare .live-compare-dl {
@@ -1450,6 +1475,7 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-dl dd {
   margin: 0;
   color: var(--text-primary-light);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -1610,6 +1636,7 @@ body.motion-v3 .motion-insights #live-ownership {
   gap: 6px;
   text-align: right;
   font: 500 13px/1.3 var(--font-data);
+  font-variant-numeric: tabular-nums;
 }
 
 #live-compare .live-compare-shared-cell {
@@ -2013,7 +2040,10 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .crystal-header-archive,
   .crystal-feature-nav a,
   .live-profile-link,
+  .live-squad-toggle,
   .live-squad-toggle svg,
+  #live-compare .live-compare-swap,
+  .live-pick-details summary,
   .live-retry,
   .motion-deck-tools button,
   #motion-pitch-toggle,

@@ -283,6 +283,43 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1/16 player');
   });
 
+  it('keeps bench players out of exclusive picks and places them in a collapsible section below shared picks', async () => {
+    setupDom();
+    const { renderComparison } = await import('../../public/scripts/live.js');
+    const container = document.createElement('div');
+    const left = {
+      entry: 1, playerName: 'Alex', teamName: 'Alpha', rank: 1, event: 20, picksKnown: true,
+      gameweek: 10, gameweekGross: 10, hitCost: 0, season: 100, month: 50,
+      squad: [
+        { id: 1, name: 'Starter A', team: 'ARS', position: 3, slot: 5, points: 6, rawPoints: 6, multiplier: 1 },
+        { id: 2, name: 'Bench A', team: 'CHE', position: 2, slot: 12, points: 0, rawPoints: 5, multiplier: 0 },
+        { id: 3, name: 'Shared', team: 'LIV', position: 4, slot: 10, points: 4, rawPoints: 4, multiplier: 1 }
+      ]
+    };
+    const right = {
+      entry: 2, playerName: 'Blair', teamName: 'Beta', rank: 2, event: 20, picksKnown: true,
+      gameweek: 4, gameweekGross: 4, hitCost: 0, season: 90, month: 45,
+      squad: [
+        { id: 3, name: 'Shared', team: 'LIV', position: 4, slot: 10, points: 4, rawPoints: 4, multiplier: 1 },
+        { id: 4, name: 'Bench B', team: 'MCI', position: 1, slot: 13, points: 0, rawPoints: 2, multiplier: 0 }
+      ]
+    };
+    container.innerHTML = renderComparison(left, right, 20);
+    const exclusive = container.querySelector('[aria-label="Exclusive picks"]');
+    const bench = container.querySelector('[aria-label="Bench picks"]');
+    const shared = container.querySelector('[aria-label="Shared picks"]');
+    expect(exclusive.textContent).toContain('Starter A');
+    expect(exclusive.textContent).not.toContain('Bench A');
+    expect(exclusive.textContent).not.toContain('Bench B');
+    expect(bench).not.toBeNull();
+    expect(bench.querySelector('details').hasAttribute('open')).toBe(false);
+    expect(bench.querySelector('summary').textContent).toBe('Bench picks (2)');
+    expect(bench.textContent).toContain('Bench A');
+    expect(bench.textContent).toContain('Bench B');
+    const sections = [...container.querySelectorAll('section')];
+    expect(sections.indexOf(bench)).toBeGreaterThan(sections.indexOf(shared));
+  });
+
   it('orders live flags as yet-to-play, free transfers, then transfers and marks new players on the pitch', () => {
     const { app } = setupDom();
     const container = document.createElement('div');

@@ -509,6 +509,22 @@ function renderExclusiveSide(title, groups, subtotal) {
   </section>`;
 }
 
+function splitExclusiveGroups(groups, benched) {
+  return groups
+    .map(group => {
+      const players = group.players.filter(player => Boolean(player.benched) === benched);
+      if (!players.length) return null;
+      const allKnown = players.every(player => player.countedPoints != null);
+      const subtotal = allKnown ? players.reduce((sum, player) => sum + player.countedPoints, 0) : null;
+      return { ...group, players, subtotal };
+    })
+    .filter(Boolean);
+}
+
+function countGroupedPlayers(groups) {
+  return groups.reduce((sum, group) => sum + group.players.length, 0);
+}
+
 function renderSharedPairRow(pair, leftName = '', rightName = '') {
   const meta = [pair.team, positionLabel(pair.position)].filter(Boolean).join(' · ');
   const sideText = (side, label) => {
@@ -676,6 +692,28 @@ export function renderComparison(left, right, currentEvent = null) {
     ? `<details class="live-pick-details"><summary>Equal shared picks (${cmp.shared.equal.length})</summary><ul class="live-compare-list live-compare-shared-list">${cmp.shared.equal.map(renderPair).join('')}</ul></details>`
     : '';
 
+  const leftStarterGroups = splitExclusiveGroups(cmp.exclusive.leftGroups, false);
+  const rightStarterGroups = splitExclusiveGroups(cmp.exclusive.rightGroups, false);
+  const leftBenchGroups = splitExclusiveGroups(cmp.exclusive.leftGroups, true);
+  const rightBenchGroups = splitExclusiveGroups(cmp.exclusive.rightGroups, true);
+  const leftStarterCount = countGroupedPlayers(leftStarterGroups);
+  const rightStarterCount = countGroupedPlayers(rightStarterGroups);
+  const leftBenchCount = countGroupedPlayers(leftBenchGroups);
+  const rightBenchCount = countGroupedPlayers(rightBenchGroups);
+  const totalBenchCount = leftBenchCount + rightBenchCount;
+
+  const benchHtml = totalBenchCount > 0
+    ? `<section class="live-compare-block" aria-label="Bench picks">
+        <details class="live-pick-details">
+          <summary>Bench picks (${totalBenchCount})</summary>
+          <div class="live-differential-grid">
+            ${renderExclusiveSide(`${cmp.left.playerName} bench (${leftBenchCount})`, leftBenchGroups, null)}
+            ${renderExclusiveSide(`${cmp.right.playerName} bench (${rightBenchCount})`, rightBenchGroups, null)}
+          </div>
+        </details>
+      </section>`
+    : '';
+
   const exclusiveSummary = cmp.exclusive.advantage.available
     ? `<p class="live-panel-note">Exclusive advantage: ${formatMarginSummary(cmp.exclusive.advantage, cmp.left.playerName, cmp.right.playerName)}</p>`
     : '';
@@ -692,8 +730,8 @@ export function renderComparison(left, right, currentEvent = null) {
       <h4 class="live-panel-label">Exclusive picks</h4>
       ${exclusiveSummary}
       <div class="live-differential-grid">
-        ${renderExclusiveSide(`Only ${cmp.left.playerName} (${cmp.exclusive.left.length})`, cmp.exclusive.leftGroups, cmp.exclusive.leftTotal)}
-        ${renderExclusiveSide(`Only ${cmp.right.playerName} (${cmp.exclusive.right.length})`, cmp.exclusive.rightGroups, cmp.exclusive.rightTotal)}
+        ${renderExclusiveSide(`Only ${cmp.left.playerName} (${leftStarterCount})`, leftStarterGroups, cmp.exclusive.leftTotal)}
+        ${renderExclusiveSide(`Only ${cmp.right.playerName} (${rightStarterCount})`, rightStarterGroups, cmp.exclusive.rightTotal)}
       </div>
     </section>
     <section class="live-compare-block" aria-label="Shared picks">
@@ -712,6 +750,7 @@ export function renderComparison(left, right, currentEvent = null) {
       ${unequalHtml}
       ${equalHtml}
     </section>
+    ${benchHtml}
     ${renderReconciliationTable(cmp)}
     ${rivalryHtml}`;
 }
