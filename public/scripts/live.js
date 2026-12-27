@@ -109,7 +109,7 @@ function flagsMarkup(team, hasProjectedSubs = false) {
     ? team.squad.filter(p => p.toPlay).reduce((sum, p) => sum + (Number.isInteger(p.multiplier) && p.multiplier > 0 ? p.multiplier : 1), 0)
     : team.yetToPlay;
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots} player</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots} to play</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
   const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
@@ -671,7 +671,7 @@ export function renderComparison(left, right, currentEvent = null) {
     ? `<details class="live-pick-details live-rivalry" aria-label="Archive rivalry">
         <summary>Archive rivalry</summary>
         <p>${escapeHtml(rivalry.leftName)} ${rivalry.leftTitles} title${rivalry.leftTitles === 1 ? '' : 's'} · ${escapeHtml(rivalry.rightName)} ${rivalry.rightTitles} title${rivalry.rightTitles === 1 ? '' : 's'}.</p>
-        <p>${escapeHtml(rivalry.leftName)} won ${rivalry.leftTitlesOverRight} season${rivalry.leftTitlesOverRight === 1 ? '' : 's'} with ${escapeHtml(rivalry.rightName)} runner-up. ${escapeHtml(rivalry.rightName)} won ${rivalry.rightTitlesOverLeft} with ${escapeHtml(rivalry.leftName)} runner-up.</p>
+        <p>${escapeHtml(rivalry.leftName)} won ${rivalry.leftTitlesOverRight} season${rivalry.leftTitlesOverRight === 1 ? '' : 's'} with ${escapeHtml(rivalry.rightName)} runner-up. ${escapeHtml(rivalry.rightName)} won ${rivalry.rightTitlesOverLeft} season${rivalry.rightTitlesOverLeft === 1 ? '' : 's'} with ${escapeHtml(rivalry.leftName)} runner-up.</p>
         ${rivalry.meetings.length ? `<ul class="live-pick-list">${rivalry.meetings.map(season => `<li>${escapeHtml(season.year)} · ${escapeHtml(season.winner)} beat ${escapeHtml(season.runnerUp)}</li>`).join('')}</ul>` : ''}
         <p class="live-panel-note">${escapeHtml(rivalry.note)}</p>
       </details>`

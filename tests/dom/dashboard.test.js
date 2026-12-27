@@ -259,7 +259,7 @@ describe('live standings DOM behavior', () => {
     expect(row.querySelector('.live-manager-line .live-role').textContent).toBe('C Saka');
     expect(row.querySelector('.live-flags .live-role')).toBeNull();
     expect(row.textContent).not.toContain('V Raya');
-    expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2/12 player');
+    expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2/12 to play');
     expect(row.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
     expect(row.textContent).toContain('77 (−4) = 73');
   });
@@ -272,7 +272,7 @@ describe('live standings DOM behavior', () => {
       month: 50, gameweek: 50, season: 100, chip: '3xc', yetToPlay: 2,
       squad: [{ id: 1, name: 'Cap', position: 3, slot: 1, multiplier: 3, points: 0, rawPoints: 0, toPlay: true }]
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('3/13 player');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('3/13 to play');
     expect(container.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
 
     container.innerHTML = app.renderLiveRow({
@@ -280,7 +280,7 @@ describe('live standings DOM behavior', () => {
       month: 50, gameweek: 50, season: 90, chip: 'bboost', yetToPlay: 1,
       squad: [{ id: 2, name: 'Sub', position: 3, slot: 12, multiplier: 1, points: 0, rawPoints: 0, toPlay: true }]
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1/16 player');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1/16 to play');
   });
 
   it('keeps bench players out of exclusive picks and places them in a collapsible section below shared picks', async () => {
@@ -336,7 +336,7 @@ describe('live standings DOM behavior', () => {
       month: 50, gameweek: 50, season: 100, yetToPlay: 4, freeTransfers: 2, transfers, squad
     }, true);
     const items = [...container.querySelectorAll('.live-flags > *')].map(el => el.textContent);
-    expect(items).toEqual(['4/12 player', '2 FT', 'Tavernier → O.Dango', 'Rudoni → Gomez']);
+    expect(items).toEqual(['4/12 to play', '2 FT', 'Tavernier → O.Dango', 'Rudoni → Gomez']);
     const newBadges = container.querySelectorAll('.live-squad .live-player-new');
     expect(newBadges).toHaveLength(1);
     expect(newBadges[0].textContent).toBe('new');
