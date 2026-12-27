@@ -1,6 +1,6 @@
-import { fetchFplJson, fplUrl, readCachedJson, writeCachedJson } from './fpl.js';
+import { fetchFplJson, fplUrl, isBudgetError, readCachedJson, writeCachedJson } from './fpl.js';
 
-const TTL = { bootstrap: 300, history: 600, picks: 120, live: 60, fixtures: 60 };
+const TTL = { bootstrap: 300, history: 600, picks: 120, transfers: 300, live: 60, fixtures: 60 };
 
 function percentage(value) {
   if (!Number.isFinite(value)) return null;
@@ -157,7 +157,7 @@ function freeTransfersLeft(history, cap, hasNextEvent) {
   }
   return available;
 }
-export function normalizePicks(picks) {
+function normalizePicks(picks) {
   if (!Array.isArray(picks?.picks)) return null;
   return {
     picks: picks.picks.filter(p => Number.isInteger(p?.element) && Number.isInteger(p?.position)),
@@ -179,7 +179,7 @@ async function resource(cache, state, env, key, ttl, path, validate) {
   if (!validate(raw)) throw new Error(`Invalid ${key}`);
   return { value: raw, fresh: true };
 }
-export async function managerMetrics({ entry, event, env, cache, state, eventData, seasonTotal, eventTotal, previousPicks }) {
+export async function managerMetrics({ entry, event, env, cache, state, eventData, seasonTotal, eventTotal }) {
   const failed = state.partialFailures;
   let bootstrap = null;
   let bootstrapFresh = false;
@@ -215,23 +215,28 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   const pending = pendingTeams(eventData?.fixtures, finished);
   let transfers = null;
   const chipSuppressesTransfers = picks?.active_chip === 'wildcard' || picks?.active_chip === 'freehit';
-  if (picks && !chipSuppressesTransfers && previousPicks && Array.isArray(picks.picks) && Array.isArray(previousPicks.picks)) {
-    const currentElements = new Set(picks.picks.map(p => p.element));
-    const previousElements = new Set(previousPicks.picks.map(p => p.element));
-    const transferredOut = previousPicks.picks.filter(p => !currentElements.has(p.element));
-    const transferredIn = picks.picks.filter(p => !previousElements.has(p.element));
-    const count = Math.max(transferredOut.length, transferredIn.length);
-    if (count > 0) {
-      transfers = Array.from({ length: count }, (_, index) => {
-        const outPick = transferredOut[index] || null;
-        const inPick = transferredIn[index] || null;
-        const outPlayer = outPick ? players.get(outPick.element) || {} : null;
-        const inPlayer = inPick ? players.get(inPick.element) || {} : null;
-        return {
-          out: outPick ? { id: outPick.element, name: outPlayer.web_name || `Player ${outPick.element}` } : null,
-          in: inPick ? { id: inPick.element, name: inPlayer.web_name || `Player ${inPick.element}` } : null,
-        };
-      });
+  if (picks && !chipSuppressesTransfers) {
+    try {
+      const loaded = await resource(cache, state, env, `transfers-${entry}`, TTL.transfers,
+        `/api/entry/${entry}/transfers/`, value => Array.isArray(value));
+      if (loaded.fresh) {
+        state.writes.push(writeCachedJson(cache, `transfers-${entry}`, loaded.value, TTL.transfers, state));
+      }
+      const eventTransfers = loaded.value
+        .filter(t => t?.event === event && Number.isInteger(t.element_out) && Number.isInteger(t.element_in))
+        .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      if (eventTransfers.length > 0) {
+        transfers = eventTransfers.map(t => {
+          const outPlayer = players.get(t.element_out) || {};
+          const inPlayer = players.get(t.element_in) || {};
+          return {
+            out: { id: t.element_out, name: outPlayer.web_name || `Player ${t.element_out}` },
+            in: { id: t.element_in, name: inPlayer.web_name || `Player ${t.element_in}` },
+          };
+        });
+      }
+    } catch (error) {
+      if (isBudgetError(error)) throw error;
     }
   }
   const squad = picks ? projectSubs(picks.picks.map(pick => {

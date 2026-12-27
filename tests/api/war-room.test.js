@@ -28,6 +28,8 @@ beforeEach(() => {
     if (url.includes('/fixtures/')) return jsonResponse([]);
     const pick = url.match(/\/entry\/(\d+)\/event\/(\d+)\/picks/);
     if (pick) return jsonResponse(structuredClone(managerPicks[pick[1]] ?? { picks: [] }));
+    const transfers = url.match(/\/entry\/(\d+)\/transfers/);
+    if (transfers) return jsonResponse([]);
     const history = url.match(/\/entry\/(\d+)\/history/);
     if (history) return jsonResponse(structuredClone(managerHistories[history[1]] ?? { current: [], past: [] }));
     throw new Error(`unexpected upstream ${url}`);
@@ -88,133 +90,37 @@ describe('War Room resource contracts', () => {
     expect(writes.filter(url => url.includes('picks-101-2'))).toHaveLength(0);
   });
 
-  it('parses eventTotal from the query string so the GW score fallback can run', async () => {
+  it('ignores client-supplied eventTotal and preserves aggregate caching', async () => {
     const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
-    const defaultFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (input) => {
-      const url = String(input);
-      if (url.includes('/event/3/live/')) {
-        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 0 } }] });
-      }
-      if (url.includes('/fixtures/?event=3')) {
-        return jsonResponse([]);
-      }
-      return defaultFetch(input);
-    });
-    try {
-      const ctx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=50', { entry: '101' });
-      const response = await onRequestGet(ctx);
-      const body = await response.json();
-      expect(response.status).toBe(200);
-      // String '50' must be parsed to the number 50; otherwise the fallback is skipped.
-      expect(body.metrics.gameweek).toBe(50);
-      expect(body.metrics.scoreSource).toBe('standings');
-    } finally {
-      globalThis.fetch = defaultFetch;
-    }
+    const poisoned = context('https://example.test/api/war-room/manager/101?event=2&eventTotal=999', { entry: '101' });
+    const poisonedRes = await onRequestGet(poisoned);
+    await Promise.all(poisoned.pending);
+    expect(poisonedRes.headers.get('X-FPL-Cache')).toBe('MISS');
+    expect((await poisonedRes.json()).metrics.gameweek).toBe(50);
+    expect(writes.filter(url => url.includes('manager-101-2'))).toHaveLength(1);
+
+    const clean = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+    const cleanRes = await onRequestGet(clean);
+    const cleanBody = await cleanRes.json();
+    expect(cleanRes.headers.get('X-FPL-Cache')).toBe('HIT');
+    expect(cleanBody.metrics.gameweek).toBe(50);
   });
 
-  it('rejects empty, whitespace, negative, decimal, and non-numeric eventTotal values', async () => {
+  it('loads and orders gameweek transfers from FPL transfer history', async () => {
     const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
     const defaultFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async (input) => {
       const url = String(input);
-      if (url.includes('/event/3/live/')) {
-        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 0 } }] });
-      }
-      if (url.includes('/fixtures/?event=3')) {
-        return jsonResponse([]);
-      }
-      return defaultFetch(input);
-    });
-    try {
-      for (const bad of ['abc', '', '%20', '-5', '50.5', '01']) {
-        const ctx = context(`https://example.test/api/war-room/manager/101?event=3&eventTotal=${bad}`, { entry: '101' });
-        const response = await onRequestGet(ctx);
-        const body = await response.json();
-        expect(response.status).toBe(200);
-        expect(body.metrics.gameweek).toBeNull();
-      }
-    } finally {
-      globalThis.fetch = defaultFetch;
-    }
-  });
-
-  it('bypasses aggregate cache when eventTotal is provided so callers cannot poison shared cache', async () => {
-    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
-    const defaultFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (input) => {
-      const url = String(input);
-      if (url.includes('/event/3/live/')) {
-        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 0 } }] });
-      }
-      if (url.includes('/fixtures/?event=3')) {
-        return jsonResponse([]);
-      }
-      return defaultFetch(input);
-    });
-    try {
-      const poisoned = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=999', { entry: '101' });
-      const poisonedRes = await onRequestGet(poisoned);
-      await Promise.all(poisoned.pending);
-      expect(poisonedRes.headers.get('X-FPL-Cache')).toBe('BYPASS');
-      expect(poisonedRes.headers.get('Cache-Control')).toBe('no-store');
-      expect((await poisonedRes.json()).metrics.gameweek).toBe(999);
-      expect(writes.filter(url => url.includes('manager-101-3'))).toHaveLength(0);
-
-      const clean = context('https://example.test/api/war-room/manager/101?event=3', { entry: '101' });
-      const cleanRes = await onRequestGet(clean);
-      const cleanBody = await cleanRes.json();
-      expect(cleanRes.headers.get('X-FPL-Cache')).toBe('MISS');
-      expect(cleanBody.metrics.gameweek).toBeNull();
-      expect(cleanBody.meta.cacheHits).toBeGreaterThan(0);
-    } finally {
-      globalThis.fetch = defaultFetch;
-    }
-  });
-
-  it('does not overwrite a pending score with stale eventTotal=0 when live points exist', async () => {
-    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
-    const defaultFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (input) => {
-      const url = String(input);
-      if (url.includes('/event/3/live/')) {
-        return jsonResponse({ elements: [{ id: 33, stats: { total_points: 5 } }] });
-      }
-      if (url.includes('/fixtures/?event=3')) {
-        return jsonResponse([]);
-      }
-      return defaultFetch(input);
-    });
-    try {
-      const zeroCtx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=0', { entry: '101' });
-      const zeroBody = await (await onRequestGet(zeroCtx)).json();
-      expect(zeroBody.metrics.gameweek).toBeNull();
-      expect(zeroBody.metrics.scoreSource).toBe('pending');
-
-      const nonzeroCtx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=50', { entry: '101' });
-      const nonzeroBody = await (await onRequestGet(nonzeroCtx)).json();
-      expect(nonzeroBody.metrics.gameweek).toBe(50);
-      expect(nonzeroBody.metrics.scoreSource).toBe('standings');
-    } finally {
-      globalThis.fetch = defaultFetch;
-    }
-  });
-
-  it('retains extra incoming players when previous and current picks differ in count', async () => {
-    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
-    const defaultFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (input) => {
-      const url = String(input);
-      if (url.includes('/event/1/picks/')) {
-        return jsonResponse({ picks: [{ element: 1, position: 1, multiplier: 1 }], entry_history: { event: 1, points: 10 }, active_chip: null });
+      if (url.includes('/entry/101/transfers/')) {
+        return jsonResponse([
+          { event: 1, element_out: 10, element_in: 11, time: '2025-08-15T10:00:00Z' },
+          { event: 2, element_out: 2, element_in: 3, time: '2025-08-19T12:00:00Z' },
+          { event: 2, element_out: 1, element_in: 2, time: '2025-08-18T12:00:00Z' }
+        ]);
       }
       if (url.includes('/event/2/picks/')) {
         return jsonResponse({
-          picks: [
-            { element: 2, position: 1, multiplier: 1 },
-            { element: 3, position: 2, multiplier: 1 }
-          ],
+          picks: [{ element: 3, position: 1, multiplier: 1 }],
           entry_history: { event: 2, points: 20, event_transfers_cost: 0 },
           active_chip: null
         });
@@ -227,21 +133,25 @@ describe('War Room resource contracts', () => {
       expect(body.metrics.transfers).toHaveLength(2);
       expect(body.metrics.transfers[0].out?.id).toBe(1);
       expect(body.metrics.transfers[0].in?.id).toBe(2);
-      expect(body.metrics.transfers[1].out).toBeNull();
+      expect(body.metrics.transfers[1].out?.id).toBe(2);
       expect(body.metrics.transfers[1].in?.id).toBe(3);
     } finally {
       globalThis.fetch = defaultFetch;
     }
   });
 
-  it.each(['wildcard', 'freehit'])('omits transfer diffs when %s chip is active', async (chip) => {
+  it('propagates subrequest budget errors when loading transfers', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const ctx = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' }, { FPL_SUBREQUEST_BUDGET: '9' });
+    const response = await onRequestGet(ctx);
+    expect(response.status).toBe(502);
+  });
+
+  it.each(['wildcard', 'freehit'])('omits transfers and skips transfer history fetch when %s chip is active', async (chip) => {
     const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
     const defaultFetch = globalThis.fetch;
     globalThis.fetch = vi.fn(async (input) => {
       const url = String(input);
-      if (url.includes('/event/1/picks/')) {
-        return jsonResponse({ picks: [{ element: 1, position: 1, multiplier: 1 }], entry_history: { event: 1, points: 10 }, active_chip: null });
-      }
       if (url.includes('/event/2/picks/')) {
         return jsonResponse({
           picks: [{ element: 2, position: 1, multiplier: 1 }],
@@ -256,6 +166,7 @@ describe('War Room resource contracts', () => {
       const body = await (await onRequestGet(ctx)).json();
       expect(body.metrics.chip).toBe(chip);
       expect(body.metrics.transfers).toBeNull();
+      expect(globalThis.fetch.mock.calls.some(([url]) => String(url).includes('/transfers/'))).toBe(false);
     } finally {
       globalThis.fetch = defaultFetch;
     }

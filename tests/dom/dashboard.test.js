@@ -55,7 +55,7 @@ describe('live standings DOM behavior', () => {
     const flag = container.querySelector('.live-flags .live-meta');
     expect(flag.textContent).toBe('2 FT');
     expect(flag.getAttribute('title')).toBe('Free transfers left for GW 17');
-    expect(flag.getAttribute('aria-label')).toBe('2 FT');
+    expect(flag.getAttribute('aria-label')).toBe('2 free transfers left for GW 17');
 
     container.innerHTML = app.renderLiveRow({
       entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,
@@ -145,6 +145,7 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelectorAll('.live-player')).toHaveLength(5);
     expect(container.querySelector('.live-player-captain').textContent).toContain('16');
     expect(container.querySelector('.live-squad-bench').textContent).toContain('Benched');
+    expect(container.querySelector('.live-squad-bench .live-player-points').textContent).toBe('3');
   });
 
   it('uses singular grammar for a one-season career mark', () => {
@@ -259,7 +260,56 @@ describe('live standings DOM behavior', () => {
     expect(row.querySelector('.live-flags .live-role')).toBeNull();
     expect(row.textContent).not.toContain('V Raya');
     expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2/12');
+    expect(row.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
     expect(row.textContent).toContain('77 (−4) = 73');
+  });
+
+  it('uses chip-adjusted denominators for yet-to-play count (13 for TC, 16 for BB)', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    container.innerHTML = app.renderLiveRow({
+      entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+      month: 50, gameweek: 50, season: 100, chip: '3xc', yetToPlay: 2,
+      squad: [{ id: 1, name: 'Cap', position: 3, slot: 1, multiplier: 3, points: 0, rawPoints: 0, toPlay: true }]
+    });
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('3/13');
+    expect(container.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
+
+    container.innerHTML = app.renderLiveRow({
+      entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,
+      month: 50, gameweek: 50, season: 90, chip: 'bboost', yetToPlay: 1,
+      squad: [{ id: 2, name: 'Sub', position: 3, slot: 12, multiplier: 1, points: 0, rawPoints: 0, toPlay: true }]
+    });
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1/16');
+  });
+
+  it('applies standings eventTotal fallback client-side without passing eventTotal query param', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Early FC', player_name: 'Early Manager', rank: 1, last_rank: 1, total: 50 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 42 },
+            meta: { currentEvent: 3, freshness: 'fresh', fetchedAt: '2025-08-20T12:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 3,
+          metrics: { gameweek: null, hitCost: 4, squad: [{ rawPoints: 0 }], season: 92 },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    expect(fetchImpl).toHaveBeenCalledWith('./api/war-room/manager/101?event=3', expect.anything());
+    expect(document.querySelector('#live-widget-content').textContent).toContain('42 (−4) = 38');
   });
 
   it('hides player transfers when wildcard or free hit chip is active', () => {
@@ -277,9 +327,10 @@ describe('live standings DOM behavior', () => {
 
     container.innerHTML = app.renderLiveRow({
       entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
-      month: 50, gameweek: 50, season: 100, chip: null, transfers, squad: []
+      month: 50, gameweek: 50, season: 100, chip: null, hitCost: 4, transfers, squad: []
     });
-    expect(container.querySelector('.live-xfer').textContent).toBe('Saka → Salah');
+    expect(container.querySelector('.live-xfer').textContent).toBe('Saka → Salah (−4)');
+    expect(container.querySelector('.live-xfer').getAttribute('aria-label')).toBe('Saka to Salah, minus 4 points');
   });
 
   it('explains career marks in words and skips a finished yet-to-play count', () => {

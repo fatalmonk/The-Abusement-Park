@@ -96,20 +96,26 @@ function flagsMarkup(team, hasProjectedSubs = false) {
   const hideTransfers = team.chip === 'wildcard' || team.chip === 'freehit';
   const transfers = !hideTransfers && Array.isArray(team.transfers) && team.transfers.length > 0
     ? team.transfers.map((t, index) => {
-      const cost = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0 ? ` (−${team.hitCost})` : '';
+      const hasHit = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0;
+      const cost = hasHit ? ` (−${team.hitCost})` : '';
+      const costLabel = hasHit ? `, minus ${team.hitCost} points` : '';
       const outName = t.out?.name ?? '—';
       const inName = t.in?.name ?? '—';
-      return `<span class="live-xfer" aria-label="${escapeHtml(t.out?.name ?? 'unknown player')} to ${escapeHtml(t.in?.name ?? 'unknown player')}">${escapeHtml(outName)} → ${escapeHtml(inName)}${cost}</span>`;
+      return `<span class="live-xfer" aria-label="${escapeHtml(t.out?.name ?? 'unknown player')} to ${escapeHtml(t.in?.name ?? 'unknown player')}${costLabel}">${escapeHtml(outName)} → ${escapeHtml(inName)}${cost}</span>`;
     }).join('')
     : '';
+  const totalSlots = team.chip === 'bboost' ? 16 : team.chip === '3xc' ? 13 : 12;
+  const weightedToPlay = Array.isArray(team.squad) && team.squad.some(p => p.toPlay)
+    ? team.squad.filter(p => p.toPlay).reduce((sum, p) => sum + (Number.isInteger(p.multiplier) && p.multiplier > 0 ? p.multiplier : 1), 0)
+    : team.yetToPlay;
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay}/12">${team.yetToPlay}/12</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots}</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
   const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
   const freeTransfers = freeTransferCount == null
     ? ''
-    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} FT">${freeTransferCount} FT</span>`;
+    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} FT</span>`;
   const projected = hasProjectedSubs
     ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>'
     : '';
@@ -791,11 +797,9 @@ async function fetchStandingsPayload() {
   if (!hasStandings(data)) throw new Error('Standings payload was incomplete');
   return data;
 }
-async function fetchManagerMetrics(entry, event, eventTotal = null) {
+async function fetchManagerMetrics(entry, event) {
   try {
-    let url = `./api/war-room/manager/${entry}?event=${event}`;
-    if (eventTotal != null) url += `&eventTotal=${eventTotal}`;
-    const response = await fetch(url, {
+    const response = await fetch(`./api/war-room/manager/${entry}?event=${event}`, {
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) return { metrics: {}, unavailable: true };
@@ -900,11 +904,17 @@ export async function loadLiveStandings() {
       heading.textContent = `${stale ? 'LAST KNOWN STANDINGS' : 'LEAGUE STANDINGS'}${eventLabel}`;
     }
     if (Number.isInteger(currentEvent) && currentEvent > 0) {
-      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent, row.eventTotal)));
+      const metricsList = await Promise.all(rows.map(row => fetchManagerMetrics(row.entry, currentEvent)));
       rows.forEach((row, index) => {
         const career = currentPlayerByEntry.get(row.entry) || {};
         const { metrics, freshness } = metricsList[index];
         Object.assign(row, metricFields(metrics, row.season, career), { managerFreshness: freshness });
+        const hasLivePoints = Array.isArray(row.squad) && row.squad.some(p => p.rawPoints > 0);
+        if (row.gameweek == null && row.eventTotal != null && !(row.eventTotal === 0 && hasLivePoints)) {
+          row.gameweek = row.eventTotal - (row.hitCost ?? 0);
+          row.gameweekGross = row.hitCost != null ? row.eventTotal : null;
+          row.scoreSource = 'standings';
+        }
       });
       liveView.update(rows, standingsStatus(data.meta, metricsList.some(result => result.unavailable)));
       showLivePanels(rows, currentEvent);
