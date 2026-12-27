@@ -511,7 +511,7 @@ body.motion-v3 .live-section.motion-chapter > * {
 .live-table-head,
 .live-row {
   display: grid;
-  grid-template-columns: 64px minmax(180px, 1.4fr) minmax(240px, 1fr) minmax(120px, 0.7fr);
+  grid-template-columns: 64px minmax(180px, 1.4fr) minmax(240px, 1fr) 44px;
   gap: 14px;
   align-items: center;
 }
@@ -639,7 +639,24 @@ body.motion-v3 .live-section.motion-chapter > * {
 }
 
 .live-role {
+  padding: 1px 6px;
   color: var(--brand-on-light);
+  background: var(--hover-light);
+  border: 1px solid var(--border-subtle-light);
+  border-radius: 3px;
+}
+
+.live-xfer {
+  color: var(--text-secondary-light);
+  font: 500 12px/1.3 var(--font-data);
+}
+
+.live-xfer + .live-xfer::before,
+.live-flags .live-meta + .live-meta::before,
+.live-flags .live-meta + .live-xfer::before {
+  content: ',';
+  margin: 0 5px 0 -10px;
+  color: var(--text-secondary-light);
 }
 
 .live-projected-chip {
@@ -663,7 +680,15 @@ body.motion-v3 .live-section.motion-chapter > * {
 }
 
 .live-score small {
-  margin-bottom: 4px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
   color: var(--text-secondary-light);
   font: 500 12px/1 var(--font-data);
   letter-spacing: 0.08em;
@@ -685,13 +710,25 @@ body.motion-v3 .live-section.motion-chapter > * {
 .live-squad-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 0;
   color: var(--brand-on-light);
   background: transparent;
   border-color: var(--border-subtle-light);
   font-size: 12px;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.live-squad-toggle:hover {
+  background: var(--hover-light);
+  border-color: var(--border-control-light);
+}
+
+.live-squad-toggle:active {
+  transform: scale(0.96);
 }
 
 .live-squad-toggle svg {
@@ -799,6 +836,10 @@ body.motion-v3 .live-section.motion-chapter > * {
   margin-left: 4px;
   color: var(--live-on-ink);
   font: 600 12px/1 var(--font-data);
+}
+
+.live-player-name em.live-player-new {
+  color: var(--success-on-ink);
 }
 
 .live-player-points {
@@ -1205,6 +1246,11 @@ body.motion-v3 .motion-insights #live-ownership {
   color: var(--text-secondary-light);
   cursor: pointer;
   font: 600 12px/1.4 var(--font-data);
+  transition: color 150ms ease-out;
+}
+
+.live-pick-details summary:hover {
+  color: var(--text-primary-light);
 }
 
 .live-compare-picks label {
@@ -1241,10 +1287,15 @@ body.motion-v3 .motion-insights #live-ownership {
   font: 600 12px/1 var(--font-data);
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
 }
 
 #live-compare .live-compare-swap:hover {
   background: var(--hover-light);
+}
+
+#live-compare .live-compare-swap:active {
+  transform: scale(0.96);
 }
 
 #live-compare .live-compare-scoreboard {
@@ -1269,14 +1320,24 @@ body.motion-v3 .motion-insights #live-ownership {
   min-width: 0;
 }
 
+#live-compare .live-compare-col:last-child {
+  text-align: right;
+}
+
 #live-compare .live-compare-kicker {
   margin: 0;
+  color: var(--text-secondary-light);
+  font: 600 12px/1.3 var(--font-data);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 #live-compare .live-compare-big-score {
   color: var(--text-primary-light);
-  font: 600 clamp(28px, 4vw, 40px)/1.05 var(--font-editorial);
+  font: 600 clamp(28px, 4vw, 40px)/1 var(--font-editorial);
+  text-align: inherit;
 }
 
 #live-compare .live-compare-source {
@@ -1298,12 +1359,12 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-table {
   width: 100%;
   border-collapse: collapse;
-  font: 400 12px/1.4 var(--font-ui);
+  font: 400 13px/1.45 var(--font-ui);
 }
 
 #live-compare .live-compare-table th,
 #live-compare .live-compare-table td {
-  padding: 7px 6px;
+  padding: 8px 6px;
   border-bottom: 1px solid var(--border-subtle-light);
   color: var(--text-primary-light);
   text-align: left;
@@ -1312,13 +1373,30 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-table thead th {
   color: var(--text-secondary-light);
+  border-bottom-color: var(--border-control-light);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: normal;
 }
 
 #live-compare .live-compare-table tbody th {
   font-weight: 500;
+}
+
+#live-compare .live-compare-table tbody tr:hover {
+  background: var(--hover-light);
+}
+
+#live-compare .live-compare-table tbody tr.is-total th,
+#live-compare .live-compare-table tbody tr.is-total td {
+  border-top: 1px solid var(--border-control-light);
+  font-weight: 600;
+}
+
+#live-compare .live-compare-table tbody tr:last-child th,
+#live-compare .live-compare-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 #live-compare .live-compare-margins {
@@ -1327,19 +1405,18 @@ body.motion-v3 .motion-insights #live-ownership {
   margin: 12px 0 8px;
   padding: 0;
   list-style: none;
-  font: 400 12px/1.45 var(--font-ui);
+  font: 400 13px/1.45 var(--font-ui);
   color: var(--text-primary-light);
 }
 
 #live-compare .live-compare-margins li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 4px 10px;
   align-items: baseline;
 }
 
 #live-compare .live-compare-margin-label {
-  min-width: 72px;
   color: var(--brass-text);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
@@ -1349,6 +1426,7 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-margin-text {
   color: var(--text-secondary-light);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 #live-compare .live-compare-block {
@@ -1363,7 +1441,7 @@ body.motion-v3 .motion-insights #live-ownership {
 
 #live-compare .live-compare-exposure-card {
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   background: var(--surface-archive);
   border: 1px solid var(--border-subtle-light);
   border-radius: var(--radius-sm);
@@ -1374,13 +1452,14 @@ body.motion-v3 .motion-insights #live-ownership {
   color: var(--text-primary-light);
   font: 600 13px/1.3 var(--font-ui);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 #live-compare .live-compare-dl {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 #live-compare .live-compare-dl > div {
@@ -1396,13 +1475,14 @@ body.motion-v3 .motion-insights #live-ownership {
 #live-compare .live-compare-dl dd {
   margin: 0;
   color: var(--text-primary-light);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;
 }
 
 #live-compare .live-compare-side-card {
   min-width: 0;
-  padding: 12px;
+  padding: 14px;
   background: var(--surface-archive);
   border: 1px solid var(--border-subtle-light);
   border-radius: var(--radius-sm);
@@ -1454,6 +1534,11 @@ body.motion-v3 .motion-insights #live-ownership {
   border-bottom: 1px solid var(--border-subtle-light);
 }
 
+#live-compare .live-compare-row:last-child,
+#live-compare .live-compare-shared-row:last-child {
+  border-bottom: 0;
+}
+
 #live-compare .live-compare-row.is-benched .live-compare-player-name,
 #live-compare .live-compare-row.is-benched .live-compare-pts {
   color: var(--text-secondary-light);
@@ -1477,9 +1562,7 @@ body.motion-v3 .motion-insights #live-ownership {
 }
 
 #live-compare .live-compare-raw {
-  margin-left: 6px;
   color: var(--text-secondary-light);
-  font-style: italic;
 }
 
 #live-compare .live-compare-badges {
@@ -1510,6 +1593,16 @@ body.motion-v3 .motion-insights #live-ownership {
   border-style: dashed;
 }
 
+#live-compare .live-compare-badge.is-pending {
+  color: var(--live-on-light);
+  border-color: var(--live-on-light);
+}
+
+#live-compare .live-compare-badge.is-bench {
+  color: var(--text-secondary-light);
+  border-style: dashed;
+}
+
 #live-compare .live-compare-pts {
   color: var(--text-primary-light);
   font: 600 13px/1.3 var(--font-data);
@@ -1521,12 +1614,17 @@ body.motion-v3 .motion-insights #live-ownership {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
   gap: 10px;
   align-items: start;
-  padding: 7px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--border-subtle-light);
+}
+
+#live-compare .live-compare-shared-row:hover {
+  background: var(--hover-light);
 }
 
 #live-compare .live-compare-shared-head {
   color: var(--text-secondary-light);
+  border-bottom-color: var(--border-control-light);
   font: 600 12px/1.3 var(--font-data);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -1537,7 +1635,8 @@ body.motion-v3 .motion-insights #live-ownership {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   text-align: right;
-  font: 500 12px/1.3 var(--font-data);
+  font: 500 13px/1.3 var(--font-data);
+  font-variant-numeric: tabular-nums;
 }
 
 #live-compare .live-compare-shared-cell {
@@ -1551,12 +1650,25 @@ body.motion-v3 .motion-insights #live-ownership {
   font-weight: 600;
 }
 
+#live-compare .is-pos {
+  color: var(--success-on-light);
+}
+
+#live-compare .is-neg {
+  color: var(--danger-on-light);
+}
+
+#live-compare .is-even {
+  color: var(--text-secondary-light);
+}
+
 #live-compare .live-compare-note.is-warning {
   margin: 8px 0 6px;
   padding: 8px 10px;
   color: var(--text-primary-light);
   background: var(--surface-archive);
-  border-left: 3px solid var(--brass-text);
+  border: 1px solid var(--brass-text);
+  border-radius: var(--radius-sm);
   font: 500 12px/1.4 var(--font-ui);
 }
 
@@ -1800,12 +1912,7 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
 @media (max-width: 900px) {
   .live-table-head,
   .live-row {
-    grid-template-columns: 52px minmax(140px, 1fr) minmax(190px, 0.9fr);
-  }
-  .live-actions {
-    grid-column: 2 / -1;
-    flex-direction: row;
-    align-items: center;
+    grid-template-columns: 52px minmax(140px, 1fr) minmax(190px, 0.9fr) 44px;
   }
 }
 
@@ -1855,22 +1962,66 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .live-search input { width: 100%; }
   .live-table-head { display: none; }
   .live-row {
-    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-columns: 42px minmax(0, 1fr) 44px;
     gap: 8px 10px;
     padding: 13px 12px;
   }
-  .live-rank { grid-row: 1 / span 2; align-self: start; padding-top: 2px; }
-  .live-identity { grid-column: 2; }
-  .live-performance { grid-column: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: left; }
+  .live-rank {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: center;
+    align-self: start;
+    gap: 3px;
+    padding-top: 2px;
+  }
+  .live-identity { grid-column: 2; grid-row: 1; }
+  .live-performance {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle-light);
+    text-align: left;
+  }
   .live-score { align-items: flex-start; font-size: 13px; }
-  .live-actions { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .live-score small {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 3px;
+    overflow: visible;
+    clip-path: none;
+  }
+  .live-gw-hit { white-space: nowrap; }
+  .live-actions {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+  }
   .live-differential-grid,
   .live-compare-picks { grid-template-columns: 1fr; }
   #live-compare .live-compare-picks { grid-template-columns: 1fr; }
-  #live-compare .live-compare-swap { justify-self: start; }
+  #live-compare .live-compare-swap { width: 100%; justify-self: stretch; }
   #live-compare .live-compare-exposure-grid { grid-template-columns: 1fr; }
-  #live-compare .live-compare-shared-head,
+  #live-compare .live-compare-margins li { grid-template-columns: 76px minmax(0, 1fr); }
+  #live-compare .live-compare-shared-head { display: none; }
   #live-compare .live-compare-shared-row { grid-template-columns: 1fr; }
+  #live-compare .live-compare-shared-scores { text-align: left; }
+  #live-compare .live-compare-shared-cell,
+  #live-compare .live-compare-shared-diff {
+    justify-items: start;
+    text-align: left;
+  }
+  #live-compare .live-compare-shared-cell::before,
+  #live-compare .live-compare-shared-diff::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-secondary-light);
+    font: 600 12px/1.2 var(--font-data);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
   #live-ownership .live-panel,
   #live-compare .live-panel { padding: 14px; }
 }
@@ -1879,7 +2030,6 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .live-performance {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
   }
-  .live-gw-hit { white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1891,7 +2041,10 @@ body.motion-v3 .crystal-bottom-nav a[aria-current] {
   .crystal-header-archive,
   .crystal-feature-nav a,
   .live-profile-link,
+  .live-squad-toggle,
   .live-squad-toggle svg,
+  #live-compare .live-compare-swap,
+  .live-pick-details summary,
   .live-retry,
   .motion-deck-tools button,
   #motion-pitch-toggle,

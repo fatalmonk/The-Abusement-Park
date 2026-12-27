@@ -1,6 +1,6 @@
-import { fetchFplJson, fplUrl, readCachedJson, writeCachedJson } from './fpl.js';
+import { fetchFplJson, fplUrl, isBudgetError, readCachedJson, writeCachedJson } from './fpl.js';
 
-const TTL = { bootstrap: 300, history: 600, picks: 120, live: 60, fixtures: 60 };
+const TTL = { bootstrap: 300, history: 600, picks: 120, transfers: 300, live: 60, fixtures: 60 };
 
 function percentage(value) {
   if (!Number.isFinite(value)) return null;
@@ -213,6 +213,32 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   }]));
   const finished = finishedTeams(eventData?.fixtures);
   const pending = pendingTeams(eventData?.fixtures, finished);
+  let transfers = null;
+  const chipSuppressesTransfers = picks?.active_chip === 'wildcard' || picks?.active_chip === 'freehit';
+  if (picks && !chipSuppressesTransfers) {
+    try {
+      const loaded = await resource(cache, state, env, `transfers-${entry}`, TTL.transfers,
+        `/api/entry/${entry}/transfers/`, value => Array.isArray(value));
+      if (loaded.fresh) {
+        state.writes.push(writeCachedJson(cache, `transfers-${entry}`, loaded.value, TTL.transfers, state));
+      }
+      const eventTransfers = loaded.value
+        .filter(t => t?.event === event && Number.isInteger(t.element_out) && Number.isInteger(t.element_in))
+        .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+      if (eventTransfers.length > 0) {
+        transfers = eventTransfers.map(t => {
+          const outPlayer = players.get(t.element_out) || {};
+          const inPlayer = players.get(t.element_in) || {};
+          return {
+            out: { id: t.element_out, name: outPlayer.web_name || `Player ${t.element_out}` },
+            in: { id: t.element_in, name: inPlayer.web_name || `Player ${t.element_in}` },
+          };
+        });
+      }
+    } catch (error) {
+      if (isBudgetError(error)) throw error;
+    }
+  }
   const squad = picks ? projectSubs(picks.picks.map(pick => {
     const player = players.get(pick.element) || {};
     const stats = live.get(pick.element) || { points: null, appeared: false };
@@ -267,12 +293,14 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
     vice: squad.find(p => p.viceCaptain) ? { id: squad.find(p => p.viceCaptain).id, name: squad.find(p => p.viceCaptain).name } : null,
     yetToPlay: picks && eventData && squad.every(p => p.points != null) ? squad.filter(p => p.toPlay).length : null,
     picksKnown: Boolean(picks), season: seasonTotal ?? latest?.total_points ?? null,
-    squad, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
+    squad, transfers, scoreSource: projected != null ? 'projection' : net != null ? 'official' : 'pending',
     ...careerProfile(history?.past)
   };
-  if (eventTotal != null && metrics.gameweek == null && !liveHasPoints) {
-    metrics.gameweek = eventTotal - (hit ?? 0);
-    metrics.scoreSource = 'official';
+  if (eventTotal != null && metrics.gameweek == null && !(eventTotal === 0 && liveHasPoints)) {
+    // FPL's standings event_total is already net of transfer hits.
+    metrics.gameweek = eventTotal;
+    metrics.gameweekGross = hit != null ? eventTotal + (hit ?? 0) : null;
+    metrics.scoreSource = 'standings';
   }
   if (bootstrapFresh && bootstrap) {
     state.writes.push(writeCachedJson(cache, 'bootstrap', bootstrap, TTL.bootstrap, state));

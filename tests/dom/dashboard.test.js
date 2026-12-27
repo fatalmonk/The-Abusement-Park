@@ -53,7 +53,7 @@ describe('live standings DOM behavior', () => {
       month: 50, gameweek: 50, season: 100, freeTransfers: 2, freeTransfersEvent: 17, squad: []
     });
     const flag = container.querySelector('.live-flags .live-meta');
-    expect(flag.textContent).toBe('2 free transfers left');
+    expect(flag.textContent).toBe('2 FT');
     expect(flag.getAttribute('title')).toBe('Free transfers left for GW 17');
     expect(flag.getAttribute('aria-label')).toBe('2 free transfers left for GW 17');
 
@@ -61,13 +61,13 @@ describe('live standings DOM behavior', () => {
       entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,
       month: 50, gameweek: 50, season: 90, freeTransfers: 1, freeTransfersEvent: 17, squad: []
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1 free transfer left');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1 FT');
 
     container.innerHTML = app.renderLiveRow({
       entry: 103, playerName: 'Casey', teamName: 'Gamma FC', rank: 3, lastRank: 3,
       month: 50, gameweek: 50, season: 80, freeTransfers: 0, freeTransfersEvent: 17, squad: []
     });
-    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('0 free transfers left');
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('0 FT');
 
     container.innerHTML = app.renderLiveRow({
       entry: 104, playerName: 'Dana', teamName: 'Delta FC', rank: 4, lastRank: 4,
@@ -127,7 +127,7 @@ describe('live standings DOM behavior', () => {
       { id: 2, name: 'Defender', team: 'ARS', position: 2, slot: 2, points: 16, multiplier: 2, captain: true },
       { id: 3, name: 'Midfielder', team: 'MCI', position: 3, slot: 6, points: 4, multiplier: 1 },
       { id: 4, name: 'Forward', team: 'MCI', position: 4, slot: 9, points: 2, multiplier: 1 },
-      { id: 5, name: 'Benched', team: 'CHE', position: 3, slot: 12, points: 0, multiplier: 0 }
+      { id: 5, name: 'Benched', team: 'CHE', position: 3, slot: 12, points: 0, multiplier: 0, rawPoints: 3 }
     ];
 
     app.renderLiveStandings(container, [{
@@ -145,6 +145,7 @@ describe('live standings DOM behavior', () => {
     expect(container.querySelectorAll('.live-player')).toHaveLength(5);
     expect(container.querySelector('.live-player-captain').textContent).toContain('16');
     expect(container.querySelector('.live-squad-bench').textContent).toContain('Benched');
+    expect(container.querySelector('.live-squad-bench .live-player-points').textContent).toBe('3');
   });
 
   it('uses singular grammar for a one-season career mark', () => {
@@ -255,10 +256,209 @@ describe('live standings DOM behavior', () => {
     expect(row.querySelector('.live-move').textContent).toBe('3');
     expect(row.querySelector('.live-chip').textContent).toBe('WC');
     expect(row.querySelector('.live-chip').getAttribute('aria-label')).toBe('Wildcard');
-    expect(row.textContent).toContain('C Saka');
-    expect(row.textContent).toContain('V Raya');
-    expect(row.textContent).toContain('2 to play');
+    expect(row.querySelector('.live-manager-line .live-role').textContent).toBe('C Saka');
+    expect(row.querySelector('.live-flags .live-role')).toBeNull();
+    expect(row.textContent).not.toContain('V Raya');
+    expect(row.querySelector('.live-flags .live-meta').textContent).toBe('2/12 to play');
+    expect(row.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
     expect(row.textContent).toContain('77 (−4) = 73');
+  });
+
+  it('uses chip-adjusted denominators for yet-to-play count (13 for TC, 16 for BB)', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    container.innerHTML = app.renderLiveRow({
+      entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+      month: 50, gameweek: 50, season: 100, chip: '3xc', yetToPlay: 2,
+      squad: [{ id: 1, name: 'Cap', position: 3, slot: 1, multiplier: 3, points: 0, rawPoints: 0, toPlay: true }]
+    });
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('3/13 to play');
+    expect(container.querySelector('.live-flags .live-meta').getAttribute('aria-label')).toBe('2 players yet to play');
+
+    container.innerHTML = app.renderLiveRow({
+      entry: 102, playerName: 'Blair', teamName: 'Beta FC', rank: 2, lastRank: 2,
+      month: 50, gameweek: 50, season: 90, chip: 'bboost', yetToPlay: 1,
+      squad: [{ id: 2, name: 'Sub', position: 3, slot: 12, multiplier: 1, points: 0, rawPoints: 0, toPlay: true }]
+    });
+    expect(container.querySelector('.live-flags .live-meta').textContent).toBe('1/16 to play');
+  });
+
+  it('keeps bench players out of exclusive picks and places them in a collapsible section below shared picks', async () => {
+    setupDom();
+    const { renderComparison } = await import('../../public/scripts/live.js');
+    const container = document.createElement('div');
+    const left = {
+      entry: 1, playerName: 'Alex', teamName: 'Alpha', rank: 1, event: 20, picksKnown: true,
+      gameweek: 10, gameweekGross: 10, hitCost: 0, season: 100, month: 50,
+      squad: [
+        { id: 1, name: 'Starter A', team: 'ARS', position: 3, slot: 5, points: 6, rawPoints: 6, multiplier: 1 },
+        { id: 2, name: 'Bench A', team: 'CHE', position: 2, slot: 12, points: 0, rawPoints: 5, multiplier: 0 },
+        { id: 3, name: 'Shared', team: 'LIV', position: 4, slot: 10, points: 4, rawPoints: 4, multiplier: 1 }
+      ]
+    };
+    const right = {
+      entry: 2, playerName: 'Blair', teamName: 'Beta', rank: 2, event: 20, picksKnown: true,
+      gameweek: 4, gameweekGross: 4, hitCost: 0, season: 90, month: 45,
+      squad: [
+        { id: 3, name: 'Shared', team: 'LIV', position: 4, slot: 10, points: 4, rawPoints: 4, multiplier: 1 },
+        { id: 4, name: 'Bench B', team: 'MCI', position: 1, slot: 13, points: 0, rawPoints: 2, multiplier: 0 }
+      ]
+    };
+    container.innerHTML = renderComparison(left, right, 20);
+    const exclusive = container.querySelector('[aria-label="Exclusive picks"]');
+    const bench = container.querySelector('[aria-label="Bench picks"]');
+    const shared = container.querySelector('[aria-label="Shared picks"]');
+    expect(exclusive.textContent).toContain('Starter A');
+    expect(exclusive.textContent).not.toContain('Bench A');
+    expect(exclusive.textContent).not.toContain('Bench B');
+    expect(bench).not.toBeNull();
+    expect(bench.querySelector('details').hasAttribute('open')).toBe(false);
+    expect(bench.querySelector('summary').textContent).toBe('Bench picks (2)');
+    expect(bench.textContent).toContain('Bench A');
+    expect(bench.textContent).toContain('Bench B');
+    const sections = [...container.querySelectorAll('section')];
+    expect(sections.indexOf(bench)).toBeGreaterThan(sections.indexOf(shared));
+  });
+
+  it('orders live flags as yet-to-play, free transfers, then transfers and marks new players on the pitch', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    const transfers = [
+      { out: { id: 10, name: 'Tavernier' }, in: { id: 20, name: 'O.Dango' } },
+      { out: { id: 11, name: 'Rudoni' }, in: { id: 21, name: 'Gomez' } }
+    ];
+    const squad = [
+      { id: 20, name: 'O.Dango', team: 'BOU', position: 3, slot: 6, points: 5, multiplier: 1 },
+      { id: 30, name: 'Keep', team: 'ARS', position: 2, slot: 2, points: 2, multiplier: 1 }
+    ];
+    container.innerHTML = app.renderLiveRow({
+      entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+      month: 50, gameweek: 50, season: 100, yetToPlay: 4, freeTransfers: 2, transfers, squad
+    }, true);
+    const items = [...container.querySelectorAll('.live-flags > *')].map(el => el.textContent);
+    expect(items).toEqual(['4/12 to play', '2 FT', 'Tavernier → O.Dango', 'Rudoni → Gomez']);
+    const newBadges = container.querySelectorAll('.live-squad .live-player-new');
+    expect(newBadges).toHaveLength(1);
+    expect(newBadges[0].textContent).toBe('new');
+  });
+
+  it('applies standings eventTotal fallback client-side without passing eventTotal query param', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Early FC', player_name: 'Early Manager', rank: 1, last_rank: 1, total: 50 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 42 },
+            meta: { currentEvent: 3, freshness: 'fresh', fetchedAt: '2025-08-20T12:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 3,
+          metrics: { gameweek: null, hitCost: 4, squad: [{ rawPoints: 0 }], season: 92 },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    expect(fetchImpl).toHaveBeenCalledWith('./api/war-room/manager/101?event=3', expect.anything());
+    // eventTotal is net of hits: a 42 with a −4 hit comes from a 46 gross score.
+    expect(document.querySelector('#live-widget-content').textContent).toContain('46 (−4) = 42');
+  });
+
+  it('corrects a lagging picks score from standings eventTotal during a live gameweek and syncs the season total', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Lag FC', player_name: 'Lag Manager', rank: 1, last_rank: 1, total: 1053 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 42 },
+            meta: { currentEvent: 17, freshness: 'fresh', fetchedAt: '2026-12-27T11:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 17,
+          metrics: {
+            gameweek: 41, hitCost: 0, scoreSource: 'official', season: 1011,
+            squad: [{ id: 1, name: 'Haaland', slot: 9, position: 4, points: 12, rawPoints: 12, multiplier: 1 }]
+          },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    const content = document.querySelector('#live-widget-content').textContent;
+    expect(content).toContain('42');
+    expect(content).not.toContain('41');
+    expect(content).toContain('1053');
+    expect(content).not.toContain('1011');
+  });
+
+  it('does not downgrade a fresher picks score when standings lag behind', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Ahead FC', player_name: 'Ahead Manager', rank: 1, last_rank: 1, total: 1051 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 30 },
+            meta: { currentEvent: 17, freshness: 'fresh', fetchedAt: '2026-12-27T11:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 17,
+          metrics: {
+            gameweek: 41, hitCost: 0, scoreSource: 'official', season: 1010,
+            squad: [{ id: 1, name: 'Haaland', slot: 9, position: 4, points: 12, rawPoints: 12, multiplier: 1 }]
+          },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    const content = document.querySelector('#live-widget-content').textContent;
+    expect(content).toContain('41');
+    expect(content).not.toContain('30');
+  });
+
+  it('hides player transfers when wildcard or free hit chip is active', () => {
+    const { app } = setupDom();
+    const container = document.createElement('div');
+    const transfers = [{ out: { id: 1, name: 'Saka' }, in: { id: 2, name: 'Salah' } }];
+
+    for (const chip of ['wildcard', 'freehit']) {
+      container.innerHTML = app.renderLiveRow({
+        entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+        month: 50, gameweek: 50, season: 100, chip, transfers, squad: []
+      });
+      expect(container.querySelector('.live-xfer')).toBeNull();
+    }
+
+    container.innerHTML = app.renderLiveRow({
+      entry: 101, playerName: 'Alex', teamName: 'Alpha FC', rank: 1, lastRank: 1,
+      month: 50, gameweek: 50, season: 100, chip: null, hitCost: 4, transfers, squad: []
+    });
+    expect(container.querySelector('.live-xfer').textContent).toBe('Saka → Salah (−4)');
+    expect(container.querySelector('.live-xfer').getAttribute('aria-label')).toBe('Saka to Salah, minus 4 points');
   });
 
   it('explains career marks in words and skips a finished yet-to-play count', () => {

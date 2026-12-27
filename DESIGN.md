@@ -9,7 +9,7 @@ colors:
   white: "#FFFFFF"
   brand: "#B52B32"
   brand-soft: "#F28B82"
-  brass: "#B49A6A"
+  brass: "#C2A97A"
   brass-text: "#735A28"
   text-secondary-light: "#62665F"
   text-secondary-dark: "#A9A99F"
@@ -62,6 +62,34 @@ spacing:
   md: 16px
   lg: 24px
   xl: 32px
+components:
+  filter-button:
+    backgroundColor: transparent
+    textColor: "{colors.text-secondary-light}"
+    rounded: "{rounded.sm}"
+    padding: 8px 14px
+    height: 44px
+  filter-button-active:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.brand}"
+    rounded: "{rounded.sm}"
+    padding: 8px 14px
+    height: 44px
+  live-row:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    padding: 12px 16px
+    height: 76px
+  podium-card:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    padding: 20px 16px
+    height: 168px
+  podium-card-first:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    padding: 20px 16px
+    height: 206px
 ---
 
 # The Abusement Park Design System
@@ -93,7 +121,7 @@ All component styles consume semantic tokens rather than raw color literals or p
 | `--brand-on-light` | `#B52B32` | Crimson editorial accent on light surfaces (5.49:1) |
 | `--brand-on-ink` | `#F28B82` | Soft crimson accent on dark surfaces (7.41:1) |
 | `--brass-text` | `#735A28` | Championship brass on light surfaces (5.72:1) |
-| `--brass-on-ink` | `#B49A6A` | Championship brass on dark surfaces |
+| `--brass-on-ink` | `#C2A97A` | Championship brass on dark surfaces |
 | `--success-on-light` / `--success-on-ink` | `#236B4F` / `#66D19E` | Positive rank movement |
 | `--danger-on-light` / `--danger-on-ink` | `#9A3412` / `#FBBF24` | Negative rank movement and projection alerts |
 
@@ -104,6 +132,16 @@ Three local variable/weight fonts serve the entire site with no duplicate famili
 - **Editorial serif (`--font-editorial`)**: `Playfair Display` for display titles, section headings, and player card names (`text-wrap: balance`).
 - **Interface sans (`--font-ui`)**: `Inter` for manager names, table copy, and readable body text.
 - **Tabular data mono (`--font-data`)**: `IBM Plex Mono` (`font-variant-numeric: tabular-nums lining-nums`) for ranks, points, gameweeks, deadlines, and section kickers.
+
+## Components
+
+All interactive components enforce a `44px` minimum hit height, consume semantic tokens from `public/styles/app.css`, and preserve `:focus-visible` outlines.
+
+- **Skip Link (`.skip-link`)**: Route-level keyboard bypass targeting `#matchday-view` on `/` and `#archive-view` on `/archive/`.
+- **Live Standings Row (`.live-row`)**: Minimum `76px` height, `12px 16px` padding, separated by hairline top borders (`.live-entry:first-of-type` removes top border). Rank and trend values use `--font-data` (`IBM Plex Mono`) with `tabular-nums`.
+- **Archive Filter Button (`.filter-btn`)**: Minimum `44px` height, `8px 14px` padding, `1px solid var(--border-control-light)`, `--radius-sm` (`4px`), uppercase mono label (`12px`, `0.08em` tracking). Active state shifts to `--brand-on-light` text/border on `--selected-light`.
+- **Championship Podium Card (`.podium-card`)**: Raised white surface (`--surface-archive-raised`) with `--border-subtle-light`, `3px` top rule, and `--shadow-on-light`. `.place-1` (`min-height: 206px`, `order: 2`) elevates with `--brass-text` top accent; `.place-2` and `.place-3` sit on either side (`order: 1` / `3`, `min-height: 168px`).
+- **History Card (`.history-card`)**: Almanac season record card with distinct hover/focus-visible states and `.current-season` emphasis.
 
 ## Accessibility and Motion
 

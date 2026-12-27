@@ -104,6 +104,39 @@ describe('GET /api/standings contract', () => {
     expect(globalThis.fetch.mock.calls.some(([url]) => String(url).includes('/entry/'))).toBe(false);
   });
 
+  it('exposes normalized eventTotals keyed by entry id without adding them to standings rows', async () => {
+    installUpstream({
+      standings: {
+        ...clone(standingsFixture),
+        standings: {
+          results: [
+            { ...standingsFixture.standings.results[0], event_total: 64 },
+            { ...standingsFixture.standings.results[1], event_total: 'bad' }
+          ]
+        }
+      }
+    });
+    const { onRequestGet } = await loadModule();
+    const body = await (await onRequestGet(createContext())).json();
+    expect(body.eventTotals).toEqual({ 101: 64, 202: null });
+    expect(body.standings.results[0].event_total).toBeUndefined();
+    expect(body.meta.degraded).toBe(true);
+  });
+
+  it('leaves currentEvent null when only an upcoming is_next gameweek exists', async () => {
+    installUpstream({
+      bootstrap: {
+        ...clone(bootstrapFixture),
+        events: [
+          { id: 1, name: 'Gameweek 1', deadline_time: '2025-08-22T17:30:00Z', is_next: true, finished: false }
+        ]
+      }
+    });
+    const { onRequestGet } = await loadModule();
+    const body = await (await onRequestGet(createContext())).json();
+    expect(body.meta.currentEvent).toBeNull();
+  });
+
   it('does not admit a malformed bootstrap response to aggregate or last-known-good cache', async () => {
     const cache = installCache();
     installUpstream({ bootstrap: {} });

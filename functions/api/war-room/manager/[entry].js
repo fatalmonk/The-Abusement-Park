@@ -8,8 +8,9 @@ function positiveId(value) {
     ? Number(value) : null;
 }
 export async function onRequestGet(context) {
+  const url = new URL(context.request.url);
   const entry = positiveId(context.params?.entry);
-  const event = positiveId(new URL(context.request.url).searchParams.get('event'));
+  const event = positiveId(url.searchParams.get('event'));
   if (!entry || !event) return json({ error: 'Invalid entry or event.' }, {
     status: 400, headers: { 'Cache-Control': 'no-store' }
   });
@@ -31,6 +32,7 @@ export async function onRequestGet(context) {
       if (!Array.isArray(live?.elements) || !Array.isArray(fixtures)) throw new Error('Invalid event.');
       eventData = { live, fixtures };
     } catch { state.partialFailures.push('event'); }
+
     const metrics = await managerMetrics({
       entry, event, env: context.env, cache, state, eventData,
       seasonTotal: null, eventTotal: null

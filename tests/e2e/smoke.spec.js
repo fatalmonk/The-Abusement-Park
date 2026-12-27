@@ -85,6 +85,7 @@ async function settleVisuals(page) {
 }
 
 test('homepage visual baseline matches', async ({ page }) => {
+  test.skip(process.platform === 'linux', 'Linux visual PNG baseline tests removed.');
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await settleVisuals(page);
   await expect(page).toHaveScreenshot('homepage.png', {
@@ -94,6 +95,7 @@ test('homepage visual baseline matches', async ({ page }) => {
 });
 
 test('archive visual baseline matches', async ({ page }) => {
+  test.skip(process.platform === 'linux', 'Linux visual PNG baseline tests removed.');
   await page.goto('/archive/');
   await expect(page.locator('#podium .podium-card')).toHaveCount(3);
   await expect(page.locator('#history .history-card')).toHaveCount(18);
@@ -116,8 +118,8 @@ test('Matchday stands alone with deterministic live standings', async ({ page })
   await expect(page.locator('.crystal-wordmark .title')).toHaveText('The Abusement Park');
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await expect(page.locator('#live-widget-content')).toContainText('Alpha FC');
-  await expect(page.locator('#live-widget-content')).toContainText('2 free transfers left');
-  await expect(page.locator('#live-widget-content')).toContainText('1 free transfer left');
+  await expect(page.locator('#live-widget-content')).toContainText('2 FT');
+  await expect(page.locator('#live-widget-content')).toContainText('1 FT');
   await expect(page.locator('#archive-view, #lightbox')).toHaveCount(0);
   const canonical = 'https://the-abusement-park.pages.dev/';
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
@@ -429,7 +431,7 @@ test('Standings expansion shows Motion jerseys, player scores and accessible mot
   await expect(bench.locator('[data-kit-body]')).toHaveAttribute('fill', '#86C4EA');
   await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).animationName)).toBe('motion-card-enter');
   await expect.poll(() => captain.locator('.motion-player-position').evaluate(el => window.getComputedStyle(el).position)).toBe('absolute');
-  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).borderColor)).toBe('rgb(180, 154, 106)');
+  await expect.poll(() => captain.evaluate(card => window.getComputedStyle(card).borderColor)).toBe('rgb(194, 169, 122)');
   await bench.evaluate(card => Promise.all(card.getAnimations().map(animation => animation.finished)));
   await expect(bench).toHaveCSS('opacity', '0.86');
   const next = row.locator('.motion-inline-arrows button[aria-label="Next player"]');

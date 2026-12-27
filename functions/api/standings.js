@@ -265,6 +265,7 @@ async function buildPayload(context, cache, stats, writes) {
     league: standings.league ?? null,
     standings: { results: standings.standings.results },
     new_entries: { results: standings.new_entries.results },
+    eventTotals: standings.eventTotals,
     meta,
   };
 }

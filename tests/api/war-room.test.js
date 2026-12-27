@@ -28,6 +28,8 @@ beforeEach(() => {
     if (url.includes('/fixtures/')) return jsonResponse([]);
     const pick = url.match(/\/entry\/(\d+)\/event\/(\d+)\/picks/);
     if (pick) return jsonResponse(structuredClone(managerPicks[pick[1]] ?? { picks: [] }));
+    const transfers = url.match(/\/entry\/(\d+)\/transfers/);
+    if (transfers) return jsonResponse([]);
     const history = url.match(/\/entry\/(\d+)\/history/);
     if (history) return jsonResponse(structuredClone(managerHistories[history[1]] ?? { current: [], past: [] }));
     throw new Error(`unexpected upstream ${url}`);
@@ -86,6 +88,88 @@ describe('War Room resource contracts', () => {
     expect(writes.filter(url => url.includes('bootstrap'))).toHaveLength(0);
     expect(writes.filter(url => url.includes('history-101'))).toHaveLength(0);
     expect(writes.filter(url => url.includes('picks-101-2'))).toHaveLength(0);
+  });
+
+  it('ignores client-supplied eventTotal and preserves aggregate caching', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const poisoned = context('https://example.test/api/war-room/manager/101?event=2&eventTotal=999', { entry: '101' });
+    const poisonedRes = await onRequestGet(poisoned);
+    await Promise.all(poisoned.pending);
+    expect(poisonedRes.headers.get('X-FPL-Cache')).toBe('MISS');
+    expect((await poisonedRes.json()).metrics.gameweek).toBe(50);
+    expect(writes.filter(url => url.includes('manager-101-2'))).toHaveLength(1);
+
+    const clean = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+    const cleanRes = await onRequestGet(clean);
+    const cleanBody = await cleanRes.json();
+    expect(cleanRes.headers.get('X-FPL-Cache')).toBe('HIT');
+    expect(cleanBody.metrics.gameweek).toBe(50);
+  });
+
+  it('loads and orders gameweek transfers from FPL transfer history', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const defaultFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.includes('/entry/101/transfers/')) {
+        return jsonResponse([
+          { event: 1, element_out: 10, element_in: 11, time: '2025-08-15T10:00:00Z' },
+          { event: 2, element_out: 2, element_in: 3, time: '2025-08-19T12:00:00Z' },
+          { event: 2, element_out: 1, element_in: 2, time: '2025-08-18T12:00:00Z' }
+        ]);
+      }
+      if (url.includes('/event/2/picks/')) {
+        return jsonResponse({
+          picks: [{ element: 3, position: 1, multiplier: 1 }],
+          entry_history: { event: 2, points: 20, event_transfers_cost: 0 },
+          active_chip: null
+        });
+      }
+      return defaultFetch(input);
+    });
+    try {
+      const ctx = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+      const body = await (await onRequestGet(ctx)).json();
+      expect(body.metrics.transfers).toHaveLength(2);
+      expect(body.metrics.transfers[0].out?.id).toBe(1);
+      expect(body.metrics.transfers[0].in?.id).toBe(2);
+      expect(body.metrics.transfers[1].out?.id).toBe(2);
+      expect(body.metrics.transfers[1].in?.id).toBe(3);
+    } finally {
+      globalThis.fetch = defaultFetch;
+    }
+  });
+
+  it('propagates subrequest budget errors when loading transfers', async () => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const ctx = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' }, { FPL_SUBREQUEST_BUDGET: '9' });
+    const response = await onRequestGet(ctx);
+    expect(response.status).toBe(502);
+  });
+
+  it.each(['wildcard', 'freehit'])('omits transfers and skips transfer history fetch when %s chip is active', async (chip) => {
+    const { onRequestGet } = await import('../../functions/api/war-room/manager/[entry].js');
+    const defaultFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input) => {
+      const url = String(input);
+      if (url.includes('/event/2/picks/')) {
+        return jsonResponse({
+          picks: [{ element: 2, position: 1, multiplier: 1 }],
+          entry_history: { event: 2, points: 20, event_transfers_cost: 0 },
+          active_chip: chip
+        });
+      }
+      return defaultFetch(input);
+    });
+    try {
+      const ctx = context('https://example.test/api/war-room/manager/101?event=2', { entry: '101' });
+      const body = await (await onRequestGet(ctx)).json();
+      expect(body.metrics.chip).toBe(chip);
+      expect(body.metrics.transfers).toBeNull();
+      expect(globalThis.fetch.mock.calls.some(([url]) => String(url).includes('/transfers/'))).toBe(false);
+    } finally {
+      globalThis.fetch = defaultFetch;
+    }
   });
 
   it('does not reuse event-two manager cache for event three', async () => {

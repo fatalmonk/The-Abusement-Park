@@ -88,39 +88,55 @@ function careerMarkup(team) {
   return bits.length ? `<div class="live-team-line">${bits.join('')}</div>` : '';
 }
 
-function flagsMarkup(team) {
+function flagsMarkup(team, hasProjectedSubs = false) {
   const chip = chipBadge(team.chip);
   const chipHtml = chip
     ? `<span class="live-chip" title="${escapeHtml(chip.label)}" aria-label="${escapeHtml(chip.label)}">${escapeHtml(chip.code)}</span>`
     : '';
-  const captain = team.captain?.name
-    ? `<span class="live-role" aria-label="Captain ${escapeHtml(team.captain.name)}">C ${escapeHtml(team.captain.name)}</span>`
+  const hideTransfers = team.chip === 'wildcard' || team.chip === 'freehit';
+  const transfers = !hideTransfers && Array.isArray(team.transfers) && team.transfers.length > 0
+    ? team.transfers.map((t, index) => {
+      const hasHit = index === 0 && Number.isInteger(team.hitCost) && team.hitCost > 0;
+      const cost = hasHit ? ` (−${team.hitCost})` : '';
+      const costLabel = hasHit ? `, minus ${team.hitCost} points` : '';
+      const outName = t.out?.name ?? '—';
+      const inName = t.in?.name ?? '—';
+      return `<span class="live-xfer" aria-label="${escapeHtml(t.out?.name ?? 'unknown player')} to ${escapeHtml(t.in?.name ?? 'unknown player')}${costLabel}">${escapeHtml(outName)} → ${escapeHtml(inName)}${cost}</span>`;
+    }).join('')
     : '';
-  const vice = team.vice?.name
-    ? `<span class="live-role" aria-label="Vice-captain ${escapeHtml(team.vice.name)}">V ${escapeHtml(team.vice.name)}</span>`
-    : '';
+  const totalSlots = team.chip === 'bboost' ? 16 : team.chip === '3xc' ? 13 : 12;
+  const weightedToPlay = Array.isArray(team.squad) && team.squad.some(p => p.toPlay)
+    ? team.squad.filter(p => p.toPlay).reduce((sum, p) => sum + (Number.isInteger(p.multiplier) && p.multiplier > 0 ? p.multiplier : 1), 0)
+    : team.yetToPlay;
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay} to play</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${weightedToPlay}/${totalSlots} to play</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
   const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
   const freeTransfers = freeTransferCount == null
     ? ''
-    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left</span>`;
-  if (!chipHtml && !captain && !vice && !toPlay && !freeTransfers) return '';
-  return `<div class="live-flags">${chipHtml}${captain}${vice}${toPlay}${freeTransfers}</div>`;
+    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} FT</span>`;
+  const projected = hasProjectedSubs
+    ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>'
+    : '';
+  if (!chipHtml && !toPlay && !freeTransfers && !transfers && !projected) return '';
+  return `<div class="live-flags">${chipHtml}${toPlay}${freeTransfers}${transfers}${projected}</div>`;
 }
 
 export function renderLiveRow(team, squadExpanded = false) {
   const trend = movementMarkup(team);
+  const captain = team.captain?.name
+    ? `<span class="live-role" aria-label="Captain ${escapeHtml(team.captain.name)}">C ${escapeHtml(team.captain.name)}</span>`
+    : '';
 
   const hasSquad = Array.isArray(team.squad) && team.squad.length > 0;
   const hasProjectedSubs = hasSquad && team.squad.some(player => player.projectedIn || player.projectedOut);
+  const toggleLabel = squadExpanded ? 'Hide players' : 'Player scores';
   const toggle = hasSquad ? `
     <button class="live-squad-toggle" type="button" data-squad-toggle="${team.entry}"
-      aria-expanded="${squadExpanded}" aria-controls="live-squad-${team.entry}">
+      aria-expanded="${squadExpanded}" aria-controls="live-squad-${team.entry}"
+      aria-label="${toggleLabel}" title="${toggleLabel}">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5 9.5 8 5 12.5"/></svg>
-      <span>${squadExpanded ? 'Hide players' : 'Player scores'}</span>
     </button>` : '';
 
   return `
@@ -131,8 +147,9 @@ export function renderLiveRow(team, squadExpanded = false) {
           <div class="live-manager-line">
             <div class="live-manager"><a class="live-profile-link" href="${fplProfileUrl(team.entry)}" target="_blank" rel="noopener noreferrer"${team.fplName ? ` title="FPL profile · ${escapeHtml(team.fplName)}"` : ''}>${escapeHtml(team.playerName)}</a></div>
             <span class="live-team">${escapeHtml(team.teamName)}</span>
+            ${captain}
           </div>
-          ${flagsMarkup(team)}
+          ${flagsMarkup(team, hasProjectedSubs)}
           ${careerMarkup(team)}
         </div>
         <div class="live-performance" aria-label="Month ${liveScore(team.month)}, gameweek ${formatHitScore(team.gameweekGross, team.hitCost, team.gameweek) || liveScore(team.gameweek)}, season ${liveScore(team.season)}">
@@ -141,7 +158,6 @@ export function renderLiveRow(team, squadExpanded = false) {
           <span class="live-score"><small>Total</small>${liveScore(team.season)}</span>
         </div>
         <div class="live-actions">
-          ${hasProjectedSubs ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>' : ''}
           ${toggle}
         </div>
       </div>
@@ -150,7 +166,7 @@ export function renderLiveRow(team, squadExpanded = false) {
   `;
 }
 
-function renderPlayer(player, benchBoostActive = false) {
+function renderPlayer(player, benchBoostActive = false, isNew = false) {
   const role = ['GK', 'DEF', 'MID', 'FWD'][player.position - 1] || '';
   const badge = player.captain ? 'C' : player.viceCaptain ? 'V' : '';
   const subBadge = player.projectedIn
@@ -158,6 +174,7 @@ function renderPlayer(player, benchBoostActive = false) {
     : player.projectedOut
       ? '<em aria-label="Projected substitute out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg>OUT</em>'
       : '';
+  const newBadge = isNew ? '<em class="live-player-new" aria-label="Transferred in this gameweek">new</em>' : '';
   const stateClass = player.projectedIn
     ? ' live-player-sub-in'
     : player.projectedOut
@@ -166,13 +183,17 @@ function renderPlayer(player, benchBoostActive = false) {
   return `
     <div class="live-player${stateClass}${player.captain ? ' live-player-captain' : ''}">
       <div class="live-player-shirt" aria-hidden="true"><span>${escapeHtml(player.team || role)}</span></div>
-      <div class="live-player-name">${escapeHtml(player.name)}${badge ? `<b>${badge}</b>` : ''}${subBadge}</div>
-      <div class="live-player-points">${liveScore(player.points)}</div>
+      <div class="live-player-name">${escapeHtml(player.name)}${badge ? `<b>${badge}</b>` : ''}${subBadge}${newBadge}</div>
+      <div class="live-player-points">${liveScore(player.multiplier === 0 ? player.rawPoints : player.points)}</div>
     </div>`;
 }
 
 export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
   const benchBoost = team.active_chip === 'bboost' || team.chip === 'bboost';
+  const hideTransfers = team.chip === 'wildcard' || team.chip === 'freehit';
+  const transferredInIds = hideTransfers
+    ? new Set()
+    : new Set((team.transfers || []).map(t => t.in?.id).filter(Number.isInteger));
   const starters = team.squad.filter(player => {
     if (player.projectedOut) return false;
     if (player.projectedIn) return true;
@@ -187,7 +208,8 @@ export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
   const hasProjectedSubs = team.squad.some(player => player.projectedIn || player.projectedOut);
   const renderSquadPlayer = player => renderPlayer(
     player,
-    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut
+    benchBoost && player.slot >= 12 && player.slot <= 15 && !player.projectedOut,
+    transferredInIds.has(player.id)
   );
   return `
     <div class="live-squad" id="${escapeHtml(squadId)}" aria-label="${escapeHtml(team.playerName)} player scores">
@@ -196,7 +218,7 @@ export function renderSquad(team, squadId = `live-squad-${team.entry}`) {
         ${lines.map(line => `<div class="live-squad-line">${line.map(renderSquadPlayer).join('')}</div>`).join('')}
       </div>
       ${unpositioned.length ? `<div class="live-squad-bench"><span>Position unavailable</span><div>${unpositioned.map(renderSquadPlayer).join('')}</div></div>` : ''}
-      ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(player => renderPlayer(player)).join('')}</div></div>` : ''}
+      ${bench.length ? `<div class="live-squad-bench"><span>Bench</span><div>${bench.map(player => renderPlayer(player, false, transferredInIds.has(player.id))).join('')}</div></div>` : ''}
     </div>`;
 }
 
@@ -421,6 +443,7 @@ function formatHitValue(value) {
 function formatScoreSource(source) {
   if (source === 'projection') return 'Projected';
   if (source === 'official') return 'Official';
+  if (source === 'standings') return 'Standings';
   if (source === 'pending') return 'Pending';
   return 'Unavailable';
 }
@@ -433,6 +456,11 @@ function formatMarginSummary(gap, leftName, rightName) {
   const leaderName = gap.leader === 'left' ? leftName : rightName;
   const trailingName = gap.trailing === 'left' ? leftName : rightName;
   return `<span class="live-compare-margin-text"><strong>${escapeHtml(leaderName)}</strong> leads by ${escapeHtml(gap.margin)} · ${escapeHtml(trailingName)} needs <strong>${escapeHtml(gap.toLevel)}</strong> to level, <strong>${escapeHtml(gap.toLead)}</strong> to lead</span>`;
+}
+
+function signedDeltaClass(value) {
+  if (!Number.isFinite(value) || value === 0) return 'is-even';
+  return value > 0 ? 'is-pos' : 'is-neg';
 }
 
 function compareBadges(player) {
@@ -460,7 +488,7 @@ function renderExclusiveSide(title, groups, subtotal) {
           <ul class="live-compare-list">${group.players.map(player => {
             const meta = [player.team, positionLabel(player.position)].filter(Boolean).join(' · ');
             const rawNote = player.benched && player.rawPoints != null
-              ? `<span class="live-compare-raw">raw ${escapeHtml(player.rawPoints)}</span>`
+              ? `<span class="live-compare-raw"> · raw ${escapeHtml(player.rawPoints)}</span>`
               : '';
             return `<li class="live-compare-row${player.benched ? ' is-benched' : ''}">
               <div class="live-compare-player">
@@ -482,13 +510,29 @@ function renderExclusiveSide(title, groups, subtotal) {
   </section>`;
 }
 
-function renderSharedPairRow(pair) {
+function splitExclusiveGroups(groups, benched) {
+  return groups
+    .map(group => {
+      const players = group.players.filter(player => Boolean(player.benched) === benched);
+      if (!players.length) return null;
+      const allKnown = players.every(player => player.countedPoints != null);
+      const subtotal = allKnown ? players.reduce((sum, player) => sum + player.countedPoints, 0) : null;
+      return { ...group, players, subtotal };
+    })
+    .filter(Boolean);
+}
+
+function countGroupedPlayers(groups) {
+  return groups.reduce((sum, group) => sum + group.players.length, 0);
+}
+
+function renderSharedPairRow(pair, leftName = '', rightName = '') {
   const meta = [pair.team, positionLabel(pair.position)].filter(Boolean).join(' · ');
-  const sideText = (side) => {
+  const sideText = (side, label) => {
     const rawNote = side.benched && side.rawPoints != null
-      ? ` <span class="live-compare-raw">(raw ${escapeHtml(side.rawPoints)})</span>`
+      ? ` <span class="live-compare-raw">· raw ${escapeHtml(side.rawPoints)}</span>`
       : '';
-    return `<span class="live-compare-shared-cell">${liveScore(side.countedPoints)}${compareBadges(side)}${rawNote}</span>`;
+    return `<span class="live-compare-shared-cell" data-label="${escapeHtml(label)}">${liveScore(side.countedPoints)}${compareBadges(side)}${rawNote}</span>`;
   };
   return `<li class="live-compare-shared-row">
     <div class="live-compare-player">
@@ -496,9 +540,9 @@ function renderSharedPairRow(pair) {
       <span class="live-compare-player-meta">${escapeHtml(meta)}</span>
     </div>
     <div class="live-compare-shared-scores">
-      ${sideText(pair.left)}
-      ${sideText(pair.right)}
-      <span class="live-compare-shared-diff live-compare-num">${formatSigned(pair.diff)}</span>
+      ${sideText(pair.left, leftName)}
+      ${sideText(pair.right, rightName)}
+      <span class="live-compare-shared-diff live-compare-num ${signedDeltaClass(pair.diff)}" data-label="Δ">${formatSigned(pair.diff)}</span>
     </div>
   </li>`;
 }
@@ -528,12 +572,12 @@ function renderExposureCard(label, side, manager) {
 function renderReconciliationTable(cmp) {
   const l = cmp.reconciliation.left;
   const r = cmp.reconciliation.right;
-  const row = (label, leftVal, rightVal, diffVal = '') => `
-    <tr>
+  const row = (label, leftVal, rightVal, diffVal = '', diffNum = null, isTotal = false) => `
+    <tr${isTotal ? ' class="is-total"' : ''}>
       <th scope="row">${escapeHtml(label)}</th>
       <td class="live-compare-num">${leftVal}</td>
       <td class="live-compare-num">${rightVal}</td>
-      <td class="live-compare-num">${diffVal}</td>
+      <td class="live-compare-num${diffNum != null ? ` ${signedDeltaClass(diffNum)}` : ''}">${diffVal}</td>
     </tr>`;
   const discrepancyNotes = [];
   if (l.hasDiscrepancy) {
@@ -555,12 +599,12 @@ function renderReconciliationTable(cmp) {
           </tr>
         </thead>
         <tbody>
-          ${row('Exclusive picks', liveScore(l.exclusiveTotal), liveScore(r.exclusiveTotal), formatSigned(cmp.exclusive.advantage.diff))}
-          ${row('Shared picks', liveScore(l.sharedTotal), liveScore(r.sharedTotal), formatSigned(cmp.shared.advantage.diff))}
-          ${row('Squad gross', liveScore(l.squadGross), liveScore(r.squadGross), formatSigned(cmp.reconciliation.explainedGrossDiff))}
+          ${row('Exclusive picks', liveScore(l.exclusiveTotal), liveScore(r.exclusiveTotal), formatSigned(cmp.exclusive.advantage.diff), cmp.exclusive.advantage.diff)}
+          ${row('Shared picks', liveScore(l.sharedTotal), liveScore(r.sharedTotal), formatSigned(cmp.shared.advantage.diff), cmp.shared.advantage.diff)}
+          ${row('Squad gross', liveScore(l.squadGross), liveScore(r.squadGross), formatSigned(cmp.reconciliation.explainedGrossDiff), cmp.reconciliation.explainedGrossDiff, true)}
           ${row('Reported gross', liveScore(l.reportedGross), liveScore(r.reportedGross), '—')}
-          ${row('Transfer hits', formatHitValue(l.hitCost), formatHitValue(r.hitCost), formatSigned(cmp.reconciliation.hitDiff))}
-          ${row('GW net', liveScore(l.reportedNet), liveScore(r.reportedNet), formatSigned(cmp.margins.gameweek.diff))}
+          ${row('Transfer hits', formatHitValue(l.hitCost), formatHitValue(r.hitCost), formatSigned(cmp.reconciliation.hitDiff), cmp.reconciliation.hitDiff)}
+          ${row('GW net', liveScore(l.reportedNet), liveScore(r.reportedNet), formatSigned(cmp.margins.gameweek.diff), cmp.margins.gameweek.diff, true)}
         </tbody>
       </table>
     </div>
@@ -609,9 +653,9 @@ export function renderComparison(left, right, currentEvent = null) {
           <tr><th scope="row">League rank</th><td class="live-compare-num">${cmp.left.rank != null ? escapeHtml(cmp.left.rank) : '—'}</td><td class="live-compare-num">${cmp.right.rank != null ? escapeHtml(cmp.right.rank) : '—'}</td></tr>
           <tr><th scope="row">Overall season</th><td class="live-compare-num">${liveScore(cmp.left.season)}</td><td class="live-compare-num">${liveScore(cmp.right.season)}</td></tr>
           <tr><th scope="row">Month (recorded)</th><td class="live-compare-num">${liveScore(cmp.left.month)}</td><td class="live-compare-num">${liveScore(cmp.right.month)}</td></tr>
-          <tr><th scope="row">GW gross</th><td class="live-compare-num">${liveScore(cmp.left.gameweekGross)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekGross)}</td></tr>
+          ${cmp.canCompareSquads ? '' : `<tr><th scope="row">GW gross</th><td class="live-compare-num">${liveScore(cmp.left.gameweekGross)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekGross)}</td></tr>
           <tr><th scope="row">Transfer hits</th><td class="live-compare-num">${formatHitValue(cmp.left.hitCost)}</td><td class="live-compare-num">${formatHitValue(cmp.right.hitCost)}</td></tr>
-          <tr><th scope="row">GW net</th><td class="live-compare-num">${liveScore(cmp.left.gameweekNet)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekNet)}</td></tr>
+          <tr class="is-total"><th scope="row">GW net</th><td class="live-compare-num">${liveScore(cmp.left.gameweekNet)}</td><td class="live-compare-num">${liveScore(cmp.right.gameweekNet)}</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -641,11 +685,34 @@ export function renderComparison(left, right, currentEvent = null) {
     return `${scoreboard}${coverage}${notice}<p class="live-gap" role="status">${escapeHtml(reason)}</p>${rivalryHtml}`;
   }
 
+  const renderPair = pair => renderSharedPairRow(pair, cmp.left.playerName, cmp.right.playerName);
   const unequalHtml = cmp.shared.unequal.length
-    ? `<ul class="live-compare-list live-compare-shared-list">${cmp.shared.unequal.map(renderSharedPairRow).join('')}</ul>`
+    ? `<ul class="live-compare-list live-compare-shared-list">${cmp.shared.unequal.map(renderPair).join('')}</ul>`
     : '<p class="empty-note">No unequal shared contributions.</p>';
   const equalHtml = cmp.shared.equal.length
-    ? `<details class="live-pick-details"><summary>Equal shared picks (${cmp.shared.equal.length})</summary><ul class="live-compare-list live-compare-shared-list">${cmp.shared.equal.map(renderSharedPairRow).join('')}</ul></details>`
+    ? `<details class="live-pick-details"><summary>Equal shared picks (${cmp.shared.equal.length})</summary><ul class="live-compare-list live-compare-shared-list">${cmp.shared.equal.map(renderPair).join('')}</ul></details>`
+    : '';
+
+  const leftStarterGroups = splitExclusiveGroups(cmp.exclusive.leftGroups, false);
+  const rightStarterGroups = splitExclusiveGroups(cmp.exclusive.rightGroups, false);
+  const leftBenchGroups = splitExclusiveGroups(cmp.exclusive.leftGroups, true);
+  const rightBenchGroups = splitExclusiveGroups(cmp.exclusive.rightGroups, true);
+  const leftStarterCount = countGroupedPlayers(leftStarterGroups);
+  const rightStarterCount = countGroupedPlayers(rightStarterGroups);
+  const leftBenchCount = countGroupedPlayers(leftBenchGroups);
+  const rightBenchCount = countGroupedPlayers(rightBenchGroups);
+  const totalBenchCount = leftBenchCount + rightBenchCount;
+
+  const benchHtml = totalBenchCount > 0
+    ? `<section class="live-compare-block" aria-label="Bench picks">
+        <details class="live-pick-details">
+          <summary>Bench picks (${totalBenchCount})</summary>
+          <div class="live-differential-grid">
+            ${renderExclusiveSide(`${cmp.left.playerName} bench (${leftBenchCount})`, leftBenchGroups, null)}
+            ${renderExclusiveSide(`${cmp.right.playerName} bench (${rightBenchCount})`, rightBenchGroups, null)}
+          </div>
+        </details>
+      </section>`
     : '';
 
   const exclusiveSummary = cmp.exclusive.advantage.available
@@ -661,10 +728,11 @@ export function renderComparison(left, right, currentEvent = null) {
       </div>
     </section>
     <section class="live-compare-block" aria-label="Exclusive picks">
+      <h4 class="live-panel-label">Exclusive picks</h4>
       ${exclusiveSummary}
       <div class="live-differential-grid">
-        ${renderExclusiveSide(`Only ${cmp.left.playerName} (${cmp.exclusive.left.length})`, cmp.exclusive.leftGroups, cmp.exclusive.leftTotal)}
-        ${renderExclusiveSide(`Only ${cmp.right.playerName} (${cmp.exclusive.right.length})`, cmp.exclusive.rightGroups, cmp.exclusive.rightTotal)}
+        ${renderExclusiveSide(`Only ${cmp.left.playerName} (${leftStarterCount})`, leftStarterGroups, cmp.exclusive.leftTotal)}
+        ${renderExclusiveSide(`Only ${cmp.right.playerName} (${rightStarterCount})`, rightStarterGroups, cmp.exclusive.rightTotal)}
       </div>
     </section>
     <section class="live-compare-block" aria-label="Shared picks">
@@ -683,6 +751,7 @@ export function renderComparison(left, right, currentEvent = null) {
       ${unequalHtml}
       ${equalHtml}
     </section>
+    ${benchHtml}
     ${renderReconciliationTable(cmp)}
     ${rivalryHtml}`;
 }
@@ -820,6 +889,7 @@ function metricFields(metrics, fallbackSeason, career = {}) {
     picksKnown: metrics.picksKnown === true,
     season: metrics.season ?? fallbackSeason,
     squad: metrics.squad || [],
+    transfers: Array.isArray(metrics.transfers) ? metrics.transfers : null,
   };
 }
 function standingsStatus(meta, managerDetailsUnavailable = false) {
@@ -843,9 +913,11 @@ export async function loadLiveStandings() {
     const data = await fetchStandingsPayload();
     renderNextDeadline(data.meta?.nextDeadline);
     const currentEvent = data.meta?.currentEvent;
+    const eventTotals = data.eventTotals || {};
     const standingsRows = data.standings.results.map(team => {
       const career = currentPlayerByEntry.get(team.entry) || {};
       const label = managerLabel(team.entry, team.player_name);
+      const eventTotal = Number.isInteger(eventTotals[String(team.entry)]) ? eventTotals[String(team.entry)] : null;
       return {
         entry: team.entry,
         playerName: label.playerName,
@@ -854,6 +926,7 @@ export async function loadLiveStandings() {
         rank: team.rank,
         lastRank: team.last_rank,
         standingsTotal: team.total,
+        eventTotal,
         ...metricFields({}, team.total, career),
       };
     });
@@ -889,6 +962,24 @@ export async function loadLiveStandings() {
         const career = currentPlayerByEntry.get(row.entry) || {};
         const { metrics, freshness } = metricsList[index];
         Object.assign(row, metricFields(metrics, row.season, career), { managerFreshness: freshness });
+        const hasLivePoints = Array.isArray(row.squad) && row.squad.some(p => p.rawPoints > 0);
+        // FPL's standings event_total is the NET gameweek score (transfer hits already
+        // deducted) and can run ahead of the picks entry_history while a gameweek is
+        // live, so it fills a missing score AND corrects a lagging one. A lagging
+        // standings zero must never overwrite a live projection.
+        const staleZero = row.eventTotal === 0 && hasLivePoints;
+        if (row.eventTotal != null && !staleZero
+          && (row.gameweek == null || (Number.isFinite(row.gameweek) && row.eventTotal > row.gameweek))) {
+          row.gameweek = row.eventTotal;
+          row.gameweekGross = Number.isFinite(row.hitCost) && row.hitCost > 0 ? row.eventTotal + row.hitCost : null;
+          row.scoreSource = 'standings';
+        }
+        // Keep the season total in step with the corrected score: manager history
+        // lags during a live gameweek (it excludes the in-progress event) while the
+        // standings total already includes it.
+        if (Number.isInteger(row.standingsTotal) && (row.season == null || row.standingsTotal >= row.season)) {
+          row.season = row.standingsTotal;
+        }
       });
       liveView.update(rows, standingsStatus(data.meta, metricsList.some(result => result.unavailable)));
       showLivePanels(rows, currentEvent);
