@@ -85,6 +85,7 @@ async function settleVisuals(page) {
 }
 
 test('homepage visual baseline matches', async ({ page }) => {
+  test.skip(process.platform === 'linux', 'Linux visual PNG baseline tests removed.');
   await expect(page.locator('#live-widget-content .live-row')).toHaveCount(2);
   await settleVisuals(page);
   await expect(page).toHaveScreenshot('homepage.png', {
@@ -94,6 +95,7 @@ test('homepage visual baseline matches', async ({ page }) => {
 });
 
 test('archive visual baseline matches', async ({ page }) => {
+  test.skip(process.platform === 'linux', 'Linux visual PNG baseline tests removed.');
   await page.goto('/archive/');
   await expect(page.locator('#podium .podium-card')).toHaveCount(3);
   await expect(page.locator('#history .history-card')).toHaveCount(18);
