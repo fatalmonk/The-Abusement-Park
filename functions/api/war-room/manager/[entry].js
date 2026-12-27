@@ -3,7 +3,7 @@ import {
 } from '../../_shared/fpl.js';
 import { managerMetrics, normalizePicks } from '../../_shared/war-room.js';
 
-const PREVIOUS_PICKS_TTL = 120;
+const PREVIOUS_PICKS_TTL = 86400;
 
 function positiveId(value) {
   return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
