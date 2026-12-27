@@ -368,7 +368,76 @@ describe('live standings DOM behavior', () => {
     const { app } = setupDom(fetchImpl);
     await app.loadLiveStandings();
     expect(fetchImpl).toHaveBeenCalledWith('./api/war-room/manager/101?event=3', expect.anything());
-    expect(document.querySelector('#live-widget-content').textContent).toContain('42 (−4) = 38');
+    // eventTotal is net of hits: a 42 with a −4 hit comes from a 46 gross score.
+    expect(document.querySelector('#live-widget-content').textContent).toContain('46 (−4) = 42');
+  });
+
+  it('corrects a lagging picks score from standings eventTotal during a live gameweek and syncs the season total', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Lag FC', player_name: 'Lag Manager', rank: 1, last_rank: 1, total: 1053 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 42 },
+            meta: { currentEvent: 17, freshness: 'fresh', fetchedAt: '2026-12-27T11:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 17,
+          metrics: {
+            gameweek: 41, hitCost: 0, scoreSource: 'official', season: 1011,
+            squad: [{ id: 1, name: 'Haaland', slot: 9, position: 4, points: 12, rawPoints: 12, multiplier: 1 }]
+          },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    const content = document.querySelector('#live-widget-content').textContent;
+    expect(content).toContain('42');
+    expect(content).not.toContain('41');
+    expect(content).toContain('1053');
+    expect(content).not.toContain('1011');
+  });
+
+  it('does not downgrade a fresher picks score when standings lag behind', async () => {
+    const fetchImpl = vi.fn((input) => {
+      const url = String(input);
+      if (url.includes('/api/standings')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            standings: { results: [{ entry: 101, entry_name: 'Ahead FC', player_name: 'Ahead Manager', rank: 1, last_rank: 1, total: 1051 }] },
+            new_entries: { results: [] },
+            eventTotals: { 101: 30 },
+            meta: { currentEvent: 17, freshness: 'fresh', fetchedAt: '2026-12-27T11:00:00.000Z' }
+          })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          entry: 101, event: 17,
+          metrics: {
+            gameweek: 41, hitCost: 0, scoreSource: 'official', season: 1010,
+            squad: [{ id: 1, name: 'Haaland', slot: 9, position: 4, points: 12, rawPoints: 12, multiplier: 1 }]
+          },
+          meta: { freshness: 'fresh' }
+        })
+      });
+    });
+    const { app } = setupDom(fetchImpl);
+    await app.loadLiveStandings();
+    const content = document.querySelector('#live-widget-content').textContent;
+    expect(content).toContain('41');
+    expect(content).not.toContain('30');
   });
 
   it('hides player transfers when wildcard or free hit chip is active', () => {
