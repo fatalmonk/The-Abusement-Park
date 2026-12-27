@@ -108,7 +108,7 @@ describe('War Room resource contracts', () => {
       expect(response.status).toBe(200);
       // String '50' must be parsed to the number 50; otherwise the fallback is skipped.
       expect(body.metrics.gameweek).toBe(50);
-      expect(body.metrics.scoreSource).toBe('official');
+      expect(body.metrics.scoreSource).toBe('standings');
     } finally {
       globalThis.fetch = defaultFetch;
     }
@@ -195,7 +195,7 @@ describe('War Room resource contracts', () => {
       const nonzeroCtx = context('https://example.test/api/war-room/manager/101?event=3&eventTotal=50', { entry: '101' });
       const nonzeroBody = await (await onRequestGet(nonzeroCtx)).json();
       expect(nonzeroBody.metrics.gameweek).toBe(50);
-      expect(nonzeroBody.metrics.scoreSource).toBe('official');
+      expect(nonzeroBody.metrics.scoreSource).toBe('standings');
     } finally {
       globalThis.fetch = defaultFetch;
     }

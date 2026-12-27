@@ -3,7 +3,7 @@ import {
 } from '../../_shared/fpl.js';
 import { managerMetrics, normalizePicks } from '../../_shared/war-room.js';
 
-const PREVIOUS_PICKS_TTL = 86400;
+const PREVIOUS_PICKS_TTL = 120;
 
 function positiveId(value) {
   return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
@@ -46,7 +46,7 @@ export async function onRequestGet(context) {
     let previousPicks = null;
     if (event > 1) {
       try {
-        const cached = await readCachedJson(cache, `picks-${entry}-${event - 1}`, state);
+        const cached = await readCachedJson(cache, `prev-picks-${entry}-${event - 1}`, state);
         if (Array.isArray(cached?.picks)) {
           state.cacheHits += 1;
           previousPicks = normalizePicks(cached);
@@ -55,7 +55,7 @@ export async function onRequestGet(context) {
           const normalized = normalizePicks(previous);
           if (normalized) {
             previousPicks = normalized;
-            state.writes.push(writeCachedJson(cache, `picks-${entry}-${event - 1}`, normalized, PREVIOUS_PICKS_TTL, state));
+            state.writes.push(writeCachedJson(cache, `prev-picks-${entry}-${event - 1}`, normalized, PREVIOUS_PICKS_TTL, state));
           }
         }
       } catch { /* previous gameweek picks are optional for transfer detection */ }

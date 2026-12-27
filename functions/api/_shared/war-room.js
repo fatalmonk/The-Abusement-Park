@@ -294,7 +294,7 @@ export async function managerMetrics({ entry, event, env, cache, state, eventDat
   if (eventTotal != null && metrics.gameweek == null && !(eventTotal === 0 && liveHasPoints)) {
     metrics.gameweek = eventTotal - (hit ?? 0);
     metrics.gameweekGross = hit != null ? eventTotal : null;
-    metrics.scoreSource = 'official';
+    metrics.scoreSource = 'standings';
   }
   if (bootstrapFresh && bootstrap) {
     state.writes.push(writeCachedJson(cache, 'bootstrap', bootstrap, TTL.bootstrap, state));

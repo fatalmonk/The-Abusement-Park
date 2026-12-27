@@ -103,13 +103,13 @@ function flagsMarkup(team, hasProjectedSubs = false) {
     }).join('')
     : '';
   const toPlay = Number.isInteger(team.yetToPlay) && team.yetToPlay > 0
-    ? `<span class="live-meta" aria-label="${team.yetToPlay} ${team.yetToPlay === 1 ? 'player' : 'players'} yet to play">${team.yetToPlay}${team.squad?.length ? `/${team.squad.length}` : ''}</span>`
+    ? `<span class="live-meta" aria-label="${team.yetToPlay}/12">${team.yetToPlay}/12</span>`
     : '';
   const freeTransferCount = Number.isInteger(team.freeTransfers) ? team.freeTransfers : null;
   const freeTransferSuffix = Number.isInteger(team.freeTransfersEvent) ? ` for GW ${team.freeTransfersEvent}` : '';
   const freeTransfers = freeTransferCount == null
     ? ''
-    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} free transfer${freeTransferCount === 1 ? '' : 's'} left${freeTransferSuffix}">${freeTransferCount} FT</span>`;
+    : `<span class="live-meta" title="Free transfers left${freeTransferSuffix}" aria-label="${freeTransferCount} FT">${freeTransferCount} FT</span>`;
   const projected = hasProjectedSubs
     ? '<span class="live-projected-chip" title="Calculated from current fixture and appearance data">Projected changes</span>'
     : '';
